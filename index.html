@@ -135,7 +135,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .rng label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sub)}
 .rng label b{color:var(--ink);font-size:15px}
 .rng input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
-.clen{text-align:center;font-weight:800;font-size:15px;margin-top:6px}
+.cutrow{display:flex;align-items:center;gap:8px;margin-top:6px}.cutrow span{flex:1;font-weight:800}.cutrow .btn{width:auto;margin:0;padding:6px 10px}.clen{text-align:center;font-weight:800;font-size:15px;margin-top:6px}
 .nudge{display:flex;gap:6px;margin-top:2px}
 .nudge .btn{margin:0;padding:7px 4px;font-size:12.5px}
 #kmodal .sheet{overflow:auto}
@@ -298,13 +298,23 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">💬 카톡으로 보내기</button>
 </div></div>
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
-  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 보낼 구간 정하기</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
-  <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 시작과 끝을 정하고 <b>이 구간으로</b>를 누르세요.</div>
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
+  <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
   <img id="cimg" class="clipv" alt="">
   <div class="rng"><label>시작 <b id="cs-t">0:00</b></label><input type="range" id="cs" min="0" step="100" oninput="clipMove('s')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('s',-1000)">−1초</button><button class="btn" onclick="clipNudge('s',-100)">−0.1</button><button class="btn" onclick="clipNudge('s',100)">+0.1</button><button class="btn" onclick="clipNudge('s',1000)">+1초</button></div>
   <div class="rng"><label>끝 <b id="ce-t">0:00</b></label><input type="range" id="ce" min="0" step="100" oninput="clipMove('e')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('e',-1000)">−1초</button><button class="btn" onclick="clipNudge('e',-100)">−0.1</button><button class="btn" onclick="clipNudge('e',100)">+0.1</button><button class="btn" onclick="clipNudge('e',1000)">+1초</button></div>
+  <div class="box" style="margin:10px 0 8px">
+    <b style="margin:0">🗑️ 중간에 빼고 싶은 부분 (삭제)</b>
+    <div class="sub" style="margin:4px 0 6px">빼고 싶은 곳의 <b style="display:inline;margin:0;font-size:inherit">삭제 시작</b>과 <b style="display:inline;margin:0;font-size:inherit">삭제 끝</b>을 정하고 <b style="display:inline;margin:0;font-size:inherit">[＋ 삭제 목록에 넣기]</b>를 누르세요. 여러 군데도 돼요. 나머지 부분이 이어 붙어서 한 영상으로 만들어져요.</div>
+    <div class="rng"><label>삭제 시작 <b id="xs-t">0:00</b></label><input type="range" id="xs" min="0" step="100" oninput="cutMove('s')"></div>
+    <div class="nudge"><button class="btn" onclick="cutNudge('s',-1000)">−1초</button><button class="btn" onclick="cutNudge('s',-100)">−0.1</button><button class="btn" onclick="cutNudge('s',100)">+0.1</button><button class="btn" onclick="cutNudge('s',1000)">+1초</button></div>
+    <div class="rng"><label>삭제 끝 <b id="xe-t">0:00</b></label><input type="range" id="xe" min="0" step="100" oninput="cutMove('e')"></div>
+    <div class="nudge"><button class="btn" onclick="cutNudge('e',-1000)">−1초</button><button class="btn" onclick="cutNudge('e',-100)">−0.1</button><button class="btn" onclick="cutNudge('e',100)">+0.1</button><button class="btn" onclick="cutNudge('e',1000)">+1초</button></div>
+    <button class="btn" onclick="cutAdd()">＋ 삭제 목록에 넣기</button>
+    <div id="clist"></div>
+  </div>
   <div class="clen" id="clen"></div>
   <div style="display:flex;gap:6px"><button class="btn" onclick="clipClear()">구간 없애기 (전체)</button><button class="btn primary" onclick="clipSave()">이 구간으로 ✓</button></div>
 </div></div>
@@ -940,7 +950,7 @@ function renderMedia(){
   $('ksub').textContent=m.length?`찾은 영상 ${m.length}개 · 최신순 · ${m.some(x=>sameDay(x.ms,Date.now()))?'오늘 찍은 것이 미리 골라져 있어요':'오늘 찍은 게 없어서 가장 최근 1개를 골라뒀어요'}`:'이 아이 이름이 붙은 폴더·영상을 못 찾았어요';
   $('kmedia').innerHTML=m.map(x=>{ const on=KK.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'';
     const cl=KK.clips[x.id];
-    return `<div class="kc ${on?'on':''}" data-id="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">${x.video?'🎬':'🖼️'}</div>`}<span class="ck">${on?'✓':''}</span>${KK.names&&KK.names.length>1&&x.owner?`<span style="position:absolute;left:6px;bottom:34px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px">${esc(given(x.owner))}</span>`:''}<button class="pl" data-play="${x.id}">▶</button>${x.video&&Kakao.frameAt?`<button class="cut" data-cut="${x.id}">✂️</button>`:''}${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}</span></div>`:''}<div class="mt">${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}${x.folder?`<br>📁 ${esc(x.folder.split('/').slice(-2).join('/'))}`:''}</div></div>`; }).join('');
+    return `<div class="kc ${on?'on':''}" data-id="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">${x.video?'🎬':'🖼️'}</div>`}<span class="ck">${on?'✓':''}</span>${KK.names&&KK.names.length>1&&x.owner?`<span style="position:absolute;left:6px;bottom:34px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px">${esc(given(x.owner))}</span>`:''}<button class="pl" data-play="${x.id}">▶</button>${x.video&&Kakao.frameAt?`<button class="cut" data-cut="${x.id}">✂️</button>`:''}${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}${x.folder?`<br>📁 ${esc(x.folder.split('/').slice(-2).join('/'))}`:''}</div></div>`; }).join('');
   updKSend();
 }
 function updKSend(){
@@ -965,7 +975,7 @@ function kSend(){
   if(!edited&&mb>300&&!confirm(`고른 영상이 ${Math.round(mb)}MB예요. 카톡에서 너무 크면 안 보내질 수 있어요. 그래도 보낼까요?`)) return;
   if(edited&&Kakao.shareKakaoEdited){
     // ✂️ 구간 · 🔇 음소거 → 새 영상을 만든 뒤 보냄 (원본은 그대로)
-    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,name:x.owner||KK.cur}; });
+    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],name:x.owner||KK.cur}; });
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,curMsg()):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ KK.busy=true; KK.sendCnt=list.length; $('ksend').disabled=true; $('ksend').textContent='영상 만드는 중…'; }
     return;
@@ -1025,18 +1035,20 @@ function setMute(v){ try{ localStorage.setItem(MUTE_KEY,v?'1':'0'); }catch(e){} 
 const mmss=ms=>{ const t=Math.max(0,Math.round(ms/100)/10), m=Math.floor(t/60), sec=t-m*60; return m+':'+(sec<10?'0':'')+(Number.isInteger(sec)?sec:sec.toFixed(1)); };
 
 /* ---------- ✂️ 구간 정하기 ---------- */
-let CL={id:null,dur:0,t:null};
+let CL={id:null,dur:0,t:null,cuts:[]};
 function openClip(id){
   const x=(KK.media||[]).find(m=>m.id===id); if(!x) return;
   const dur=x.dur||0; if(dur<500){ toast('영상 길이를 몰라서 자를 수 없어요'); return; }
-  CL={id,dur,t:null};
   const c=KK.clips[id]||{s:0,e:dur};
+  CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
   $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;
+  $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
   $('cimg').src=x.thumb||''; clipLabels(); $('kclip').classList.add('on');
   Kakao.frameAt(id,c.s);
 }
 function closeClip(){ $('kclip').classList.remove('on'); CL.id=null; }
-function clipLabels(){ const s=+$('cs').value, e=+$('ce').value; $('cs-t').textContent=mmss(s); $('ce-t').textContent=mmss(e); $('clen').textContent=e>s?`보낼 길이 ${mmss(e-s)}`:'끝이 시작보다 뒤여야 해요'; }
+function keptMs(s,e,cuts){ return (e-s)-cutsIn(s,e,cuts).reduce((a,x)=>a+x[1]-x[0],0); }
+function clipLabels(){ const s=+$('cs').value, e=+$('ce').value; $('cs-t').textContent=mmss(s); $('ce-t').textContent=mmss(e); const cs=cutsIn(s,e,CL.cuts); $('clen').textContent=e>s?`보낼 길이 ${mmss(keptMs(s,e,CL.cuts))}`+(cs.length?` (삭제 ${cs.length}군데 뺀 길이)`:''):'끝이 시작보다 뒤여야 해요'; }
 function clipMove(which){
   let s=+$('cs').value, e=+$('ce').value;
   if(which==='s'&&s>e-300){ e=Math.min(CL.dur,s+300); $('ce').value=e; }
@@ -1048,9 +1060,26 @@ function clipNudge(which,d){ const el=$(which==='s'?'cs':'ce'); el.value=Math.ma
 window.onKakaoFrame=(id,ms,img)=>{ if(id===CL.id) $('cimg').src=img; };
 function clipSave(){
   const s=+$('cs').value, e=+$('ce').value; if(e<=s){ toast('끝이 시작보다 뒤여야 해요'); return; }
-  if(s<=0&&e>=CL.dur) delete KK.clips[CL.id]; else KK.clips[CL.id]={s,e};
+  const cuts=cutsIn(s,e,CL.cuts); if(keptMs(s,e,cuts)<300){ toast('남는 부분이 너무 짧아요 (삭제할 부분을 줄여 주세요)'); return; }
+  if(s<=0&&e>=CL.dur&&!cuts.length) delete KK.clips[CL.id]; else KK.clips[CL.id]={s,e,cuts};
   KK.sel.add(CL.id); closeClip(); renderMedia();
 }
+/* ---------- 🗑️ 중간 구간 삭제 ---------- */
+function mergeCuts(c){ const a=c.map(x=>[Math.max(0,Math.round(x[0])),Math.min(CL.dur||1e12,Math.round(x[1]))]).filter(x=>x[1]-x[0]>=100).sort((p,q)=>p[0]-q[0]); const out=[]; a.forEach(x=>{ const l=out[out.length-1]; if(l&&x[0]<=l[1]) l[1]=Math.max(l[1],x[1]); else out.push([x[0],x[1]]); }); return out; }
+function cutsIn(s,e,cuts){ return mergeCuts(cuts||[]).map(x=>[Math.max(x[0],s),Math.min(x[1],e)]).filter(x=>x[1]-x[0]>=100); }
+function cutLabels(){ $('xs-t').textContent=mmss(+$('xs').value); $('xe-t').textContent=mmss(+$('xe').value); }
+function cutMove(which){
+  let s=+$('xs').value, e=+$('xe').value;
+  if(which==='s'&&s>e-100){ e=Math.min(CL.dur,s+100); $('xe').value=e; }
+  if(which==='e'&&e<s+100){ s=Math.max(0,e-100); $('xs').value=s; }
+  cutLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
+  CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
+}
+function cutNudge(which,d){ const el=$(which==='s'?'xs':'xe'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); cutMove(which); }
+function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast('삭제 끝이 시작보다 뒤여야 해요'); return; }
+  CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
+function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
+function cutList(){ $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
 function clipClear(){ delete KK.clips[CL.id]; closeClip(); renderMedia(); }
 
 /* 업데이트 받는 중 표시 */

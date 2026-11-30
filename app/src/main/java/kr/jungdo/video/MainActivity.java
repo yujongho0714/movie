@@ -722,20 +722,35 @@ public class MainActivity extends Activity {
                 outs.add(src); exportNext(q, outs, dir, mute, total); return;
             }
             long sMs = it.optLong("s", 0), eMs = it.optLong("e", 0);
-            MediaItem.Builder mb = new MediaItem.Builder().setUri(src);
-            if (sMs > 0 || eMs > 0) {
-                MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(Math.max(0, sMs));
-                if (eMs > sMs) cb.setEndPositionMs(eMs);
-                mb.setClippingConfiguration(cb.build());
+            // 남길 구간들 = [시작~끝]에서 '삭제할 구간(cuts)'을 뺀 나머지 (여러 조각이면 이어 붙여서 한 영상으로)
+            ArrayList<long[]> segs = new ArrayList<>();
+            long cur = Math.max(0, sMs);
+            JSONArray cj = it.optJSONArray("cuts");
+            if (cj != null) for (int ci = 0; ci < cj.length(); ci++) {
+                JSONArray cc = cj.getJSONArray(ci);
+                long ca = cc.getLong(0), cz = cc.getLong(1);
+                if (ca - cur >= 100) segs.add(new long[]{cur, ca});
+                cur = Math.max(cur, cz);
             }
-            // 음소거: 소리 트랙을 아예 빼면 카톡이 영상 처리에서 멈추는 경우가 있어서, 트랙은 두고 소리만 0으로 만듦
-            EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mb.build());
-            if (mute) {
-                ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
-                for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
-                eb.setEffects(new Effects(Collections.<AudioProcessor>singletonList(silent), Collections.<androidx.media3.common.Effect>emptyList()));
+            if (eMs == 0 || eMs - cur >= 100) segs.add(new long[]{cur, eMs > cur ? eMs : 0});   // 끝이 0이면 영상 끝까지
+            if (segs.isEmpty()) { toast("남는 부분이 없어요"); exportNext(q, outs, dir, mute, total); return; }
+            final ArrayList<EditedMediaItem> pieces = new ArrayList<>();
+            for (long[] sg : segs) {
+                MediaItem.Builder mb = new MediaItem.Builder().setUri(src);
+                if (sg[0] > 0 || sg[1] > 0) {
+                    MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(Math.max(0, sg[0]));
+                    if (sg[1] > sg[0]) cb.setEndPositionMs(sg[1]);
+                    mb.setClippingConfiguration(cb.build());
+                }
+                // 음소거: 소리 트랙을 아예 빼면 카톡이 영상 처리에서 멈추는 경우가 있어서, 트랙은 두고 소리만 0으로 만듦
+                EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mb.build());
+                if (mute) {
+                    ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
+                    for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
+                    eb.setEffects(new Effects(Collections.<AudioProcessor>singletonList(silent), Collections.<androidx.media3.common.Effect>emptyList()));
+                }
+                pieces.add(eb.build());
             }
-            EditedMediaItem item = eb.build();
             String nm = it.optString("name", "video").replaceAll("[\\\\/:*?\"<>|]", "_");
             final File out = new File(dir, nm + "_" + (total - q.size()) + ".mp4");
             Transformer t = new Transformer.Builder(this)
@@ -763,7 +778,8 @@ public class MainActivity extends Activity {
                         }
                     })
                     .build();
-            t.start(item, out.getAbsolutePath());
+            if (pieces.size() == 1) t.start(pieces.get(0), out.getAbsolutePath());
+            else t.start(new Composition.Builder(new EditedMediaItemSequence(ImmutableList.copyOf(pieces), false)).build(), out.getAbsolutePath());
         } catch (Exception e) {
             toast("영상 만들기 실패: " + e.getMessage());
             exportNext(q, outs, dir, mute, total);

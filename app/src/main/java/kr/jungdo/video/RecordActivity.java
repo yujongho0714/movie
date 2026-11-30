@@ -80,6 +80,8 @@ public class RecordActivity extends ComponentActivity {
     private String[] names = new String[0];
     private Grid grid;
     private String importUri;
+    private String modeKey = "tkd";        // tkd 태권도 · jump 줄넘기 (칸 위치는 심사 종류별로 따로 기억)
+    private boolean gridRestored = false;
     private RopeJudge judge;
     private TextView judgePill;
     private final java.util.concurrent.ExecutorService anEx = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -101,6 +103,7 @@ public class RecordActivity extends ComponentActivity {
         out = new File(it.getStringExtra(EX_PATH));
         songUri = it.getStringExtra(EX_SONG);
         songName = it.getStringExtra(EX_SONGNAME);
+        modeKey = it.getStringExtra(EX_MODE) == null ? "tkd" : it.getStringExtra(EX_MODE);
         am = (AudioManager) getSystemService(AUDIO_SERVICE);
         try { JSONArray a = new JSONArray(it.getStringExtra(EX_NAMES) == null ? "[]" : it.getStringExtra(EX_NAMES));
             importUri = it.getStringExtra(EX_IMPORT);
@@ -155,7 +158,7 @@ public class RecordActivity extends ComponentActivity {
         if (names.length > 1) preview.setScaleType(PreviewView.ScaleType.FIT_CENTER);   // 화면에 보이는 그대로 = 녹화되는 그대로 (칸 위치가 정확하게)
         root.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         if (names.length > 1) {
-            grid = new Grid(this, names, gridPrefs().getString(gridKey(), null));
+            grid = new Grid(this, names, savedGrid());
             grid.onTouch = () -> hint.setVisibility(View.GONE);
             root.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -169,7 +172,7 @@ public class RecordActivity extends ComponentActivity {
         top.addView(timer);
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        hint = pill(names.length > 1 ? "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
+        hint = pill(names.length > 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP); hl.topMargin = dp(70);
         root.addView(hint, hl);
         if (judge != null && grid == null) {
@@ -252,6 +255,7 @@ public class RecordActivity extends ComponentActivity {
         root.addView(vv, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         grid = new Grid(this, names, null);
         grid.aspect = vw / (float) Math.max(1, vh);
+        { String sv = gridPrefs().getString(importGridKey(), null); if (sv != null) grid.load(sv); }
         root.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL); top.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -300,6 +304,7 @@ public class RecordActivity extends ComponentActivity {
         playBtn.setOnClickListener(v -> { if (previewing) stopPreview(); else startPreview(); });
         ok.setOnClickListener(v -> {
             stopPreview();
+            gridPrefs().edit().putString(importGridKey(), grid.save()).apply();
             setResult(RESULT_OK, new Intent().putExtra(EX_RECTS, grid.videoRects(false)).putExtra("impStart", impStart).putExtra("impEnd", impEnd >= durMs - 200 ? 0 : impEnd));
             finish();
         });
@@ -486,7 +491,7 @@ public class RecordActivity extends ComponentActivity {
         if (judge != null) r.putExtra(EX_MISS, judge.json());
         r.putExtra(EX_SONGOFS, songOffset());
         if (songAt > 0) r.putExtra("oldOfs", oldOffset());
-        if (grid != null) { r.putExtra(EX_RECTS, grid.videoRects(!back)); gridPrefs().edit().putString(gridKey(), grid.save()).apply(); }
+        if (grid != null) { r.putExtra(EX_RECTS, grid.videoRects(!back)); gridPrefs().edit().putString(gridKey(), grid.save()).putString(gridKeyMode(), grid.save()).apply(); }
         setResult(RESULT_OK, r);
         finish();
     }
@@ -519,7 +524,23 @@ public class RecordActivity extends ComponentActivity {
     private SharedPreferences gridPrefs() { return getSharedPreferences("grid", MODE_PRIVATE); }
 
     /* ---------------- 여러 명 칸 (끌어서 옮기기 · 모서리로 크기 조절) ---------------- */
-    private String gridKey() { return "g" + names.length + (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? "L" : "P"); }
+    private String orientKey() { return getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? "L" : "P"; }
+    /** 이 아이들(이름 · 선 순서)·심사 종류·가로/세로 그대로의 칸 위치 — 같은 아이들이 다시 찍으면 그대로 불러와요 */
+    private String gridKey() { return "g|" + modeKey + "|" + orientKey() + "|" + android.text.TextUtils.join(",", names); }
+    /** 이름 조합이 처음일 때 시작점: 그 심사 종류에서 같은 인원수로 마지막에 쓴 칸 위치 */
+    private String gridKeyMode() { return "g|" + modeKey + "|" + orientKey() + "|#" + names.length; }
+    /** (예전 버전) 인원수만으로 저장하던 칸 위치 */
+    private String gridKeyOld() { return "g" + names.length + orientKey(); }
+    private String savedGrid() {
+        SharedPreferences p = gridPrefs();
+        String v = p.getString(gridKey(), null);
+        gridRestored = v != null;
+        if (v == null) v = p.getString(gridKeyMode(), null);
+        if (v == null) v = p.getString(gridKeyOld(), null);
+        return v;
+    }
+    /** 찍어 둔 영상 가져오기 화면의 칸 위치 (영상 크기 기준이라 촬영 화면과 따로) */
+    private String importGridKey() { return "gi|" + modeKey + "|" + android.text.TextUtils.join(",", names); }
 
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
@@ -528,7 +549,7 @@ public class RecordActivity extends ComponentActivity {
         if (importUri != null) { if (grid != null) grid.invalidate(); return; }
         if (recording == null && !hasClip) {
             startCamera();
-            if (grid != null) { if (!grid.load(gridPrefs().getString(gridKey(), null))) grid.reset(); }
+            if (grid != null) { if (!grid.load(savedGrid())) grid.reset(); }
         }
     }
 
