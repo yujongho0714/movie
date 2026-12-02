@@ -169,6 +169,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="mode" id="modebox"></div>
     <div id="pendbox2"></div>
     <div id="unshot-entry"></div>
+    <div id="month-entry"></div>
     <div id="missed-banner"></div>
     <div id="sort-entry"></div>
     <div id="kakao-entry"></div>
@@ -250,6 +251,15 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div id="unshot-body"></div>
   </section>
 
+  <!-- 월별 심사 영상 -->
+  <section id="v-month">
+    <h1>🗓️ 월별 심사 영상</h1>
+    <div class="sub">달·종목별로 <b>찍은 아이 / 안 찍은 아이</b>, 그리고 영상을 <b>다듬어서 보냈는지</b>를 한눈에 봐요. 아이 오른쪽 상태 버튼을 누르면 <b>✂️ 수정 전 → ✅ 수정 끝 → 📤 보냄</b> 순으로 바뀌고, 카톡으로 보내면 자동으로 📤 보냄이 돼요. 🎬 영상을 누르면 그 달 영상만 나오고, ✂️로 시작·끝 지점을 정해두면 저장돼요.</div>
+    <div class="nav"><button class="btn" onclick="mmMove(-1)">◀ 이전 달</button><button class="btn" id="mon-label" style="font-weight:800" disabled></button><button class="btn" onclick="mmMove(1)">다음 달 ▶</button></div>
+    <div class="tabs" id="mtabs"></div>
+    <div id="month-body"></div>
+  </section>
+
   <!-- 못 찍은 명단 -->
   <section id="v-missed">
     <h1>📋 못 찍은 아이들</h1>
@@ -316,7 +326,11 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div id="clist"></div>
   </div>
   <div class="clen" id="clen"></div>
+  <label id="cshare-row" style="display:none;align-items:center;gap:8px;margin:8px 0;font-weight:800"><input type="checkbox" id="cshare" checked style="width:20px;height:20px"> 🎵 이 달 줄넘기 아이들 전부 같은 구간으로 (노래가 같아서)</label>
   <div style="display:flex;gap:6px"><button class="btn" onclick="clipClear()">구간 없애기 (전체)</button><button class="btn primary" onclick="clipSave()">이 구간으로 ✓</button></div>
+</div></div>
+<div class="bar" id="bar-month"><div class="in">
+  <button class="btn" onclick="go('check')">← 돌아가기</button>
 </div></div>
 <div class="bar" id="bar-missed"><div class="in">
   <button class="btn" onclick="go('check')">← 돌아가기</button>
@@ -333,14 +347,14 @@ const KEY='jd2_roster_v2', CNT_KEY='jd2_counts_v1', ST_KEY='jd2_state_v3', MON_K
 let MON={}; try{ MON=JSON.parse(localStorage.getItem(MON_KEY))||{}; }catch(e){}
 const monKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 let umon=monKey();
-function logShotAt(n,ms){ const k=monKey(ms?new Date(ms):new Date()); (MON[k]=MON[k]||[]); if(!MON[k].includes(n)) MON[k].push(n); }
-function logShot(n){ const k=monKey(); (MON[k]=MON[k]||[]); if(!MON[k].includes(n)) MON[k].push(n); }
+function logShotAt(n,ms){ const k=monKey(ms?new Date(ms):new Date()); (MON[k]=MON[k]||[]); if(!MON[k].includes(n)) MON[k].push(n); try{ tagShot(n,ms); }catch(e){} }
+function logShot(n){ const k=monKey(); (MON[k]=MON[k]||[]); if(!MON[k].includes(n)) MON[k].push(n); try{ tagShot(n); }catch(e){} }
 let data, counts={}, S={checked:[],done:[],missed:[],view:'check'};
 try{ data = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){}
 if(!data) data = JSON.parse(JSON.stringify(ROSTER));
 try{ counts = JSON.parse(localStorage.getItem(CNT_KEY)) || {}; }catch(e){}
 try{ Object.assign(S, JSON.parse(localStorage.getItem(ST_KEY)) || {}); }catch(e){}
-if(S.view==='missed'||S.view==='sort'||S.view==='unshot'||S.view==='kakao') S.view='check';
+if(S.view==='missed'||S.view==='sort'||S.view==='unshot'||S.view==='kakao'||S.view==='month') S.view='check';
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(data)); localStorage.setItem(CNT_KEY,JSON.stringify(counts)); localStorage.setItem(ST_KEY,JSON.stringify(S)); localStorage.setItem(MON_KEY,JSON.stringify(MON)); }catch(e){} };
 
 let tab='전체', cur='', dirHandle=null, pressT=null, longFired=false;
@@ -354,8 +368,8 @@ const isMissed=n=>S.missed.some(m=>m.n===n);
 
 function go(v){ S.view=v; save(); render(); window.scrollTo(0,0); }
 function render(){
-  ['check','shoot','missed','sort','unshot','kakao'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
-  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='sort') renderSort(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else renderMissed();
+  ['check','shoot','missed','sort','unshot','kakao','month'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
+  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='sort') renderSort(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='month') renderMonth(); else renderMissed();
 }
 
 /* ---------- ① 체크 ---------- */
@@ -381,6 +395,7 @@ function renderCheck(){
   $('start-btn').textContent=S.mode?`${MODE_N[S.mode]} 심사 시작 ▶`:'심사 종류를 먼저 골라요';
   $('sort-entry').innerHTML=window.Android?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">📂 영상 분류</b><span style="color:var(--sub)">찍어둔 영상을 얼굴 보고 이름별 앨범으로 정리</span></div><button class="btn" style="width:auto;margin:0" onclick="go('sort')">열기</button></div>`:'';
   $('kakao-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">💬 찍은 영상 카톡 보내기</b><span style="color:var(--sub)">이름 누르고 영상 골라서 학부모님께 바로 전송</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openKakao()">열기</button></div>`:'';
+  try{ $('month-entry').innerHTML=monthEntryHtml(); }catch(e){}
   const um=unshotList().length;
   $('unshot-entry').innerHTML=`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">📅 이번 달 안 찍은 아이들 ${um}명</b><span style="color:var(--sub)">전체 명단 중 이번 달 아직 안 찍은 아이들</span></div><button class="btn" style="width:auto;margin:0" onclick="umon=monKey();go('unshot')">보기</button></div>`;
   $('missed-banner').innerHTML=S.missed.length?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">못 찍은 아이 ${S.missed.length}명</b><span style="color:var(--sub)">이전 타임에서 남은 아이들이에요</span></div><button class="btn" style="width:auto;margin:0" onclick="go('missed')">보기</button></div>`:'';
@@ -911,15 +926,16 @@ function copySentLog(){
 }
 function clearSentLog(){ if(!confirm('전송 완료 기록을 모두 지울까요?')) return; SLOG=[]; SENT={}; saveSent(); renderKakao(); }
 $('klist').addEventListener('click',e=>{ const re=e.target.closest('[data-re]'); if(re){ openMedia(dec(re.dataset.re)); return; } const r=e.target.closest('[data-kn]'); if(r) openMedia(dec(r.dataset.kn)); });
-function openMedia(n){
+function openMedia(n,mf){
+  KK.monthF=mf||null;
   if(!window.Kakao){ toast('앱에서만 돼요'); return; }
-  KK.cur=n; KK.media=null; KK.sel=new Set(); KK.done=null; KK.clips={}; KK.busy=false;
+  KK.cur=n; KK.media=null; KK.sel=new Set(); KK.done=null; KK.clips=CLIPS; KK.busy=false;
   KK.names=[n,...sibsOf(n)]; KK.mediaBy={}; KK.wait=new Set(KK.names); KK.missing=[]; KK.msgNames=[n];
   $('kmute').checked=getMute(); renderTpl();
   $('ktitle').textContent='💬 '+KK.names.join(' · '); $('ksub').textContent=KK.names.length>1?'형제 영상까지 찾는 중…':'영상을 불러오는 중…'; $('kmedia').innerHTML=''; updKSend();
   $('kmodal').classList.add('on'); KK.names.forEach(x=>Kakao.listMedia(x));
 }
-function closeMedia(){ $('kmodal').classList.remove('on'); KK.cur=null; KK.done=null; if(S.view==='kakao') renderKakao(); else if(S.view==='shoot') renderShoot(); }
+function closeMedia(){ $('kmodal').classList.remove('on'); KK.cur=null; KK.done=null; if(S.view==='kakao') renderKakao(); else if(S.view==='shoot') renderShoot(); else if(S.view==='month') renderMonth(); }
 window.onKakaoMedia=(n,arr)=>{
   if(!KK.cur||!KK.names||!KK.names.includes(n)||!KK.wait.has(n)) return;
   KK.mediaBy[n]=(arr||[]).map(m=>({...m,owner:n})); KK.wait.delete(n);
@@ -929,10 +945,12 @@ window.onKakaoMedia=(n,arr)=>{
   const use=KK.names.filter(x=>(KK.mediaBy[x]||[]).length);
   if(!use.length) use.push(KK.cur);
   KK.missing=KK.names.filter(x=>!use.includes(x));
-  const seen=new Set(); KK.media=use.flatMap(x=>KK.mediaBy[x]||[]).filter(m=>!seen.has(m.id)&&seen.add(m.id)).sort((a,b)=>b.ms-a.ms);
+  const seen=new Set(); KK.media=use.flatMap(x=>KK.mediaBy[x]||[]).filter(m=>!seen.has(m.id)&&seen.add(m.id)).filter(m=>!KK.monthF||monKey(new Date(m.ms))===KK.monthF).sort((a,b)=>b.ms-a.ms);
   KK.sel=new Set();
   use.forEach(x=>{ const list=(KK.mediaBy[x]||[]).slice().sort((a,b)=>b.ms-a.ms); if(!list.length) return; const lastDay=list[0].ms; list.filter(m=>sameDay(m.ms,lastDay)).forEach(m=>KK.sel.add(m.id)); });
   $('ktitle').textContent='💬 '+use.join(' · ');
+  if(KK.monthF) KK.sel=new Set((KK.media||[]).map(m=>m.id));
+  if(KK.monthF&&MM.mode==='jump') applyShared(KK.media||[]);
   syncMsgNames(); renderMedia();
 };
 /** 고른 영상의 아이들 이름으로 문구를 맞춤 (직접 고친 문구는 그대로) */
@@ -947,7 +965,7 @@ function renderMedia(){
   const old=KK.names&&KK.names.length>1?KK.names.filter(x=>!(KK.missing||[]).includes(x)&&(KK.mediaBy[x]||[]).length&&!(KK.mediaBy[x]||[]).some(mm=>sameDay(mm.ms,Date.now()))):[];
   const oldBox=old.length?`<div class="box" style="margin:0 0 8px">🗓️ ${old.map(x=>`${esc(given(x))}${hasBatchim(given(x))?"은":"는"} 오늘 영상이 없어서 마지막으로 찍은 날(${(()=>{const d=new Date(Math.max(...KK.mediaBy[x].map(mm=>mm.ms)));return (d.getMonth()+1)+'/'+d.getDate();})()}) 영상을 골라뒀어요`).join('<br>')}</div>`:'';
   $('kmiss')&&($('kmiss').innerHTML=miss+oldBox);
-  $('ksub').textContent=m.length?`찾은 영상 ${m.length}개 · 최신순 · ${m.some(x=>sameDay(x.ms,Date.now()))?'오늘 찍은 것이 미리 골라져 있어요':'오늘 찍은 게 없어서 가장 최근 1개를 골라뒀어요'}`:'이 아이 이름이 붙은 폴더·영상을 못 찾았어요';
+  $('ksub').textContent=KK.monthF?(m.length?`${monLabel(KK.monthF)} 영상 ${m.length}개 · ✂️로 시작·끝 지점을 정해두면 저장돼요 · ▶는 정해둔 구간만 재생해요`:`${monLabel(KK.monthF)}에 찍은 영상이 없어요`):m.length?`찾은 영상 ${m.length}개 · 최신순 · ${m.some(x=>sameDay(x.ms,Date.now()))?'오늘 찍은 것이 미리 골라져 있어요':'오늘 찍은 게 없어서 가장 최근 1개를 골라뒀어요'}`:'이 아이 이름이 붙은 폴더·영상을 못 찾았어요';
   $('kmedia').innerHTML=m.map(x=>{ const on=KK.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'';
     const cl=KK.clips[x.id];
     return `<div class="kc ${on?'on':''}" data-id="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">${x.video?'🎬':'🖼️'}</div>`}<span class="ck">${on?'✓':''}</span>${KK.names&&KK.names.length>1&&x.owner?`<span style="position:absolute;left:6px;bottom:34px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px">${esc(given(x.owner))}</span>`:''}<button class="pl" data-play="${x.id}">▶</button>${x.video&&Kakao.frameAt?`<button class="cut" data-cut="${x.id}">✂️</button>`:''}${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}${x.folder?`<br>📁 ${esc(x.folder.split('/').slice(-2).join('/'))}`:''}</div></div>`; }).join('');
@@ -959,7 +977,7 @@ function updKSend(){
   $('kdone').innerHTML=done?`<div class="box" style="margin:8px 0 0;border-color:var(--ok);display:flex;align-items:center;gap:8px"><span style="font-size:22px">✅</span><div style="flex:1"><b style="margin:0;color:var(--ok)">보내기 완료 ${hm(done.ms).split(' ')[1]}${done.cnt?` · ${done.cnt}개`:''}</b><span style="color:var(--sub)">카톡에서 못 보냈으면 아래 [다시 보내기]</span>${curMsg()&&Kakao.sendText?`<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.sendText(curMsg())">✉️ 문구만 따로 보내기</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.copy(curMsg())">📋 문구 복사</button></div>`:''}</div></div>`:'';
 }
 $('kmedia').addEventListener('click',e=>{
-  const pb=e.target.closest('[data-play]'); if(pb){ Kakao.playMedia(pb.dataset.play); return; }
+  const pb=e.target.closest('[data-play]'); if(pb){ playVideo(pb.dataset.play); return; }
   const cb=e.target.closest('[data-cut]'); if(cb){ openClip(cb.dataset.cut); return; }
   const c=e.target.closest('.kc'); if(!c) return; const id=c.dataset.id;
   KK.sel.has(id)?KK.sel.delete(id):KK.sel.add(id); syncMsgNames(); renderMedia();
@@ -989,6 +1007,7 @@ function markSent(cnt){
   const items=(KK.media||[]).filter(x=>KK.sel.has(x.id));
   const who=KK.names&&KK.names.length>1?KK.names.filter(n=>items.some(x=>x.owner===n)):[KK.cur];
   (who.length?who:[KK.cur]).forEach(n=>{ SENT[n]=ms; SLOG.push({n,ms,cnt:items.filter(x=>!x.owner||x.owner===n).length||cnt}); }); saveSent();
+  try{ autoSentProg(items,who); }catch(e){}
   KK.done={ms,cnt}; updKSend();   // 창은 그대로 두고 '보내기 완료' 표시 → 카톡에서 돌아오면 바로 보임
 }
 window.onKakaoExportProgress=(i,t)=>{ $('ksend').textContent=`영상 만드는 중… ${i} / ${t}`+($('kmute').checked?' (음소거)':''); };
@@ -1044,6 +1063,7 @@ function openClip(id){
   $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;
   $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
   $('cimg').src=x.thumb||''; clipLabels(); $('kclip').classList.add('on');
+  $('cshare-row').style.display=(KK.monthF&&MM.mode==='jump')?'flex':'none';
   Kakao.frameAt(id,c.s);
 }
 function closeClip(){ $('kclip').classList.remove('on'); CL.id=null; }
@@ -1061,7 +1081,8 @@ window.onKakaoFrame=(id,ms,img)=>{ if(id===CL.id) $('cimg').src=img; };
 function clipSave(){
   const s=+$('cs').value, e=+$('ce').value; if(e<=s){ toast('끝이 시작보다 뒤여야 해요'); return; }
   const cuts=cutsIn(s,e,CL.cuts); if(keptMs(s,e,cuts)<300){ toast('남는 부분이 너무 짧아요 (삭제할 부분을 줄여 주세요)'); return; }
-  if(s<=0&&e>=CL.dur&&!cuts.length) delete KK.clips[CL.id]; else KK.clips[CL.id]={s,e,cuts};
+  if(s<=0&&e>=CL.dur&&!cuts.length) delete KK.clips[CL.id]; else KK.clips[CL.id]={s,e,cuts}; saveClips();
+    if(KK.monthF&&MM.mode==='jump'&&$('cshare').checked){ const sk='jump|'+KK.monthF; if(KK.clips[CL.id]) SHARED[sk]={s:KK.clips[CL.id].s,e:KK.clips[CL.id].e,cuts:KK.clips[CL.id].cuts||[]}; else delete SHARED[sk]; applyShared(KK.media||[]); saveClips(); toast('🎵 이 달 줄넘기 영상 전부 같은 구간으로 맞췄어요'); }
   KK.sel.add(CL.id); closeClip(); renderMedia();
 }
 /* ---------- 🗑️ 중간 구간 삭제 ---------- */
@@ -1080,7 +1101,7 @@ function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast(
   CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
 function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
 function cutList(){ $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
-function clipClear(){ delete KK.clips[CL.id]; closeClip(); renderMedia(); }
+function clipClear(){ delete KK.clips[CL.id]; if(KK.monthF&&MM.mode==='jump'&&$('cshare').checked){ delete SHARED['jump|'+KK.monthF]; (KK.media||[]).forEach(m=>{ if(CLIPS[m.id]&&CLIPS[m.id].shared) delete CLIPS[m.id]; }); } saveClips(); closeClip(); renderMedia(); }
 
 /* 업데이트 받는 중 표시 */
 window.onUpdateProgress=p=>{
@@ -1091,6 +1112,75 @@ window.onUpdateProgress=p=>{
   if(p>=100) setTimeout(()=>b.remove(),8000);
 };
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.opacity=1; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.opacity=0,2600); }
+/* ---------- 🗓️ 월별 심사 영상 (달 × 종목 × 찍음 / 수정 / 보냄) ---------- */
+const SHOT_KEY='jd2_shotm_v1', PROG_KEY='jd2_prog_v1', CLIP_KEY='jd2_clips_v1';
+const ldM=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
+const SHARED_KEY='jd2_sharedclip_v1';
+let SHOT=ldM(SHOT_KEY,{}), PROG=ldM(PROG_KEY,{}), CLIPS=ldM(CLIP_KEY,{}), SHARED=ldM(SHARED_KEY,{});
+// 🎵 줄넘기는 노래가 같아서 달마다 구간 하나를 모든 아이에게 똑같이 (따로 직접 자른 영상은 그대로 둠)
+function applyShared(media){ const sh=SHARED['jump|'+KK.monthF]; if(!sh) return; (media||[]).forEach(m=>{ const own=CLIPS[m.id]; if(own&&!own.shared) return; const e=(m.dur&&sh.e>=m.dur)?m.dur:sh.e; CLIPS[m.id]={s:sh.s,e,cuts:(sh.cuts||[]).map(x=>[x[0],x[1]]),shared:true}; }); saveClips(); }
+function mmUnshare(){ if(!confirm('줄넘기 공통 구간을 없앨까요? (각 영상에 적용된 공통 구간도 풀려요)')) return; delete SHARED['jump|'+MM.mon]; Object.keys(CLIPS).forEach(id=>{ if(CLIPS[id].shared) delete CLIPS[id]; }); saveClips(); renderMonth(); }
+const saveM=()=>{ try{ localStorage.setItem(SHOT_KEY,JSON.stringify(SHOT)); localStorage.setItem(PROG_KEY,JSON.stringify(PROG)); }catch(e){} };
+const saveClips=()=>{ try{ localStorage.setItem(CLIP_KEY,JSON.stringify(CLIPS)); localStorage.setItem(SHARED_KEY,JSON.stringify(SHARED)); }catch(e){} };
+const monLabel=k=>{ const a=String(k).split('-'); return a[0]+'년 '+Number(a[1])+'월'; };
+const MODES={tkd:'태권도',jump:'줄넘기'};
+// 촬영할 때 심사 종류(태권도/줄넘기)를 같이 기록 : 'tkd|2026-11' → [이름…]
+function tagShot(n,ms){ const mode=S.mode; if(mode!=='tkd'&&mode!=='jump') return; const k=mode+'|'+monKey(ms?new Date(ms):new Date()); (SHOT[k]=SHOT[k]||[]); if(!SHOT[k].includes(n)) SHOT[k].push(n); saveM(); }
+const mmSet=(mode,mon)=>(SHOT[mode+'|'+mon]||[]).filter(n=>allNames().includes(n));
+// 이 앱 업데이트 전에 찍은 기록: 달은 아는데 종목을 모르는 아이들
+function mmUnknown(mon){ const known=new Set([...(SHOT['tkd|'+mon]||[]),...(SHOT['jump|'+mon]||[])]); return (MON[mon]||[]).filter(n=>!known.has(n)&&allNames().includes(n)); }
+const pk=(mode,mon,n)=>mode+'|'+mon+'|'+n;
+const stOf=(mode,mon,n)=>PROG[pk(mode,mon,n)]||'';          // ''=수정 전 · 'e'=수정 끝 · 's'=보냄
+const ST_L={'':'✂️ 수정 전','e':'✅ 수정 끝','s':'📤 보냄'};
+const ST_C={'':'#d97706','e':'#2563eb','s':'#16a34a'};
+let MM={mon:monKey(),mode:null,f:'전체'};
+function mmMove(d){ const a=MM.mon.split('-').map(Number); MM.mon=monKey(new Date(a[0],a[1]-1+d,1)); renderMonth(); }
+function mmCycle(ue){ const n=dec(ue), k=pk(MM.mode,MM.mon,n), c=PROG[k]||'', nx=c===''?'e':c==='e'?'s':''; if(nx) PROG[k]=nx; else delete PROG[k]; saveM(); renderMonth(); }
+function mmTag(ue,mode){ const n=dec(ue); (mode==='both'?['tkd','jump']:[mode]).forEach(m=>{ const k=m+'|'+MM.mon; (SHOT[k]=SHOT[k]||[]); if(!SHOT[k].includes(n)) SHOT[k].push(n); }); saveM(); renderMonth(); }
+function mmTagAll(mode){ const l=mmUnknown(MM.mon); if(!l.length) return; if(!confirm(`${monLabel(MM.mon)} 종목 미정 ${l.length}명을 모두 ${MODES[mode]}로 정할까요?`)) return; const k=mode+'|'+MM.mon; (SHOT[k]=SHOT[k]||[]); l.forEach(n=>{ if(!SHOT[k].includes(n)) SHOT[k].push(n); }); saveM(); MM.mode=mode; renderMonth(); }
+function mmMark(ue){ const n=dec(ue), k=MM.mode+'|'+MM.mon; (SHOT[k]=SHOT[k]||[]); if(!SHOT[k].includes(n)) SHOT[k].push(n); (MON[MM.mon]=MON[MM.mon]||[]); if(!MON[MM.mon].includes(n)) MON[MM.mon].push(n); save(); saveM(); renderMonth(); toast(n+' 찍음으로 표시했어요'); }
+function mmUnmark(ue){ const n=dec(ue); if(!confirm(`${n}을(를) ${monLabel(MM.mon)} ${MODES[MM.mode]} 찍음 기록에서 뺄까요?`)) return; const k=MM.mode+'|'+MM.mon; SHOT[k]=(SHOT[k]||[]).filter(x=>x!==n); delete PROG[pk(MM.mode,MM.mon,n)]; saveM(); renderMonth(); }
+function mmOpen(ue){ openMedia(dec(ue),MM.mon); }
+function mmKidMode(n,mon){ const t=(SHOT['tkd|'+mon]||[]).includes(n), j=(SHOT['jump|'+mon]||[]).includes(n); if(t&&!j) return 'tkd'; if(j&&!t) return 'jump'; return (MM.mode==='tkd'||MM.mode==='jump')?MM.mode:(S.mode||''); }
+// 카톡으로 보내면 그 영상이 찍힌 달·종목의 상태가 자동으로 '보냄'
+function autoSentProg(items,who){ (items||[]).forEach(x=>{ const n=x.owner||(who&&who[0])||KK.cur; if(!n||!x.ms) return; const mon=monKey(new Date(x.ms)), m=mmKidMode(n,mon); if(m) PROG[pk(m,mon,n)]='s'; }); saveM(); }
+// ▶ : 정해둔 시작 지점부터 (끝 지점에서 멈춤) 앱 안에서 재생
+function playVideo(id){ const c=CLIPS[id], x=(KK.media||[]).find(m=>m.id===id); if(c&&window.Kakao&&Kakao.playClip){ const e=(x&&x.dur&&c.e>=x.dur-300)?0:c.e; Kakao.playClip(id,Math.round(c.s||0),Math.round(e||0)); } else { Kakao.playMedia(id); if(c) toast('앱을 업데이트하면 정해둔 구간부터 재생돼요'); } }
+function monthEntryHtml(){
+  const mon=monKey(), pend=['tkd','jump'].reduce((a,m)=>a+mmSet(m,mon).filter(n=>!stOf(m,mon,n)).length,0);
+  const shot=['tkd','jump'].map(m=>`${MODES[m]} ${mmSet(m,mon).length}`).join(' · ');
+  return `<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">🗓️ 월별 심사 영상</b><span style="color:var(--sub)">${monLabel(mon)} 찍음 ${shot} · 수정 전 ${pend}명 — 달·종목별 찍음/수정/보냄 보기</span></div><button class="btn primary" style="width:auto;padding:10px 14px" onclick="MM.mon=monKey();MM.mode=S.mode||'tkd';go('month')">열기</button></div>`;
+}
+function renderMonth(){
+  const mon=MM.mon, all=allNames(), unk=mmUnknown(mon);
+  if(!MM.mode||(MM.mode==='?'&&!unk.length)) MM.mode=S.mode||'tkd';
+  $('mon-label').textContent=monLabel(mon);
+  $('mtabs').innerHTML=['tkd','jump'].map(m=>`<button class="tab ${MM.mode===m?'active':''}" onclick="MM.mode='${m}';MM.f='전체';renderMonth()">${MODES[m]}<small>${mmSet(m,mon).length}/${all.length}</small></button>`).join('')
+    +(unk.length?`<button class="tab ${MM.mode==='?'?'active':''}" onclick="MM.mode='?';renderMonth()">종목 미정<small>${unk.length}</small></button>`:'');
+  const warn=(unk.length&&MM.mode!=='?')?`<div class="box" style="border-color:#d97706">⚠️ 이 달에 <b>종목을 아직 안 정한 아이 ${unk.length}명</b>이 있어요 (앱 업데이트 전에 찍은 기록). 위 <b>[종목 미정]</b> 탭에서 태권도/줄넘기를 정해주면 여기에 들어와요.</div>`:'';
+  if(MM.mode==='?'){
+    const rows=unk.sort(byRoster).map(n=>`<div class="row" style="padding:10px 14px;flex-wrap:wrap"><span class="nm">${esc(n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(n))}</span></span><button class="btn" style="width:auto;padding:6px 10px;margin:0" onclick="mmTag('${enc(n)}','tkd')">태권도</button><button class="btn" style="width:auto;padding:6px 10px;margin:0" onclick="mmTag('${enc(n)}','jump')">줄넘기</button><button class="btn" style="width:auto;padding:6px 10px;margin:0" onclick="mmTag('${enc(n)}','both')">둘 다</button></div>`).join('');
+    $('month-body').innerHTML=`<div class="box"><b>${monLabel(mon)} · 종목 미정 ${unk.length}명</b>이 달에 찍은 건 맞는데 태권도인지 줄넘기인지 기록이 없는 아이들이에요.<div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" onclick="mmTagAll('tkd')">전부 태권도로</button><button class="btn primary" onclick="mmTagAll('jump')">전부 줄넘기로</button></div></div><div class="list" style="margin-top:6px">${rows}</div>`;
+    return;
+  }
+  const mode=MM.mode, shotSet=new Set(mmSet(mode,mon)), shot=all.filter(n=>shotSet.has(n)), not=all.filter(n=>!shotSet.has(n));
+  const cnt={'':0,e:0,s:0}; shot.forEach(n=>cnt[stOf(mode,mon,n)]++);
+  const F=[['전체',all.length],['찍은 아이',shot.length],['안 찍은 아이',not.length],['✂️ 수정 전',cnt['']],['✅ 수정 끝',cnt.e],['📤 보냄',cnt.s]];
+  if(!F.some(x=>x[0]===MM.f)) MM.f='전체';
+  const fbar=`<div class="tabs" style="margin-bottom:8px">${F.map(x=>`<button class="tab ${MM.f===x[0]?'active':''}" onclick="MM.f='${x[0]}';renderMonth()">${x[0]}<small>${x[1]}</small></button>`).join('')}</div>`;
+  const keep=n=>{ const sh=shotSet.has(n), st=stOf(mode,mon,n); switch(MM.f){ case '찍은 아이': return sh; case '안 찍은 아이': return !sh; case '✂️ 수정 전': return sh&&st===''; case '✅ 수정 끝': return sh&&st==='e'; case '📤 보냄': return sh&&st==='s'; default: return true; } };
+  const shr=SHARED['jump|'+mon]; const shrBox=(mode==='jump'&&shr)?`<div class="box" style="border-color:#2563eb">🎵 <b>${monLabel(mon)} 줄넘기 공통 구간 ${mmss(shr.s)} ~ ${mmss(shr.e)}</b> — 이 달 줄넘기 영상은 모두 같은 구간이에요. 🎬 영상에서 ✂️를 눌러 바꾸면 전부 바뀌어요.<button class="btn" onclick="mmUnshare()">공통 구간 없애기</button></div>`:(mode==='jump'?`<div class="box">🎵 줄넘기는 노래가 같아서, 한 아이 영상의 구간(✂️)을 정하고 <b>[이 달 줄넘기 아이들 전부 같은 구간으로]</b>를 켜두면 나머지 아이들도 똑같이 시작·끝이 맞춰져요.</div>`:'');
+  const sum=shrBox+`<div class="box"><b>${monLabel(mon)} ${MODES[mode]} · 찍음 ${shot.length} / ${all.length}명</b>✂️ 수정 전 ${cnt['']}명 · ✅ 수정 끝 ${cnt.e}명 · 📤 보냄 ${cnt.s}명${all.length?`<div class="prog"><i style="width:${shot.length/all.length*100}%"></i></div>`:''}</div>`;
+  let html='';
+  GRADES.forEach(g=>{ const arr=(data[g]||[]).filter(keep).sort((a,b)=>a.localeCompare(b,'ko')); if(!arr.length) return;
+    html+=`<div class="grade">${g} · ${arr.length}명</div><div class="list" style="margin-top:6px">`+arr.map(n=>{
+      const sh=shotSet.has(n), st=stOf(mode,mon,n), e=enc(n);
+      if(!sh) return `<div class="row" style="padding:10px 14px;opacity:.85"><span class="nm">${esc(n)}</span><span class="tag">안 찍음</span><button class="btn" style="width:auto;padding:6px 10px;margin:0" onclick="mmMark('${e}')">찍음으로 표시</button></div>`;
+      return `<div class="row" style="padding:10px 14px"><span class="nm">${esc(n)}</span><button style="border:1.5px solid ${ST_C[st]};color:${ST_C[st]};background:none;border-radius:999px;padding:6px 10px;font-weight:800;font-size:13px" onclick="mmCycle('${e}')">${ST_L[st]}</button>${window.Kakao?`<button class="btn" style="width:auto;padding:6px 10px;margin:0" onclick="mmOpen('${e}')">🎬 영상</button>`:''}<button style="background:none;border:none;color:var(--sub);font-size:16px" onclick="mmUnmark('${e}')">✕</button></div>`; }).join('')+'</div>';
+  });
+  $('month-body').innerHTML=warn+sum+fbar+(html||'<div class="empty">조건에 맞는 아이가 없어요.</div>');
+}
+
 render();
 setTimeout(()=>{ try{ if(atGet('jd2_att',null)){ rosterSync(); runPromo(); } }catch(e){} },800);
 </script>

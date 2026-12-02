@@ -341,6 +341,87 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static String clipFmt(long ms) {
+        long t = Math.max(0, ms) / 1000;
+        return String.format(Locale.US, "%d:%02d", t / 60, t % 60);
+    }
+
+    /** 시작~끝 구간만 앱 안에서 재생하는 작은 플레이어 (끝 지점에서 멈춤) */
+    private void showClipPlayer(Uri u, final long s, final long e) {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(0xFF000000);
+        final android.widget.VideoView vv = new android.widget.VideoView(this);
+        android.widget.FrameLayout.LayoutParams vp = new android.widget.FrameLayout.LayoutParams(-1, -1);
+        vp.gravity = android.view.Gravity.CENTER;
+        root.addView(vv, vp);
+        final android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextSize(16);
+        tv.setPadding(28, 28, 28, 28);
+        tv.setBackgroundColor(0x99000000);
+        android.widget.FrameLayout.LayoutParams tp = new android.widget.FrameLayout.LayoutParams(-1, -2);
+        tp.gravity = android.view.Gravity.TOP;
+        root.addView(tv, tp);
+        final android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER);
+        bar.setPadding(16, 16, 16, 40);
+        final android.widget.Button again = new android.widget.Button(this);
+        again.setText("▶ 시작 지점부터 다시");
+        final android.widget.Button close = new android.widget.Button(this);
+        close.setText("닫기");
+        bar.addView(again);
+        bar.addView(close);
+        android.widget.FrameLayout.LayoutParams bp = new android.widget.FrameLayout.LayoutParams(-1, -2);
+        bp.gravity = android.view.Gravity.BOTTOM;
+        root.addView(bar, bp);
+        dlg.setContentView(root);
+
+        final Handler h = new Handler(Looper.getMainLooper());
+        final Runnable[] tick = new Runnable[1];
+        tick[0] = new Runnable() {
+            @Override public void run() {
+                if (!dlg.isShowing()) return;
+                long p = vv.getCurrentPosition();
+                String range = "구간 " + clipFmt(s) + " ~ " + (e > 0 ? clipFmt(e) : "끝");
+                if (e > 0 && p >= e) {
+                    vv.pause();
+                    tv.setText("⏹ 끝 지점 " + clipFmt(e) + " · " + range);
+                    return;
+                }
+                tv.setText(clipFmt(p) + "  ·  " + range);
+                h.postDelayed(this, 120);
+            }
+        };
+        vv.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+            @Override public void onPrepared(android.media.MediaPlayer mp) {
+                vv.seekTo((int) s);
+                vv.start();
+                h.post(tick[0]);
+            }
+        });
+        again.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) {
+                vv.seekTo((int) s);
+                vv.start();
+                h.removeCallbacks(tick[0]);
+                h.post(tick[0]);
+            }
+        });
+        close.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) { dlg.dismiss(); }
+        });
+        dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface d) {
+                h.removeCallbacks(tick[0]);
+                vv.stopPlayback();
+            }
+        });
+        vv.setVideoURI(u);
+        dlg.show();
+    }
+
     private void toast(final String m) {
         main.post(new Runnable() {
             @Override
@@ -593,6 +674,19 @@ public class MainActivity extends Activity {
                         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(i);
                     } catch (Exception e) { toast("열 수 없어요"); }
+                }
+            });
+        }
+
+        /** ▶ 정해둔 시작 지점부터 재생, 끝 지점에서 멈춤 (앱 안에서 열어요). e<=0 이면 끝까지 */
+        @JavascriptInterface
+        public void playClip(final String id, final long s, final long e) {
+            final Uri u = shareUris.get(id);
+            if (u == null) return;
+            main.post(new Runnable() {
+                @Override public void run() {
+                    try { showClipPlayer(u, s, e); }
+                    catch (Exception ex) { toast("열 수 없어요"); }
                 }
             });
         }
