@@ -235,8 +235,9 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="box" style="margin-top:10px"><b>카메라 폴더에서 날짜로 한꺼번에 불러오기</b>기본 카메라로 찍혀서 아이 폴더로 못 들어간 영상(DCIM/Camera)을 찍은 날짜로 한 번에 불러와요. 불러온 뒤 영상마다 이름만 넣고 일괄 저장하면 돼요. 찍은 날짜는 그대로 남아요.
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="date" id="camFrom" style="flex:1"><span>~</span><input type="date" id="camTo" style="flex:1"></div>
       <button class="btn primary" onclick="camLoad()">이 날짜 영상 모두 불러오기</button>
-      <button class="btn" onclick="autoNames()">명단 순서대로 이름 자동으로 넣기</button>
-      <div class="sub" id="autoInfo" style="margin:6px 0 0">심사 때 「다음 타임 준비」로 넘긴 명단(못 찍은 아이들에 남은 타임 기록)을 찍은 시간 순서에 맞춰 이름을 넣어요. 얼굴 사진을 보고 틀린 것만 고치면 돼요.</div></div>
+      <button class="btn primary" onclick="faceAuto()">얼굴로 이름 자동으로 넣기</button>
+      <div class="sub" id="autoInfo" style="margin:6px 0 0">아이 폴더에 이미 저장된 예전 영상 얼굴과 비교해서 이름을 넣어요. 확실하면 그냥 들어가고, 헷갈리면 노란색, 모르면 빈칸이에요. 노란색·빈칸만 확인하면 돼요.</div>
+      <button class="btn" onclick="autoNames()" style="font-size:12px;padding:8px">(참고) 심사 명단 순서대로 넣기</button></div>
     <div id="sort-stat" class="sub" style="margin-top:8px"></div>
     <div style="display:flex;gap:6px"><button class="btn" onclick="sortHideSaved()" id="hide-btn">저장한 영상 숨기기</button><button class="btn" onclick="sortClearAll()">목록 비우기</button></div>
     <div class="srows" id="sort-grid"></div>
@@ -792,6 +793,47 @@ function autoNames(){
   $('autoInfo').innerHTML=out.length?out.map(esc).join('<br>')+`<br><b>${filled}개에 이름을 넣었어요.</b> 얼굴 사진을 보고 틀린 것만 고친 뒤 일괄 저장하세요.`:'불러온 영상 시간과 맞는 타임 기록이 없어요. 날짜를 확인해 주세요.';
   toast(filled?filled+'개에 이름을 넣었어요':'맞는 타임이 없어요');
 }
+/* 12/4 얼굴로 이름 자동 넣기: 아이 폴더에 이미 있는 영상 얼굴과 비교 (face-api · 폰 안에서만, 사진을 밖으로 안 보내요) */
+const FA_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js', FA_MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+let FA_READY=null, REF={}, REF_WAIT=0, FA_RUN=false;
+try{ REF=JSON.parse(localStorage.getItem('jd2_refdesc_v1')||'{}'); }catch(e){ REF={}; }
+function faLoad(){ if(FA_READY) return FA_READY; FA_READY=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=FA_URL; sc.onload=async()=>{ try{ await faceapi.nets.faceRecognitionNet.loadFromUri(FA_MODEL); ok(); }catch(e){ no(e); } }; sc.onerror=()=>no(new Error('인터넷 연결을 확인해 주세요')); document.head.appendChild(sc); }); FA_READY.catch(()=>{ FA_READY=null; }); return FA_READY; }
+async function faDesc(b64){ const img=new Image(); img.src=b64.startsWith('data:')?b64:'data:image/jpeg;base64,'+b64; await img.decode(); const d=await faceapi.computeFaceDescriptor(img); return Array.from(d).map(x=>Math.round(x*1e4)/1e4); }
+const faDist=(a,b)=>{ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); };
+function faInfo(h){ const el=$('autoInfo'); if(el) el.innerHTML=h; }
+window.onRefFace=async(n,faces)=>{ try{ await faLoad(); const ds=[]; for(const f of faces||[]){ try{ ds.push(await faDesc(f)); }catch(e){} } REF[n]={ds,at:Date.now()}; try{ localStorage.setItem('jd2_refdesc_v1',JSON.stringify(REF)); }catch(e){} }catch(e){}
+  REF_WAIT=Math.max(0,REF_WAIT-1); if(FA_RUN) faInfo(`얼굴 비교 준비 중… ${Math.round((1-REF_WAIT/Math.max(1,faceNames.length))*100)}% (아이 폴더 영상에서 얼굴 찾는 중)`); if(!REF_WAIT&&FA_RUN) faMatch(); };
+let faceNames=[];
+async function faceAuto(){
+  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending); if(!ids.length){ toast('먼저 위에서 영상을 불러와 주세요'); return; }
+  if(SWAIT){ toast(`영상 얼굴 찾기가 ${SWAIT}개 남았어요 · 끝난 영상부터 넣고, 나머지는 끝나면 한 번 더 눌러 주세요`); }
+  if(!window.Android||!Android.refFaces){ toast('앱을 업데이트해 주세요'); return; }
+  FA_RUN=true; faInfo('얼굴 비교 도구 불러오는 중… (처음 한 번만 조금 걸려요)');
+  try{ await faLoad(); }catch(e){ FA_RUN=false; faInfo('얼굴 비교 도구를 못 불러왔어요: '+esc(e.message||e)); return; }
+  // 후보: 그날 심사 명단(타임 기록 · 지금 명단)에 있던 아이 → 없으면 전체
+  const days=new Set(ids.map(i=>{ const d=new Date(SV[i].ms||0); return `${d.getMonth()+1}/${d.getDate()}`; }));
+  const c=new Set(); (S.missed||[]).forEach(m=>{ const x=String(m.label||'').match(/^(\d{1,2}\/\d{1,2}) /); if(x&&days.has(x[1])) c.add(m.n); }); (S.checked||[]).forEach(n=>c.add(n));
+  faceNames=[...(c.size>=3?c:new Set(allNames()))].filter(n=>allNames().includes(n));
+  const need=faceNames.filter(n=>!REF[n]||!REF[n].ds||!REF[n].ds.length||Date.now()-REF[n].at>30*864e5);
+  if(need.length){ REF_WAIT=need.length; faInfo(`얼굴 비교 준비 중… 0% (아이 ${need.length}명 폴더에서 얼굴 찾는 중)`); Android.refFaces(JSON.stringify(need)); } else faMatch();
+}
+async function faMatch(){
+  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].faces&&SV[i].faces.length); let done=0, sure=0, maybe=0, none=0;
+  const cands=faceNames.filter(n=>REF[n]&&REF[n].ds&&REF[n].ds.length);
+  if(!cands.length){ FA_RUN=false; faInfo('비교할 얼굴이 없어요 (아이 폴더에 예전 영상이 없어요)'); return; }
+  for(const i of ids){ const o=SV[i]; done++;
+    if(o.nm&&!o.auto) continue;   // 직접 넣은 이름은 그대로
+    if(!o.desc){ o.desc=[]; for(const f of o.faces){ try{ o.desc.push(await faDesc(f)); }catch(e){} } }
+    // 점수 = 얼굴끼리 거리 중 가까운 2개 평균 (같은 아이 ≈ 0.25~0.35, 다른 아이 ≈ 0.42 이상)
+    const sc=cands.map(n=>{ const ds=[]; o.desc.forEach(a=>REF[n].ds.forEach(b=>ds.push(faDist(a,b)))); ds.sort((x,y)=>x-y); return [n, ds.length?(ds[0]+(ds[1]??ds[0]))/2:9]; }).sort((a,b)=>a[1]-b[1]);
+    const [b1,b2]=[sc[0],sc[1]||['',9]], gap=b2[1]-b1[1];
+    if(b1&&b1[1]<0.36&&gap>0.05){ o.nm=b1[0]; o.auto='sure'; sure++; }
+    else if(b1&&b1[1]<0.45&&gap>0.03){ o.nm=b1[0]; o.auto='maybe'; maybe++; }
+    else { none++; if(o.auto) o.nm=''; o.auto=''; o.cand=sc.slice(0,3).map(x=>x[0]); }
+    if(done%5===0) faInfo(`얼굴 비교 중… ${Math.round(done/ids.length*100)}%`); }
+  FA_RUN=false; save(); renderSort();
+  faInfo(`얼굴 비교 끝 · 확실 ${sure}개 · 아마도 ${maybe}개(노란색) · 못 찾음 ${none}개(빈칸)<br>노란색과 빈칸만 확인해서 고친 뒤 <b>일괄 저장</b>을 누르세요.`);
+}
 function camLoad(){ const a=$('camFrom').value, b=$('camTo').value||a; if(!a) return toast('날짜를 골라 주세요'); if(!window.Android||!Android.loadCamera) return toast('앱을 업데이트해 주세요'); toast('카메라 폴더에서 찾는 중…'); Android.loadCamera(a,b); }
 (function(){ const d=new Date(); const p=new Date(d.getFullYear(),d.getMonth()-1,1), e=new Date(d.getFullYear(),d.getMonth(),0); const f=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   const set=()=>{ if($('camFrom')&&!$('camFrom').value){ $('camFrom').value=f(p); $('camTo').value=f(e); } }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set(); })();
@@ -813,10 +855,10 @@ function renderSort(){
   $('sort-grid').innerHTML=ids.map(i=>{ const o=SV[i];
     const pics=o.faces&&o.faces.length?`<div class="fc">${o.faces.map(f=>`<img src="${f}">`).join('')}</div>`:`<div class="nf">${o.thumb?`<img src="${o.thumb}">`:(o.err?'열 수 없는 영상':'얼굴을 못 찾았어요')}</div>`;
     const sec=o.dur?Math.round(o.dur/1000)+'초':'';
-    const nm=o.nm||'', valid=allNames().includes(nm);
+    const nm=o.nm||'', valid=allNames().includes(nm), amb=o.auto==='maybe';
     const right=o.saved?`<div class="sv">✓ ${esc(o.saved)} 저장됨</div><button class="btn" data-play="${i}" style="margin:0;padding:8px">▶ 보기</button>`
       :o.pending?`<div class="sv">저장 중… (${esc(o.pending)})</div>`
-      :`<input type="text" class="nmin ${nm?(valid?'ok':'bad'):''}" data-id="${i}" value="${esc(nm)}" placeholder="이름 입력" enterkeyhint="next" autocomplete="off"><div class="sg" data-sg="${i}"></div><div class="acts"><button class="btn" data-play="${i}">▶ 보기</button><button class="btn" data-same="${i}">↑ 위와 같음</button></div>`;
+      :`<input type="text" class="nmin ${nm?(valid?'ok':'bad'):''}" data-id="${i}" value="${esc(nm)}" placeholder="${o.cand&&o.cand.length?esc('후보: '+o.cand.join(' · ')):'이름 입력'}" ${amb?'style="border-color:#eab308;background:rgba(234,179,8,.15)"':''} enterkeyhint="next" autocomplete="off"><div class="sg" data-sg="${i}"></div><div class="acts"><button class="btn" data-play="${i}">▶ 보기</button><button class="btn" data-same="${i}">↑ 위와 같음</button></div>`;
     return `<div class="srow ${o.saved?'saved':''}" data-id="${i}"><div class="sl">${pics}<div class="meta"><b>${esc(o.date||'')}</b> ${sec}<br>${esc((o.file||'').slice(0,22))}</div></div><div class="sr">${right}</div></div>`; }).join('');
   updSortBar();
   $('hide-btn').textContent=hideSaved?'저장한 영상도 보기':'저장한 영상 숨기기';
@@ -833,7 +875,7 @@ function showSg(id){
 }
 $('sort-grid').addEventListener('input',e=>{
   const t=e.target; if(!t.classList.contains('nmin')) return; const id=t.dataset.id;
-  SV[id].nm=t.value; const v=t.value.trim(); t.classList.toggle('ok',!!v&&allNames().includes(v)); t.classList.toggle('bad',!!v&&!allNames().includes(v));
+  SV[id].nm=t.value; SV[id].auto=''; t.style.borderColor=''; t.style.background=''; const v=t.value.trim(); t.classList.toggle('ok',!!v&&allNames().includes(v)); t.classList.toggle('bad',!!v&&!allNames().includes(v));
   showSg(id); updSortBar();
 });
 $('sort-grid').addEventListener('keydown',e=>{

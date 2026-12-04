@@ -557,6 +557,16 @@ public class MainActivity extends Activity {
                 if (id.equals(cfg().getString("songSel", ""))) cfg().edit().putString("songSel", "").apply(); } catch (Exception ignored) {}
         }
 
+        @JavascriptInterface
+        public void refFaces(final String namesJson) {
+            refBg.execute(new Runnable() { @Override public void run() {
+                try { JSONArray ns = new JSONArray(namesJson);
+                    for (int k = 0; k < ns.length(); k++) { String n = ns.getString(k); JSONArray all = new JSONArray();
+                        for (Uri u : kidVideos(n, 2)) { JSONArray f = facesOf(u, 2); for (int q = 0; q < f.length(); q++) all.put(f.get(q)); }
+                        js("window.onRefFace(" + JSONObject.quote(n) + "," + all.toString() + ")"); }
+                } catch (Exception e) { toast("얼굴 비교 준비 실패: " + e.getMessage()); }
+            } });
+        }
         /** from · to: yyyy-MM-dd (to 포함) */
         @JavascriptInterface
         public void loadCamera(String from, String to) {
@@ -1768,6 +1778,35 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    /** 12/4 얼굴로 이름 찾기: 아이 폴더에 이미 저장된 영상(최근 2개)에서 얼굴 사진 → window.onRefFace(name, [b64...]) */
+    private final ExecutorService refBg = Executors.newSingleThreadExecutor();
+    private List<Uri> kidVideos(String name, int max) {
+        List<Uri> out = new ArrayList<>(); List<long[]> tmp = new ArrayList<>();
+        String key = name.contains("(") ? name.substring(0, name.indexOf('(')) : name, like = "%" + key + "%";
+        String sel = VIDEO_ONLY + " AND (" + MediaStore.Files.FileColumns.RELATIVE_PATH + " LIKE ? OR " + MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ?)";
+        try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, sel, new String[]{like, like}, null)) {
+            if (c != null) while (c.moveToNext()) { String rel = c.getString(1); if (rel == null || rel.startsWith("DCIM")) continue; if (!ownersOf(rel, c.getString(8)).contains(name)) continue; tmp.add(new long[]{c.getLong(0), takenMs(c)}); }
+        } catch (Exception ignored) {}
+        java.util.Collections.sort(tmp, new java.util.Comparator<long[]>() { @Override public int compare(long[] a, long[] b) { return Long.compare(b[1], a[1]); } });
+        for (int k = 0; k < tmp.size() && out.size() < max; k++) out.add(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, tmp.get(k)[0]));
+        return out;
+    }
+    private JSONArray facesOf(Uri u, int max) {
+        JSONArray faces = new JSONArray(); MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try { r.setDataSource(this, u);
+            long dur = parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION), 0);
+            int rot = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0), vw = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 0), vh = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 0);
+            for (double f : new double[]{0.15, 0.4, 0.65, 0.9}) {
+                Bitmap fr = r.getScaledFrameAtTime((long) (dur * f * 1000), MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 720, 720); if (fr == null) continue;
+                fr = upright(fr, rot, vw, vh); List<Face> fs = Tasks.await(detector.process(InputImage.fromBitmap(fr, 0))); Face big = null;
+                for (Face fc : fs) if (big == null || area(fc.getBoundingBox()) > area(big.getBoundingBox())) big = fc;
+                if (big != null) faces.put(b64(cropFace(fr, big.getBoundingBox(), 220)));
+                if (faces.length() >= max) break;
+            }
+        } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
+        return faces;
     }
 
     private String analyze(String id, Uri u) throws Exception {
