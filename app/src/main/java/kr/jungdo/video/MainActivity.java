@@ -557,6 +557,12 @@ public class MainActivity extends Activity {
                 if (id.equals(cfg().getString("songSel", ""))) cfg().edit().putString("songSel", "").apply(); } catch (Exception ignored) {}
         }
 
+        /** from · to: yyyy-MM-dd (to 포함) */
+        @JavascriptInterface
+        public void loadCamera(String from, String to) {
+            try { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.KOREA); long a = f.parse(from).getTime(), b = f.parse(to).getTime() + 86400000L; loadCameraRange(a, b); }
+            catch (Exception e) { toast("날짜를 확인해 주세요"); }
+        }
         @JavascriptInterface
         public void pickVideos() {
             main.post(new Runnable() {
@@ -1700,6 +1706,29 @@ public class MainActivity extends Activity {
             uris.add(data.getData());
         }
         if (uris.isEmpty()) return;
+        feedPicked(uris);
+    }
+
+    /** 12/4 카메라 폴더(DCIM)에서 찍은 날짜로 한꺼번에 → 영상 분류 목록에 넣기 (하나하나 고를 필요 없이) */
+    private void loadCameraRange(final long from, final long to) {
+        lister.execute(new Runnable() { @Override public void run() {
+            final List<Uri> uris = new ArrayList<>();
+            try (Cursor c = getContentResolver().query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{MediaStore.Video.Media._ID, MediaStore.Video.Media.DATE_TAKEN, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.RELATIVE_PATH},
+                    MediaStore.Video.Media.RELATIVE_PATH + " LIKE ?", new String[]{"DCIM/%"}, MediaStore.Video.Media.DATE_TAKEN + " ASC")) {
+                if (c != null) while (c.moveToNext()) {
+                    long t = c.isNull(1) ? 0 : c.getLong(1); if (t <= 0) t = (c.isNull(2) ? 0 : c.getLong(2)) * 1000L;
+                    if (t >= from && t < to) uris.add(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0)));
+                }
+            } catch (Exception e) { toast("카메라 폴더를 못 읽었어요: " + e.getMessage()); }
+            main.post(new Runnable() { @Override public void run() {
+                if (uris.isEmpty()) { toast(mediaPermOk() ? "그 날짜에 카메라 폴더 영상이 없어요" : "갤러리 권한을 '모두 허용'으로 바꿔 주세요"); js("window.onSortPicked(0)"); return; }
+                feedPicked(uris);
+            } });
+        } });
+    }
+
+    private void feedPicked(final List<Uri> uris) {
         final List<String> ids = new ArrayList<>();
         for (Uri u : uris) {
             try {
