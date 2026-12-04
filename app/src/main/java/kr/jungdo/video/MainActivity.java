@@ -1352,6 +1352,15 @@ public class MainActivity extends Activity {
         return bmp;
     }
 
+    /** since(ms) 뒤에 카메라 폴더(DCIM)에 생긴 가장 새 영상 */
+    private Uri newestCameraVideo(long since) {
+        try (Cursor c = getContentResolver().query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Video.Media._ID, MediaStore.Video.Media.DATE_ADDED},
+                MediaStore.Video.Media.RELATIVE_PATH + " LIKE ? AND " + MediaStore.Video.Media.DATE_ADDED + " >= ?", new String[]{"DCIM/%", String.valueOf(since / 1000)}, MediaStore.Video.Media.DATE_ADDED + " DESC")) {
+            if (c != null && c.moveToFirst()) return ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0));
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     private void onVideoResult(int resultCode, Intent data) {
         String path = prefs.getString("path", null);
         final String name = prefs.getString("name", "");
@@ -1384,9 +1393,14 @@ public class MainActivity extends Activity {
             j.src = data.getData();
         } else {
             f.delete();
-            web.evaluateJavascript("window.onNativeCanceled()", null);
-            if (resultCode != RESULT_CANCELED) toast("촬영 파일이 만들어지지 않았어요 (코드 " + resultCode + ")");
-            return;
+            // 12/4 기본 카메라가 우리 파일도 안 쓰고 주소도 안 돌려주면(삼성 카메라) → 방금 카메라 폴더에 생긴 영상을 찾아서 그 아이 이름으로 저장
+            Uri recent = newestCameraVideo(at - 5000);
+            if (recent != null) j.src = recent;
+            else {
+                web.evaluateJavascript("window.onNativeCanceled()", null);
+                if (resultCode != RESULT_CANCELED) toast("촬영 파일이 만들어지지 않았어요 (코드 " + resultCode + ")");
+                return;
+            }
         }
         // 여러 명 같이 찍기 → 칸마다 잘라서 아이별로 따로 저장 (원본 임시 파일은 마지막 아이 저장 후 지움)
         try {
