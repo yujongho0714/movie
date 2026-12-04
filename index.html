@@ -389,7 +389,8 @@ const byRoster=(a,b)=>{ const ga=GRADES.indexOf(gradeOf(a)), gb=GRADES.indexOf(g
 const isMissed=n=>S.missed.some(m=>m.n===n);
 
 function go(v){ S.view=v; save(); render(); window.scrollTo(0,0); }
-function render(){
+let ROSTER_SENT='';function pushRoster(){ try{ const j=JSON.stringify(allNames()); if(j!==ROSTER_SENT&&window.Android&&Android.roster){ Android.roster(j); ROSTER_SENT=j; } }catch(e){} }
+function render(){ pushRoster();
   ['check','shoot','missed','sort','unshot','kakao','vault'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
   if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='sort') renderSort(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else renderMissed();
 }
@@ -797,11 +798,18 @@ function autoNames(){
 const FA_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js', FA_MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
 let FA_READY=null, REF={}, REF_WAIT=0, FA_RUN=false;
 try{ REF=JSON.parse(localStorage.getItem('jd2_refdesc_v1')||'{}'); }catch(e){ REF={}; }
-function faLoad(){ if(FA_READY) return FA_READY; FA_READY=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=FA_URL; sc.onload=async()=>{ try{ await faceapi.nets.faceRecognitionNet.loadFromUri(FA_MODEL); ok(); }catch(e){ no(e); } }; sc.onerror=()=>no(new Error('인터넷 연결을 확인해 주세요')); document.head.appendChild(sc); }); FA_READY.catch(()=>{ FA_READY=null; }); return FA_READY; }
-async function faDesc(b64){ const img=new Image(); img.src=b64.startsWith('data:')?b64:'data:image/jpeg;base64,'+b64; await img.decode(); const d=await faceapi.computeFaceDescriptor(img); return Array.from(d).map(x=>Math.round(x*1e4)/1e4); }
+function faLoad(){ if(FA_READY) return FA_READY; FA_READY=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=FA_URL; sc.onload=async()=>{ try{ try{ await faceapi.tf.setBackend('webgl'); }catch(e){} await faceapi.tf.ready(); await faceapi.nets.faceRecognitionNet.loadFromUri(FA_MODEL); ok(); }catch(e){ no(e); } }; sc.onerror=()=>no(new Error('인터넷 연결을 확인해 주세요')); document.head.appendChild(sc); }); FA_READY.catch(()=>{ FA_READY=null; }); return FA_READY; }
+// 얼굴 → 숫자 128개. 폰 그래픽(webgl)에서 숫자가 깨지면(NaN) CPU로 바꿔서 다시 (느리지만 정확)
+const FST={kids:0,face:0,desc:0,bad:0,err:''};
+async function faDesc(b64){ const img=new Image(); img.src=String(b64).startsWith('data:')?b64:'data:image/jpeg;base64,'+b64; await img.decode();
+  for(let k=0;k<2;k++){ try{ const d=Array.from(await faceapi.computeFaceDescriptor(img)); const nrm=Math.sqrt(d.reduce((a,x)=>a+x*x,0));
+      if(d.length===128&&d.every(Number.isFinite)&&nrm>0.1){ FST.desc++; return d.map(x=>Math.round(x*1e4)/1e4); }
+      FST.bad++; }catch(e){ FST.err=String(e.message||e).slice(0,80); }
+    if(faceapi.tf.getBackend()!=='cpu'){ try{ await faceapi.tf.setBackend('cpu'); await faceapi.tf.ready(); }catch(e){} } else break; }
+  throw new Error('desc'); }
 const faDist=(a,b)=>{ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); };
 function faInfo(h){ const el=$('autoInfo'); if(el) el.innerHTML=h; }
-window.onRefFace=async(n,faces)=>{ try{ await faLoad(); const ds=[]; for(const f of faces||[]){ try{ ds.push(await faDesc(f)); }catch(e){} } REF[n]={ds,at:Date.now()}; try{ localStorage.setItem('jd2_refdesc_v1',JSON.stringify(REF)); }catch(e){} }catch(e){}
+window.onRefFace=async(n,faces)=>{ FST.kids++; FST.face+=(faces||[]).length; try{ await faLoad(); const ds=[]; for(const f of faces||[]){ try{ ds.push(await faDesc(f)); }catch(e){} } REF[n]={ds,at:Date.now()}; try{ localStorage.setItem('jd2_refdesc_v1',JSON.stringify(REF)); }catch(e){} }catch(e){}
   REF_WAIT=Math.max(0,REF_WAIT-1); if(FA_RUN) faInfo(`얼굴 비교 준비 중… ${Math.round((1-REF_WAIT/Math.max(1,faceNames.length))*100)}% (아이 폴더 영상에서 얼굴 찾는 중)`); if(!REF_WAIT&&FA_RUN) faMatch(); };
 let faceNames=[];
 async function faceAuto(){
@@ -814,13 +822,15 @@ async function faceAuto(){
   const days=new Set(ids.map(i=>{ const d=new Date(SV[i].ms||0); return `${d.getMonth()+1}/${d.getDate()}`; }));
   const c=new Set(); (S.missed||[]).forEach(m=>{ const x=String(m.label||'').match(/^(\d{1,2}\/\d{1,2}) /); if(x&&days.has(x[1])) c.add(m.n); }); (S.checked||[]).forEach(n=>c.add(n));
   faceNames=[...(c.size>=3?c:new Set(allNames()))].filter(n=>allNames().includes(n));
+  FST.kids=0;FST.face=0;FST.desc=0;FST.bad=0;FST.err='';
   const need=faceNames.filter(n=>!REF[n]||!REF[n].ds||!REF[n].ds.length||Date.now()-REF[n].at>30*864e5);
-  if(need.length){ REF_WAIT=need.length; faInfo(`얼굴 비교 준비 중… 0% (아이 ${need.length}명 폴더에서 얼굴 찾는 중)`); Android.refFaces(JSON.stringify(need)); } else faMatch();
+  if(need.length){ REF_WAIT=need.length; faInfo(`얼굴 비교 준비 중… 0% (아이 ${need.length}명 폴더에서 얼굴 찾는 중)`); pushRoster(); Android.refFaces(JSON.stringify(need)); } else faMatch();
 }
 async function faMatch(){
   const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].faces&&SV[i].faces.length); let done=0, sure=0, maybe=0, none=0;
   const cands=faceNames.filter(n=>REF[n]&&REF[n].ds&&REF[n].ds.length);
-  if(!cands.length){ FA_RUN=false; faInfo('비교할 얼굴이 없어요 (아이 폴더에 예전 영상이 없어요)'); return; }
+  const why=`(확인한 아이 ${FST.kids}명 · 예전 영상에서 찾은 얼굴 ${FST.face}장 · 숫자로 바꾼 얼굴 ${FST.desc}개 · 깨진 것 ${FST.bad}개${FST.err?' · 오류: '+esc(FST.err):''} · 방식 ${esc(faceapi.tf.getBackend())})`;
+  if(!cands.length){ FA_RUN=false; faInfo(FST.face?'예전 영상 얼굴을 숫자로 못 바꿨어요. 이 화면을 캡처해서 보내 주세요<br>'+why:'아이 폴더에 예전 영상이 없거나 얼굴이 안 보여요<br>'+why); return; }
   for(const i of ids){ const o=SV[i]; done++;
     if(o.nm&&!o.auto) continue;   // 직접 넣은 이름은 그대로
     if(!o.desc){ o.desc=[]; for(const f of o.faces){ try{ o.desc.push(await faDesc(f)); }catch(e){} } }
@@ -832,7 +842,7 @@ async function faMatch(){
     else { none++; if(o.auto) o.nm=''; o.auto=''; o.cand=sc.slice(0,3).map(x=>x[0]); }
     if(done%5===0) faInfo(`얼굴 비교 중… ${Math.round(done/ids.length*100)}%`); }
   FA_RUN=false; save(); renderSort();
-  faInfo(`얼굴 비교 끝 · 확실 ${sure}개 · 아마도 ${maybe}개(노란색) · 못 찾음 ${none}개(빈칸)<br>노란색과 빈칸만 확인해서 고친 뒤 <b>일괄 저장</b>을 누르세요.`);
+  faInfo(`얼굴 비교 끝 · 확실 ${sure}개 · 아마도 ${maybe}개(노란색) · 못 찾음 ${none}개(빈칸 · 후보 3명 표시)<br>노란색과 빈칸만 확인해서 고친 뒤 <b>일괄 저장</b>을 누르세요.<br><small>${why}</small>`);
 }
 function camLoad(){ const a=$('camFrom').value, b=$('camTo').value||a; if(!a) return toast('날짜를 골라 주세요'); if(!window.Android||!Android.loadCamera) return toast('앱을 업데이트해 주세요'); toast('카메라 폴더에서 찾는 중…'); Android.loadCamera(a,b); }
 (function(){ const d=new Date(); const p=new Date(d.getFullYear(),d.getMonth()-1,1), e=new Date(d.getFullYear(),d.getMonth(),0); const f=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
@@ -1025,7 +1035,7 @@ function openMedia(n){
   KK.names=[n,...sibsOf(n)]; KK.mediaBy={}; KK.wait=new Set(KK.names); KK.missing=[]; KK.msgNames=[n];
   $('kmute').checked=getMute(); renderTpl();
   $('ktitle').textContent='💬 '+KK.names.join(' · '); $('ksub').textContent=KK.names.length>1?'형제 영상까지 찾는 중…':'영상을 불러오는 중…'; $('kmedia').innerHTML=''; updKSend();
-  $('kmodal').classList.add('on'); if($('kmiss')) $('kmiss').innerHTML=permBox(); KK.names.forEach(x=>Kakao.listMedia(x));
+  $('kmodal').classList.add('on'); if($('kmiss')) $('kmiss').innerHTML=permBox(); pushRoster(); KK.names.forEach(x=>Kakao.listMedia(x));
 }
 function closeMedia(){ $('kmodal').classList.remove('on'); KK.cur=null; KK.done=null; if(S.view==='kakao') renderKakao(); else if(S.view==='shoot') renderShoot(); }
 window.onKakaoMedia=(n,arr)=>{

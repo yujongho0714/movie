@@ -557,6 +557,9 @@ public class MainActivity extends Activity {
                 if (id.equals(cfg().getString("songSel", ""))) cfg().edit().putString("songSel", "").apply(); } catch (Exception ignored) {}
         }
 
+        /** 12/4 명단을 먼저 알려 주기 — 이게 비어 있으면 아이 이름 폴더 영상을 하나도 못 찾았어요 (카톡 탭을 안 열었을 때) */
+        @JavascriptInterface
+        public void roster(String namesJson) { setRoster(namesJson); }
         @JavascriptInterface
         public void refFaces(final String namesJson) {
             refBg.execute(new Runnable() { @Override public void run() {
