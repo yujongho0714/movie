@@ -463,8 +463,12 @@ public class MainActivity extends Activity {
         public void importExam(final String namesJson) {
             main.post(new Runnable() { @Override public void run() {
                 prefs.edit().putString("impNames", namesJson).apply();
+                // 12/4 갤러리 고르기 화면(날짜별 · 썸네일)으로 먼저 열기 → 카메라 폴더(DCIM/Camera)에 있는 영상도 바로 보여요. 안 되면 파일 고르기
+                Intent g = new Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI); g.setType("video/*");
+                try { startActivityForResult(g, REQ_IMPORT_PICK); return; } catch (Exception ignored) {}
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("video/*");
+                if (Build.VERSION.SDK_INT >= 26) try { i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADCIM%2FCamera")); } catch (Exception ignored) {}
                 try { startActivityForResult(i, REQ_IMPORT_PICK); } catch (Exception e) { toast("영상을 고를 수 없어요: " + e.getMessage()); }
             } });
         }
