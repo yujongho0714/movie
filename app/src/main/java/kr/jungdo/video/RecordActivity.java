@@ -108,6 +108,8 @@ public class RecordActivity extends ComponentActivity {
         try { JSONArray a = new JSONArray(it.getStringExtra(EX_NAMES) == null ? "[]" : it.getStringExtra(EX_NAMES));
             importUri = it.getStringExtra(EX_IMPORT);
             if (a.length() > (importUri != null ? 0 : 1)) { names = new String[Math.min(4, a.length())]; for (int k = 0; k < names.length; k++) names[k] = a.getString(k); } } catch (Exception ignored) {}
+        // 12/4 한 명 찍을 때도 칸 (아이 둘레만 잘라서 저장) — 칸을 화면 가득 두면 자르지 않고 그대로
+        if (importUri == null && names.length == 0 && it.getStringExtra(EX_NAME) != null && !it.getStringExtra(EX_NAME).isEmpty()) names = new String[]{it.getStringExtra(EX_NAME)};
         if (importUri != null) {
             buildImportUi(it.getStringExtra(EX_MODE));
             getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { setResult(RESULT_CANCELED); finish(); } });
@@ -155,9 +157,9 @@ public class RecordActivity extends ComponentActivity {
         root.setBackgroundColor(Color.BLACK);
         preview = new PreviewView(this);
         preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
-        if (names.length > 1) preview.setScaleType(PreviewView.ScaleType.FIT_CENTER);   // 화면에 보이는 그대로 = 녹화되는 그대로 (칸 위치가 정확하게)
+        if (names.length >= 1) preview.setScaleType(PreviewView.ScaleType.FIT_CENTER);   // 화면에 보이는 그대로 = 녹화되는 그대로 (칸 위치가 정확하게)
         root.addView(preview, new FrameLayout.LayoutParams(-1, -1));
-        if (names.length > 1) {
+        if (names.length >= 1) {
             grid = new Grid(this, names, savedGrid());
             grid.onTouch = () -> hint.setVisibility(View.GONE);
             root.addView(grid, new FrameLayout.LayoutParams(-1, -1));
@@ -172,7 +174,7 @@ public class RecordActivity extends ComponentActivity {
         top.addView(timer);
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        hint = pill(names.length > 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
+        hint = pill(names.length == 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "칸을 아이에게 맞추면 그 부분만 잘라서 저장돼요 · 끌어서 옮기고 점으로 크기 조절 · 화면 가득 두면 자르지 않아요" : names.length > 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP); hl.topMargin = dp(70);
         root.addView(hint, hl);
         if (judge != null && grid == null) {

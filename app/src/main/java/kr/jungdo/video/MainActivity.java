@@ -624,12 +624,30 @@ public class MainActivity extends Activity {
         /** 갤러리 읽기 권한 있는지 (직접 옮긴 영상까지 보려면 필요) */
         @JavascriptInterface
         public boolean hasMediaPerm() { return mediaPermOk(); }
+        /** 안드로이드 14: '선택한 사진·동영상만 허용'이면 예전에 찍은 영상이 안 보여요 */
+        @JavascriptInterface
+        public boolean mediaPartial() { return !mediaPermOk() && Build.VERSION.SDK_INT >= 34 && checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED; }
+        /** 앱 설정 화면 열기 (권한 → 사진 및 동영상 → 항상 모두 허용) */
+        @JavascriptInterface
+        public void openAppSettings() {
+            main.post(new Runnable() { @Override public void run() {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); toast("권한 → 사진 및 동영상 → '항상 모두 허용'을 눌러 주세요"); }
+                catch (Exception e) { toast("설정을 열 수 없어요"); }
+            } });
+        }
 
         @JavascriptInterface
         public void askMediaPerm() {
             main.post(new Runnable() {
                 @Override public void run() {
-                    if (Build.VERSION.SDK_INT >= 33)
+                    // 한 번 거절했거나 '선택한 항목만'이면 창이 다시 안 떠요 → 설정 화면으로 바로
+                    if (Build.VERSION.SDK_INT >= 33 && cfg().getBoolean("mediaAsked", false) && !shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_VIDEO)) {
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); toast("권한 → 사진 및 동영상 → '항상 모두 허용'을 눌러 주세요"); return; } catch (Exception ignored) {}
+                    }
+                    cfg().edit().putBoolean("mediaAsked", true).apply();
+                    if (Build.VERSION.SDK_INT >= 34)
+                        requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES, "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"}, REQ_MEDIA);
+                    else if (Build.VERSION.SDK_INT >= 33)
                         requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES}, REQ_MEDIA);
                     else
                         requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_MEDIA);
@@ -959,6 +977,7 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private static String plain(String n) { int k = n.indexOf('('); return (k > 0 ? n.substring(0, k) : n).trim(); }
     private static boolean isHangul(char c) { return c >= '가' && c <= '힣'; }
 
     /** 글자 안에 이름이 '따로' 들어 있는지 (김시우 ≠ 김시우진). 앞뒤가 한글이 아니면 OK */
@@ -988,7 +1007,10 @@ public class MainActivity extends Activity {
             seg = seg.trim();
             if (seg.isEmpty()) continue;
             if (names.contains(seg)) { out.add(seg); continue; }
+            int before = out.size();
             for (String n : names) if (hasWord(seg, n)) out.add(n);
+            // 12/4 예전 폴더 이름과 지금 명단 이름의 괄호가 달라도 (김시우(6~7세) 폴더 ↔ 명단 김시우(유치부) · 김시우 폴더 ↔ 김시우(유치부)) 같은 이름이 명단에 하나뿐이면 그 아이
+            if (out.size() == before) { String ps = plain(seg); if (ps.length() >= 2) { String hit = null; int cnt = 0; for (String n : names) if (plain(n).equals(ps)) { hit = n; cnt++; } if (cnt == 1) out.add(hit); } }
         }
         if (out.isEmpty() && display != null) {
             String base = display.contains(".") ? display.substring(0, display.lastIndexOf('.')) : display;
@@ -1359,19 +1381,22 @@ public class MainActivity extends Activity {
         // 여러 명 같이 찍기 → 칸마다 잘라서 아이별로 따로 저장 (원본 임시 파일은 마지막 아이 저장 후 지움)
         try {
             String rj = data != null ? data.getStringExtra(RecordActivity.EX_RECTS) : null;
+            final boolean single = namesJson == null;   // 한 명 찍기도 칸이 있어요 (12/4)
+            if (single && rj != null && name != null && !name.isEmpty()) namesJson = new JSONArray().put(name).toString();
             if (namesJson != null && rj != null) {
                 JSONArray ns = new JSONArray(namesJson), rs = new JSONArray(rj);
                 int n = Math.min(ns.length(), rs.length());
-                if (n > 1) {
+                if (n >= 1) {
                     for (int k = 0; k < n; k++) {
                         JSONArray q = rs.getJSONArray(k);
-                        Job g = new Job(); g.name = ns.getString(k); g.dateMs = at; g.replace = grpRep; g.src = j.src; g.song = j.song; g.songOfs = j.songOfs;
+                        Job g = new Job(); g.name = ns.getString(k); g.dateMs = at; g.replace = single ? replace : grpRep; g.src = j.src; g.song = j.song; g.songOfs = j.songOfs;
                         if (missA != null && k < missA.length()) setJudge(g, missA.getJSONArray(k));
                         g.crop = new float[]{(float) q.getDouble(0), (float) q.getDouble(1), (float) q.getDouble(2), (float) q.getDouble(3)};
+                        if (n == 1 && g.crop[0] <= 0.005f && g.crop[1] <= 0.005f && g.crop[2] >= 0.995f && g.crop[3] >= 0.995f) g.crop = null;   // 화면 가득 = 자르지 않음
                         g.temp = k == n - 1 ? j.temp : null;
                         jobs.add(g);
                     }
-                    toast("저장 중... " + n + "명 칸마다 나눠서 저장해요");
+                    toast(n == 1 ? "저장 중... (칸만큼 잘라서 · 날짜 표시 넣는 중)" : "저장 중... " + n + "명 칸마다 나눠서 저장해요");
                     nextJob();
                     return;
                 }
