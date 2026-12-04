@@ -234,7 +234,9 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <button class="btn primary" onclick="sortPick()">＋ 영상 가져오기 (여러 개 선택)</button>
     <div class="box" style="margin-top:10px"><b>카메라 폴더에서 날짜로 한꺼번에 불러오기</b>기본 카메라로 찍혀서 아이 폴더로 못 들어간 영상(DCIM/Camera)을 찍은 날짜로 한 번에 불러와요. 불러온 뒤 영상마다 이름만 넣고 일괄 저장하면 돼요. 찍은 날짜는 그대로 남아요.
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="date" id="camFrom" style="flex:1"><span>~</span><input type="date" id="camTo" style="flex:1"></div>
-      <button class="btn primary" onclick="camLoad()">이 날짜 영상 모두 불러오기</button></div>
+      <button class="btn primary" onclick="camLoad()">이 날짜 영상 모두 불러오기</button>
+      <button class="btn" onclick="autoNames()">명단 순서대로 이름 자동으로 넣기</button>
+      <div class="sub" id="autoInfo" style="margin:6px 0 0">심사 때 「다음 타임 준비」로 넘긴 명단(못 찍은 아이들에 남은 타임 기록)을 찍은 시간 순서에 맞춰 이름을 넣어요. 얼굴 사진을 보고 틀린 것만 고치면 돼요.</div></div>
     <div id="sort-stat" class="sub" style="margin-top:8px"></div>
     <div style="display:flex;gap:6px"><button class="btn" onclick="sortHideSaved()" id="hide-btn">저장한 영상 숨기기</button><button class="btn" onclick="sortClearAll()">목록 비우기</button></div>
     <div class="srows" id="sort-grid"></div>
@@ -769,6 +771,27 @@ let SV={}, SORDER=[], SSEL=[], SWAIT=0, hideSaved=false, ntab='전체', saving=0
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
 function sortPick(){ if(window.Android) Android.pickVideos(); }
+/* 12/4 명단 순서대로 이름 자동 넣기: 타임 기록(S.missed 의 「11/30 15:20 타임」)마다 그 타임에 찍은 영상을 시간 순서대로, 명단을 화면 순서(byRoster)대로 짝지어요 */
+function autoNames(){
+  const T={}; (S.missed||[]).forEach(m=>{ const x=String(m.label||'').match(/^(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})/); if(!x) return; const k=x.slice(1).join('|'); (T[k]=T[k]||[]).push(m.n); });
+  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].ms); if(!ids.length){ toast('먼저 위에서 그날 영상을 불러와 주세요'); return; }
+  // 아직 「다음 타임 준비」를 안 누른 지금 명단도 (마지막으로 찍은 날의 마지막 타임으로)
+  const pend=(S.checked||[]).filter(n=>!(S.done||[]).includes(n));
+  if(pend.length){ const last=new Date(Math.max(...ids.map(i=>SV[i].ms))); const k=[last.getMonth()+1,last.getDate(),23,59].join('|'); T[k]=(T[k]||[]).concat(pend); }
+  const keys=Object.keys(T); if(!keys.length){ toast('타임 기록이 없어요 (못 찍은 아이들 명단이 비어 있어요)'); return; }
+  const yr=new Date(SV[ids[0]].ms).getFullYear(), out=[];
+  // 날짜별로 타임을 끝난 시간 순서로
+  const ses=keys.map(k=>{ const [mo,d,h,mi]=k.split('|').map(Number); return { end:new Date(yr,mo-1,d,h,mi,59).getTime(), day:`${mo}/${d}`, names:[...new Set(T[k])].filter(n=>allNames().includes(n)).sort(byRoster) }; }).sort((a,b)=>a.end-b.end);
+  let filled=0;
+  ses.forEach((x,si)=>{ const dayStart=new Date(yr,+x.day.split('/')[0]-1,+x.day.split('/')[1]).getTime(), prev=si&&ses[si-1].day===x.day?ses[si-1].end:dayStart;
+    const vids=ids.filter(i=>SV[i].ms>prev&&SV[i].ms<=x.end).sort((a,b)=>SV[a].ms-SV[b].ms);
+    if(!vids.length) return;
+    vids.forEach((i,k)=>{ if(k<x.names.length&&!SV[i].nm){ SV[i].nm=x.names[k]; filled++; } });
+    out.push(`${x.day} ~${new Date(x.end).toTimeString().slice(0,5)} 타임: 영상 ${vids.length}개 · 명단 ${x.names.length}명${vids.length===x.names.length?' (딱 맞음)':' (개수가 달라요 · 확인 필요)'}`); });
+  save(); renderSort();
+  $('autoInfo').innerHTML=out.length?out.map(esc).join('<br>')+`<br><b>${filled}개에 이름을 넣었어요.</b> 얼굴 사진을 보고 틀린 것만 고친 뒤 일괄 저장하세요.`:'불러온 영상 시간과 맞는 타임 기록이 없어요. 날짜를 확인해 주세요.';
+  toast(filled?filled+'개에 이름을 넣었어요':'맞는 타임이 없어요');
+}
 function camLoad(){ const a=$('camFrom').value, b=$('camTo').value||a; if(!a) return toast('날짜를 골라 주세요'); if(!window.Android||!Android.loadCamera) return toast('앱을 업데이트해 주세요'); toast('카메라 폴더에서 찾는 중…'); Android.loadCamera(a,b); }
 (function(){ const d=new Date(); const p=new Date(d.getFullYear(),d.getMonth()-1,1), e=new Date(d.getFullYear(),d.getMonth(),0); const f=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   const set=()=>{ if($('camFrom')&&!$('camFrom').value){ $('camFrom').value=f(p); $('camTo').value=f(e); } }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set(); })();
