@@ -436,14 +436,7 @@ public class MainActivity extends Activity {
         /* 12/7 학부모 영상함(Firebase Storage)에 영상 올리기 — 끝나면 window.onVaultDone(id, ok, msg) */
         @JavascriptInterface
         public void vaultUpload(final String id, final String uri, final String bucket, final String path, final String token, final String fileName, final String kidName, final String kind) {
-            io.execute(new Runnable() { @Override public void run() {
-                String msg = "";
-                boolean ok = false;
-                try { msg = vaultPut(Uri.parse(uri), bucket, path, token, fileName, kidName, kind); ok = msg.isEmpty(); }
-                catch (Exception e) { msg = String.valueOf(e.getMessage()); }
-                if (ok) vaultMark(id);
-                js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(msg) + ")");
-            }});
+            vaultEnqueue(new String[]{id, uri, bucket, path, token, fileName, kidName, kind});
         }
         /* 12/7 지금 진행 중인 심사 달 (yyyy-MM) */
         @JavascriptInterface
@@ -1721,6 +1714,63 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    /* 12/7 영상함 올리기 줄: 한 번에 하나씩 · 화질은 거의 그대로 두고 용량만 줄여서(H.264 720p 약 2.5Mbps) 올려요. 원본은 폰에 그대로 */
+    private final ArrayDeque<String[]> vaultQ = new ArrayDeque<>();
+    private boolean vaultRun = false;
+    private static final int VAULT_BPS = 2_500_000;
+    private void vaultEnqueue(String[] a) { synchronized (vaultQ) { vaultQ.add(a); } main.post(this::vaultNext); }
+    private void vaultNext() {
+        final String[] a;
+        synchronized (vaultQ) { if (vaultRun) return; a = vaultQ.poll(); if (a == null) return; vaultRun = true; }
+        io.execute(() -> {
+            Uri src = Uri.parse(a[1]);
+            long size = -1, dur = 0; int w = 0, h = 0, rot = 0;
+            try (Cursor c = getContentResolver().query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); } catch (Exception ignored) {}
+            MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try {
+                r.setDataSource(this, src);
+                dur = Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                w = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                h = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                String ro = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION); if (ro != null) rot = Integer.parseInt(ro);
+            } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
+            long bps = (size > 0 && dur > 0) ? size * 8000L / dur : 0;
+            if (bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
+            final int dw = (rot % 180 == 0) ? w : h, dh = (rot % 180 == 0) ? h : w;
+            main.post(() -> vaultShrink(a, src, dw, dh));
+        });
+    }
+    private void vaultShrink(final String[] a, final Uri src, int dw, int dh) {
+        try {
+            File dir = new File(getCacheDir(), "videos"); if (!dir.exists()) dir.mkdirs();
+            final File out = new File(dir, "vault_" + System.nanoTime() + ".mp4");
+            EditedMediaItem.Builder eb = new EditedMediaItem.Builder(MediaItem.fromUri(src));
+            int lng = Math.max(dw, dh);
+            if (lng > 1280 && dw > 0 && dh > 0) {   // 1280보다 크면 720p로 (폰 화면에서는 차이 거의 없음)
+                float k = 1280f / lng; int tw = Math.round(dw * k / 2f) * 2, th = Math.round(dh * k / 2f) * 2;
+                eb.setEffects(new Effects(Collections.<AudioProcessor>emptyList(), ImmutableList.<Effect>of(Presentation.createForWidthAndHeight(tw, th, Presentation.LAYOUT_SCALE_TO_FIT))));
+            }
+            Transformer t = new Transformer.Builder(this)
+                    .setVideoMimeType(MimeTypes.VIDEO_H264)
+                    .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(VAULT_BPS).build()).build())
+                    .addListener(new Transformer.Listener() {
+                        @Override public void onCompleted(Composition composition, ExportResult exportResult) { io.execute(() -> vaultSend(a, Uri.fromFile(out), out)); }
+                        @Override public void onError(Composition composition, ExportResult exportResult, ExportException e) { out.delete(); io.execute(() -> vaultSend(a, src, null)); }   // 못 줄이면 원본 그대로
+                    }).build();
+            t.start(eb.build(), out.getAbsolutePath());
+        } catch (Exception e) { io.execute(() -> vaultSend(a, src, null)); }
+    }
+    private void vaultSend(String[] a, Uri src, File tmp) {
+        String msg = ""; boolean ok = false;
+        try { msg = vaultPut(src, a[2], a[3], a[4], a[5], a[6], a[7]); ok = msg.isEmpty(); }
+        catch (Exception e) { msg = String.valueOf(e.getMessage()); }
+        if (tmp != null) tmp.delete();
+        if (ok) vaultMark(a[0]);
+        js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(a[0]) + "," + ok + "," + JSONObject.quote(msg) + ")");
+        synchronized (vaultQ) { vaultRun = false; }
+        main.post(this::vaultNext);
+    }
+
     /** 12/7 영상함에 올린(또는 이미 있던) 영상 기억 — "m:미디어번호:아이번호" 형태 id */
     private void vaultMark(String id) {
         if (id == null || !id.startsWith("m:")) return;
@@ -1771,7 +1821,8 @@ public class MainActivity extends Activity {
     private String vaultPut(Uri src, String bucket, String path, String token, String fileName, String kidName, String kind) throws Exception {
         ContentResolver cr = getContentResolver();
         long size = -1;
-        try (Cursor c = cr.query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
+        if ("file".equals(src.getScheme())) size = new File(src.getPath()).length();
+        else try (Cursor c = cr.query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
         if (size <= 0) return "파일 크기를 못 읽었어요";
         try {
             java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://firebasestorage.googleapis.com/v0/b/" + bucket + "/o/" + java.net.URLEncoder.encode(path, "UTF-8")).openConnection();
