@@ -472,7 +472,7 @@ const exLabel=m=>`${+m.slice(5)}월 심사`;
 function exNext(m){ let [y,mo]=m.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} return y+'-'+String(mo).padStart(2,'0'); }
 function exPush(){ try{ if(window.Android&&Android.setExMon) Android.setExMon(exMon()); }catch(e){} }
 function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush();
-  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button><details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details></div>`; }
+  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details></div>`; }
 function exStart(){ const n=exNext(exMon()); if(!confirm(`${exLabel(n)}를 시작할까요?\n지금부터 찍는 영상은 ${exLabel(n)} 영상으로 저장되고 영상함에도 그 달로 올라가요.`)) return; S.exMon=n; umon=n; save(); renderExMon(); toast(`${exLabel(n)}를 시작했어요`); }
 function exSet(v){ if(!/^\d{4}-\d{2}$/.test(v)) return; S.exMon=v; umon=v; save(); renderExMon(); toast(`${exLabel(v)}로 바꿨어요`); }
 
@@ -484,7 +484,7 @@ function renderSongs(){
   const L=songsList(), sel=Android.songSel(); const cur=L.find(x=>x.id===sel);
   b.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="sub" style="margin:0">${MODE_N[S.mode]||''} 심사 · 지금 노래</div><div class="nowsong">${cur?esc(cur.name):'노래 없이 찍기'}</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px" onclick="Android.addSongs()">+ 노래 추가</button></div>
   <label class="mute"><input type="checkbox" id="muteChk" ${Android.getMute&&Android.getMute()?'checked':''} onchange="setOrigMute(this.checked)"><span>원래 소리(목소리 · 주변 소리) 끄고 <b>고른 노래만</b> 넣어서 저장</span></label>
-  ${Android.setVault?`<label class="mute"><input type="checkbox" ${Android.getVault()?'checked':''} onchange="Android.setVault(this.checked)"><span>저장하면 <b>학부모 영상함</b>에도 올리기 <small id="vaultSt"></small></span></label><button class="btn" style="width:auto;margin:6px 0 0;padding:8px 12px" onclick="vaultBacklog(true)">지난 영상도 영상함에 올리기</button>`:''}
+  ${Android.vaultScan?`<button class="btn primary" style="width:auto;margin:6px 0 0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시 (학부모 영상함)</button>`:''}
   ${cur&&Android.setTrim?`<div class="sync"><span>이 노래 앞 · 뒤 자르기 <small>(전주 빼기 · 이 노래로 찍는 아이 모두 똑같이)</small></span></div>
   <div class="sync"><span>앞에서 <input type="number" min="0" step="0.5" inputmode="decimal" id="trS" value="${trimOf(cur.uri)[0]||''}" placeholder="0" style="width:64px;margin:0 4px;padding:6px"> 초 자르고</span><span>노래 <input type="number" min="0" step="0.5" inputmode="decimal" id="trE" value="${trimOf(cur.uri)[1]||''}" placeholder="끝까지" style="width:72px;margin:0 4px;padding:6px"> 초에서 끝</span><button onclick="saveTrim('${encodeURIComponent(cur.uri)}')">저장</button></div>`:''}
   ${Android.setSync?`<div class="sync"><span>저장 영상의 노래 맞추기 <small>(노래가 빠르면 +, 느리면 −)</small></span><button onclick="syncAdj(-100)">−0.1초</button><b id="syncV">${((Android.getSync()|0)/1000).toFixed(1)}초</b><button onclick="syncAdj(100)">+0.1초</button></div>`:''}
@@ -945,6 +945,8 @@ function vaultBucket(){ const c=atGet('jd2_att',null), cfg=c&&atCfg(c.code); if(
 function vaultSt(){ const e=$('vaultSt'); if(e) e.textContent=vaultBusy?`· 올리는 중 ${vaultBusy}개`:''; }
 window.onVaultSaved=async(name,kind,uri,month,stamp)=>{
   try{
+    // 12/7 저장할 때는 올리지 않아요 → 원장님이 [영상 전체 게시]를 누를 때 한꺼번에 올려요
+    return;
     if(!(window.Android&&Android.vaultUpload&&Android.getVault())) return;
     if(!await atReady()) return toast('영상함에 못 올렸어요: 출결 앱 연결이 필요해요');
     const o=INFO[name]; if(!o||!o.vidKey) return toast(`${name}: 영상함 번호가 없어서 못 올렸어요 (영상함 관리에서 '명단으로 맞추기'를 한 번 눌러 주세요)`);
@@ -973,7 +975,6 @@ async function vaultAutoRun(){
     }
     // 퇴관한 달의 아이처럼 영상함 번호가 없는 아이는 건너뛰고, 나머지 아이 영상은 올려요
     vaultClean();
-    vaultBacklog();
   }catch(e){ console.log('vault auto',e); }
 }
 async function vaultBacklog(manual){
@@ -999,6 +1000,19 @@ async function vaultBacklog(manual){
   toast(`학부모 영상함에 지난 영상 ${ok}개 올렸어요`+(fail?` · ${fail}개 실패(다음에 다시 해요)`:''));
 }
 window.vaultBacklog=vaultBacklog;
+/* 12/7 [영상 전체 게시]: 아직 안 올라간 최근 한 달 영상을 한꺼번에 학부모 영상함에 올려요 */
+async function vaultPublish(){
+  if(!(window.Android&&Android.vaultScan)) return;
+  if(vaultBackRun) return toast('지금 게시하는 중이에요');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (체크 화면 아래)');
+  let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  const ok=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
+  if(!ok.length) return vaultBacklog(true);
+  const kids=new Set(ok.map(x=>x.name)).size, wifi=Android.onWifi();
+  if(!confirm(`아직 게시 안 된 영상 ${ok.length}개 (${kids}명)를 학부모 영상함에 올릴까요?\n용량을 줄여서 올려요 · 폰 원본은 그대로예요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  vaultBacklog(true);
+}
+window.vaultPublish=vaultPublish;
 /* 12/7 학부모 영상함은 올라온 날부터 한 달(31일)만: 하루 한 번 지난 영상을 저장 공간에서 지워요 (폰 원본은 그대로) */
 const VAULT_KEEP_DAYS=31;
 async function vaultClean(){
