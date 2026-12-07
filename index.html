@@ -202,6 +202,16 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
         <div id="promo-left"></div>
       </div>
     </details>
+    <details id="jpbox">
+      <summary>🪢 줄넘기 심사 합격 처리 (명단으로 한 번에) <span id="jpst"></span></summary>
+      <div class="box msgbox">
+        <div class="sub" style="margin-bottom:8px">심사 본 <b>지금 급</b>과 이름을 한 줄씩 적어요. 예: <b>8급 박윤</b> · <b>송소은 이태양 3급</b>. 합격하면 한 급씩 올라가요 (9급 → 8급 … 2급 → 1급). <b>1급</b>은 주니어 심사에 체크해야 주니어3급이 되고, <b>무급</b>은 바뀌지 않아요. 저장하면 출결 앱 원생 정보에 들어가서 출결 · 통합관리 등 같은 명단을 쓰는 앱에 다 같이 바뀌어요.</div>
+        <textarea id="jp-text" placeholder="8급 박윤&#10;송소은 이태양 3급"></textarea>
+        <button class="btn primary" onclick="jpPreview()">명단 확인하기</button>
+        <div id="jp-prev"></div>
+        <div id="jp-log"></div>
+      </div>
+    </details>
     <details id="sibbox">
       <summary>👨‍👩‍👧 형제 묶음 <span id="sibcnt"></span></summary>
       <div class="box">
@@ -589,6 +599,7 @@ async function runPromo(manual){
       if(vp===mk||(lpm===mk&&lp.kind===(p.mode==='jump'?'줄넘기 영상심사':'태권도 영상심사'))){ p.ok=true; p.res=(p.mode==='jump'?'줄넘기 ':'')+'이번 달 이미 승급 (한 달에 한 번)'; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:p.mode}; continue; }
       if(p.mode==='jump'){
         const cur=String(s.jumpGrade||'').trim();
+        if(cur==='무급'){ p.ok=true; p.res='줄넘기 무급 그대로'; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:'jump'}; continue; }
         if(cur==='1급'||/주니어/.test(cur)){ p.ok=true; p.res=`줄넘기 ${cur} 그대로 (주니어 심사)`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:'jump'}; continue; }
         if(!cur){ p.why='줄넘기 급 미지정'; p.need='jump'; p.sid=s.id; PASS[p.n]={day:todayK(),res:'합격 · 급 미지정 (숫자 넣어 주세요)',keep:1,mode:'jump'}; continue; }
         const i=JUMPS.indexOf(cur); if(i<0){ p.why='급 이름을 모르겠어요: '+cur; continue; }
@@ -607,6 +618,145 @@ async function runPromo(manual){
   }catch(e){ toast('띠 올리기 실패: '+(e.code||e.message)+' · 나중에 다시 시도해요'); }
   finally{ PROMO=PROMO.filter(p=>!p.ok||Date.now()-p.at<864e5*3);try{renderPend()}catch(e){} atSet('jd2_promo_v1',PROMO); atSet('jd2_pass_v1',PASS); promoBusy=false; try{ renderAtt(); if(S.view==='shoot') renderShoot(); }catch(e){} }
 }
+
+/* ---------- 줄넘기 심사: 명단으로 한 번에 합격 처리 ----------
+   · 적은 급 = 심사 보기 전 지금 급 → 합격하면 한 급 올림 (1급은 주니어 심사 체크 시 주니어3급, 무급은 그대로)
+   · 저장 직전에 출결 앱 원생 정보를 다시 읽어서, 확인한 뒤 누가 급을 바꿨으면 덮어쓰지 않고 건너뜀
+   · 줄넘기 급 칸만 바꿈 (merge) · 바꾼 기록은 이 폰에 남겨서 되돌리기 가능 */
+const JP_DEF=`8급 박윤
+9급 김서율
+7급 유다현
+6급 박건 조예준
+5급 허윤 이동율
+1급 김나연 김정현 신서우
+정연아 김한보리 김도아 김오름 김시우 무급
+6급 김해솔
+7급 박하윤
+6급 이유빈
+6급 이도훈
+9급 김서진
+3급 배찬우
+8급 조예린
+5급 김주훈
+4급 김유찬
+6급 서재윤
+1급 김지운
+2급 최다온
+송소은 이태양 오하진 곽소이 3급
+박서준 김시우 2급
+홍시우 유준혁 1급`;
+const JR=['9급','8급','7급','6급','5급','4급','3급','2급','1급','주니어3급','주니어2급','주니어1급'];
+function jpNorm(t){ t=String(t||'').replace(/\s+/g,''); if(!t) return ''; if(/^무급/.test(t)) return '무급';
+  let m=t.match(/^주니어(\d)급?/); if(m) return '주니어'+m[1]+'급'; m=t.match(/^(\d)급$/); if(m&&+m[1]>=1&&+m[1]<=9) return m[1]+'급'; return ''; }
+function jpNext(g,jr){
+  if(g==='무급') return {to:'무급',keep:1,note:'무급 · 바뀌는 것 없음'};
+  if(g==='1급'||/주니어/.test(g)){ if(!jr) return {to:g,keep:1,note:g+' 그대로 (주니어 심사 체크하면 올라감)'}; if(g==='주니어1급') return {to:g,keep:1,note:'주니어1급 (가장 높은 급)'}; }
+  const i=JR.indexOf(g); return i<0?{to:g,keep:1,note:'급을 모르겠어요'}:{to:JR[i+1]}; }
+function jpParse(txt){ const out=[];
+  String(txt||'').split(/\n/).forEach(line=>{ const t=line.replace(/[,，·.\/()]/g,' ').split(/\s+/).filter(Boolean); let g=''; const ns=[];
+    for(let i=0;i<t.length;i++){ let w=t[i]; if(w==='주니어'&&t[i+1]) w='주니어'+t[++i];
+      const n=jpNorm(w); if(n){ if(!g) g=n; continue; }
+      if(/급|합격|없음|해도|심사|명단/.test(w)) continue; if(/^[가-힣]{2,5}$/.test(w)) ns.push(w); }
+    if(g) ns.forEach(n=>out.push({n,g})); });
+  return out; }
+let JP=[];
+const jpLabel=x=>`${gradeOfS(x)} · 줄넘기 ${String(x.jumpGrade||'').trim()||'급 없음'}`;
+async function jpLoadAll(){ const all=[]; const snap=await AT.fs.getDocs(AT.fs.collection(AT.db,'students'));
+  const mk=monKey(); snap.forEach(d=>{ const x=d.data(); if(x.demo||!String(x.name||'').trim()) return; if(x.status==='LEFT'&&String(x.leftMonth||'')<mk) return; all.push({id:d.id,...x}); }); return all; }
+async function jpPreview(){
+  const box=$('jp-prev'); try{ localStorage.setItem('jd2_jp_text',$('jp-text').value); }catch(e){}
+  const L=jpParse($('jp-text').value);
+  if(!L.length){ box.innerHTML='<div class="sub">급(예: 8급)과 이름을 적어 주세요</div>'; return; }
+  box.innerHTML='<div class="sub">출결 명단과 맞춰 보는 중…</div>';
+  let all; try{ if(!await atReady()) throw 0; all=await jpLoadAll(); }
+  catch(e){ box.innerHTML='<div class="sub" style="color:#b45309">먼저 위의 <b>출결 앱 연결</b>을 해 주세요. 줄넘기 급은 출결 앱 원생 정보에 저장돼야 다른 앱에도 같이 바뀌어요.</div>'; return; }
+  const mk=monKey(), used={}, seen={};
+  JP=L.map(o=>{ const k=o.n+'|'+o.g; if(seen[k]) return null; seen[k]=1;
+    let c=all.filter(x=>String(x.name||'').trim()===o.n);
+    const r={n:o.n,g:o.g,jr:false,on:true,cands:c.map(x=>({id:x.id,lab:jpLabel(x),cur:String(x.jumpGrade||'').trim(),vp:(x.vidPass||{}).jump||''})),sid:''};
+    if(c.length===1) r.sid=c[0].id;
+    return r; }).filter(Boolean);
+  // 같은 이름이 여러 명: 출결 앱 급이 적은 급과 같은 아이 → 남은 아이 순서로 자동 연결 (헷갈리면 직접 고르기)
+  JP.forEach(r=>{ if(r.sid) used[r.sid]=1; });
+  JP.forEach(r=>{ if(r.sid||r.cands.length<2) return; const same=r.cands.filter(x=>!used[x.id]&&jpNorm(x.cur)===r.g); if(same.length===1){ r.sid=same[0].id; used[r.sid]=1; } });
+  JP.forEach(r=>{ if(r.sid||r.cands.length<2) return; const free=r.cands.filter(x=>!used[x.id]); if(free.length===1){ r.sid=free[0].id; used[r.sid]=1; } });
+  JP.forEach(r=>{ const c=r.cands.find(x=>x.id===r.sid); if(c&&c.vp===mk&&!jpNext(r.g,false).keep) r.on=false; });
+  jpRender();
+}
+function jpRender(){
+  const mk=monKey(); let n=0;
+  const rows=JP.map((r,i)=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr);
+    let info='';
+    if(!r.cands.length) info='<span style="color:#b91c1c">출결 앱 명단에 없는 이름이에요 (이름 확인)</span>';
+    else if(!c) info=`<select onchange="JP[${i}].sid=this.value;jpRender()" style="margin:4px 0 0;padding:6px"><option value="">같은 이름 ${r.cands.length}명 · 누구인지 골라 주세요</option>${r.cands.map(x=>`<option value="${x.id}">${esc(x.lab)}</option>`).join('')}</select>`;
+    else { info=`<span>${r.cands.length>1?'<b>'+esc(c.lab.split(' · ')[0])+'</b> · ':''}출결 앱 지금: ${esc(c.cur||'급 없음')}${jpNorm(c.cur)!==r.g?` <b style="color:#b45309">(적은 급 ${r.g} 기준으로 처리)</b>`:''}</span>`;
+      if(c.vp===mk&&!jpNext(r.g,false).keep) info+=' <b style="color:#b45309">· 이번 달 이미 승급함</b>'; }
+    const can=!!c&&!(nx.keep&&(jpNorm(c.cur)===r.g||(r.g==='무급'&&!c.cur)));
+    if(can&&r.on) n++;
+    return `<div style="border-top:1px solid var(--line);padding:7px 0;display:flex;gap:8px;align-items:flex-start">
+      <input type="checkbox" ${r.on&&can?'checked':''} ${can?'':'disabled'} onchange="JP[${i}].on=this.checked;jpRender()" style="width:20px;height:20px;margin-top:2px">
+      <div style="flex:1"><b>${esc(r.n)}</b> <span style="color:var(--sub)">${r.g} →</span> <b style="color:var(--accent)">${nx.keep?esc(nx.note):nx.to}</b>
+      ${(r.g==='1급'||/주니어/.test(r.g))?`<label style="display:block;font-size:12.5px;margin-top:3px"><input type="checkbox" ${r.jr?'checked':''} onchange="JP[${i}].jr=this.checked;jpRender()"> 주니어 심사 합격</label>`:''}
+      <div class="sub" style="margin:2px 0 0">${info}</div></div></div>`; }).join('');
+  const amb=JP.filter(r=>r.cands.length>1&&!r.sid).length, miss=JP.filter(r=>!r.cands.length).length;
+  $('jp-prev').innerHTML=`<div class="box" style="margin-top:8px"><b style="margin:0">확인 ${JP.length}명</b><div class="sub" style="margin:3px 0 4px">체크된 아이만 저장돼요. 1급(주니어 심사 안 봄) · 무급은 급이 그대로라 저장할 게 없어요${amb?` · <b style="color:#b45309">같은 이름 ${amb}명 골라 주세요</b>`:''}${miss?` · <b style="color:#b91c1c">명단에 없는 이름 ${miss}명</b>`:''}</div>${rows}
+    <button class="btn primary" onclick="jpApply()" ${n?'':'disabled'}>합격 처리 · 출결 앱에 저장 (${n}명)</button></div>`;
+}
+let jpBusy=false;
+async function jpApply(){
+  if(jpBusy) return; const todo=JP.filter(r=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr); return r.on&&c&&!(nx.keep&&(jpNorm(c.cur)===r.g||(r.g==='무급'&&!c.cur))); });
+  if(!todo.length) return; if(!confirm(`줄넘기 ${todo.length}명을 저장할까요?\n(잘못 넣었으면 아래 '되돌리기'로 원래 급으로 돌릴 수 있어요)`)) return;
+  jpBusy=true; const mk=monKey(), at=Date.now(), log={at,items:[]}; let ok=0; const skip=[];
+  try{
+    if(!await atReady()) throw new Error('출결 앱 연결 필요');
+    for(const r of todo){
+      const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr);
+      $('jpst').textContent=`· 저장 중 ${Math.round((ok+skip.length)/todo.length*100)}%`;
+      const ref=AT.fs.doc(AT.db,'students',r.sid);
+      try{
+        // 저장 직전 다시 읽기: 확인한 뒤 다른 곳에서 급이 바뀌었으면 덮어쓰지 않음
+        const d=await AT.fs.getDoc(ref); if(!d.exists()){ skip.push(r.n+' (원생 정보 없음)'); continue; }
+        const now=String(d.data().jumpGrade||'').trim();
+        if(now!==c.cur){ skip.push(`${r.n} (방금 다른 곳에서 ${c.cur||'없음'} → ${now||'없음'}으로 바뀜, 다시 확인해 주세요)`); continue; }
+        const to=nx.keep?r.g:nx.to;   // 급 그대로인 아이는 적은 급으로 맞추기만
+        const up=nx.keep?{jumpGrade:to,jumpAt:at}:{jumpGrade:to,jumpAt:at,vidPass:{jump:mk},lastPass:{kind:'줄넘기 심사(명단)',at,from:r.g,to}};
+        await AT.fs.setDoc(ref,up,{merge:true});
+        log.items.push({sid:r.sid,n:r.n,prev:now,to}); ok++;
+        const key=Object.keys(SID).find(k=>SID[k]===r.sid)||r.n;
+        PASS[key]={day:todayK(),res:nx.keep?`줄넘기 ${to}`:`줄넘기 합격 ${r.g} → ${to}`,keep:nx.keep?1:0,mode:'jump'};
+        c.cur=to; c.vp=nx.keep?c.vp:mk; r.on=false;
+      }catch(e){ skip.push(r.n+' ('+(e.code||e.message)+')'); }
+    }
+  }catch(e){ toast('저장 실패: '+(e.code||e.message)); }
+  finally{
+    jpBusy=false; atSet('jd2_pass_v1',PASS);
+    if(log.items.length){ const H=atGet('jd2_jp_log',[]); H.unshift(log); atSet('jd2_jp_log',H.slice(0,20)); }
+    $('jpst').textContent=ok?`· ${ok}명 저장됨`:'';
+    toast(`줄넘기 ${ok}명 저장${skip.length?' · 못 한 아이 '+skip.length+'명':''}`);
+    if(skip.length) alert('저장 못 한 아이\n'+skip.join('\n'));
+    jpRender(); jpRenderLog();
+  }
+}
+function jpRenderLog(){ const H=atGet('jd2_jp_log',[]); const el=$('jp-log'); if(!el) return;
+  el.innerHTML=H.length?`<details style="margin-top:8px"><summary style="font-size:12.5px">저장한 기록 · 되돌리기 (${H.length})</summary>${H.map((h,i)=>{ const d=new Date(h.at);
+    return `<div class="box" style="margin-top:6px"><b style="margin:0">${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} · ${h.items.length}명${h.undone?' · 되돌림':''}</b><div class="sub" style="margin:3px 0">${h.items.map(x=>esc(x.n)+' '+(esc(x.prev)||'없음')+'→'+esc(x.to)).join(', ')}</div>${h.undone?'':`<button class="btn" onclick="jpUndo(${i})">이 저장 되돌리기</button>`}</div>`; }).join('')}</details>`:''; }
+async function jpUndo(i){
+  const H=atGet('jd2_jp_log',[]), h=H[i]; if(!h||h.undone) return;
+  if(!confirm(`${h.items.length}명의 줄넘기 급을 저장 전으로 되돌릴까요?\n(그 뒤에 다른 곳에서 또 바꾼 아이는 건드리지 않아요)`)) return;
+  try{ if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+    let ok=0; const skip=[];
+    for(const x of h.items){ const ref=AT.fs.doc(AT.db,'students',x.sid); const d=await AT.fs.getDoc(ref); if(!d.exists()) continue;
+      const v=d.data(); if(String(v.jumpGrade||'').trim()!==x.to){ skip.push(x.n); continue; }
+      const up={jumpGrade:x.prev,jumpAt:Date.now()}; const lp=v.lastPass||{};
+      if(lp.kind==='줄넘기 심사(명단)'&&lp.at===h.at){ up.lastPass=AT.fs.deleteField(); up.vidPass={jump:AT.fs.deleteField()}; }
+      await AT.fs.setDoc(ref,up,{merge:true}); ok++;
+      const key=Object.keys(SID).find(k=>SID[k]===x.sid); if(key&&PASS[key]&&PASS[key].mode==='jump') delete PASS[key]; }
+    h.undone=true; atSet('jd2_jp_log',H); atSet('jd2_pass_v1',PASS);
+    toast(`${ok}명 되돌렸어요`); if(skip.length) alert('그 뒤에 다른 곳에서 바뀌어서 안 건드린 아이: '+skip.join(', '));
+    jpRenderLog();
+  }catch(e){ toast('되돌리기 실패: '+(e.code||e.message)); }
+}
+(function jpInit(){ try{ const t=$('jp-text'); if(t){ t.value=localStorage.getItem('jd2_jp_text')||JP_DEF; t.addEventListener('input',()=>{ try{ localStorage.setItem('jd2_jp_text',t.value) }catch(e){} }); } jpRenderLog(); }catch(e){} })();
 
 function startShoot(){
   if(!S.checked.length) return;
