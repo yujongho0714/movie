@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT_PICK = 6;
     private static final int REQ_IMPORT = 7;
     private static final int REQ_RESYNC = 8;
+    private static final int REQ_TRASH = 9;   // 12/7 보관함에서 고른 영상 휴지통으로
     private android.webkit.ValueCallback<Uri[]> fileCb;
     private static final String KAKAO = "com.kakao.talk";
 
@@ -670,6 +671,25 @@ public class MainActivity extends Activity {
     /* ====================== 카톡 보내기 ====================== */
 
     private class KakaoBridge {
+        /** 12/7 보관함에서 고른 영상을 폰 휴지통으로 (안드로이드가 한 번 확인 · 30일 안에 갤러리 휴지통에서 되살리기 가능) */
+        @JavascriptInterface
+        public void trashMedia(final String idsJson) {
+            main.post(() -> {
+                try {
+                    JSONArray a = new JSONArray(idsJson);
+                    List<Uri> us = new ArrayList<>();
+                    for (int k = 0; k < a.length(); k++) us.add(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(a.getString(k))));
+                    if (us.isEmpty()) return;
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.app.PendingIntent pi = MediaStore.createTrashRequest(getContentResolver(), us, true);
+                        startIntentSenderForResult(pi.getIntentSender(), REQ_TRASH, null, 0, 0, 0);
+                    } else {
+                        int n = 0; for (Uri u : us) { try { n += getContentResolver().delete(u, null, null); } catch (Exception ignored) {} }
+                        js("window.onTrashDone&&window.onTrashDone(" + (n > 0) + ")");
+                    }
+                } catch (Exception e) { toast("지우기 실패: " + e.getMessage()); js("window.onTrashDone&&window.onTrashDone(false)"); }
+            });
+        }
         /** 갤러리 읽기 권한 있는지 (직접 옮긴 영상까지 보려면 필요) */
         @JavascriptInterface
         public boolean hasMediaPerm() { return mediaPermOk(); }
@@ -1235,6 +1255,7 @@ public class MainActivity extends Activity {
         else if (requestCode == REQ_IMPORT_PICK) onImportPick(resultCode, data);
         else if (requestCode == REQ_IMPORT) onImportResult(resultCode, data);
         else if (requestCode == REQ_RESYNC) onResyncPick(resultCode, data);
+        else if (requestCode == REQ_TRASH) js("window.onTrashDone&&window.onTrashDone(" + (resultCode == RESULT_OK) + ")");
         else if (requestCode == REQ_FILE && fileCb != null) {
             Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
             fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);

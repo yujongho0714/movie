@@ -325,6 +325,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 <div class="bar" id="bar-vault"><div class="in">
   <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
   <span class="info" id="vinfo">0개 선택</span>
+  <button class="btn" id="vtrash" onclick="vtTrash()" style="flex:none;width:auto;padding:11px 12px">지우기</button>
   <button class="btn" id="vedit" onclick="vtEdit()" style="flex:none;width:auto;padding:11px 12px">✂️ 구간</button>
   <button class="btn primary" id="vsend" onclick="vtSend()" style="background:#fee500;border-color:#fee500;color:#191919;flex:none;width:auto;padding:11px 14px">💬 보내기</button>
 </div></div>
@@ -1547,6 +1548,20 @@ function clipApplyAll(){
   closeClip(); vtRender(); toast(`${ok}개에 같은 구간을 적용했어요`+(skip?` (${skip}개는 너무 짧아 건너뜀)`:''));
 }
 /* 💬 일괄 보내기 (한 방에 한꺼번에 · 또는 아이별로 차례로) */
+/* 12/7 고른 영상 지우기: 폰 휴지통으로 (30일 안에 갤러리 휴지통에서 되살릴 수 있어요) */
+let vtTrashIds=[];
+function vtTrash(){
+  const items=vtAll().filter(m=>VT.sel.has(m.id)); if(!items.length) return toast('지울 영상을 먼저 골라 주세요');
+  if(!(window.Kakao&&Kakao.trashMedia)) return toast('앱을 새 버전으로 업데이트해 주세요');
+  const who=[...new Set(items.map(m=>m.owner))];
+  if(!confirm(`고른 영상 ${items.length}개(${who.slice(0,3).join(', ')}${who.length>3?' 외':''})를 폰 휴지통으로 보낼까요?\n30일 안에는 갤러리 휴지통에서 되살릴 수 있어요.`)) return;
+  vtTrashIds=items.map(m=>String(m.id)); Kakao.trashMedia(JSON.stringify(vtTrashIds));
+}
+window.onTrashDone=ok=>{
+  if(!ok){ toast('지우지 않았어요'); return; }
+  const gone=new Set(vtTrashIds); Object.keys(VT.cache).forEach(n=>{ VT.cache[n]=VT.cache[n].filter(m=>!gone.has(String(m.id))); });
+  VT.sel.clear(); vtTrashIds=[]; try{ vtRender(); }catch(e){} toast(`${gone.size}개를 휴지통으로 보냈어요`);
+};
 function vtSend(){
   if(VT.busy) return;
   const items=vtAll().filter(m=>VT.sel.has(m.id)); if(!items.length) return;
