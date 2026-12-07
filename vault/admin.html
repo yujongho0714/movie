@@ -86,7 +86,7 @@ label.file input{display:none}
 
     <section class="box">
       <h2>3. 배경음악</h2>
-      <p class="note">학부모 영상함에서 영상을 틀 때 원래 소리 대신 나오는 음악이에요. 저작권 걱정 없는 무료 음원(출처 표시 필요 없는 것)만 올려 주세요. 여러 곡이면 영상마다 돌아가며 나와요.</p>
+      <p class="note">학부모 영상함에서 영상을 틀 때 원래 소리 대신 나오는 음악이에요. 저작권 걱정 없는 무료 음원(출처 표시 필요 없는 것)만 올려 주세요. 기본으로 도장용 잔잔한 곡 4개가 이미 들어 있어서 따로 안 올려도 돼요. 더 넣고 싶은 곡만 올리면 같이 돌아가며 나와요.</p>
       <div class="rowb"><label class="file">음악 올리기 (mp3)<input type="file" id="fmus" accept="audio/*" multiple></label><span class="note" id="msum"></span></div>
       <div id="mlist" class="rowb"></div>
     </section>
@@ -176,7 +176,8 @@ $('sync').onclick = async () => {
   try {
     await loadRoster();
     const { add, del } = await plan();
-    const total = add.length + del.length || 1; let done = 0, made = 0, gone = 0;
+    const total = add.length + del.length || 1; let done = 0, made = 0, gone = 0, blocked = false;
+    clearTimeout(window._resume);
     const pct = () => { const p = Math.round(done / total * 100); $('apct').textContent = p + '%'; $('abar').style.width = p + '%'; };
     pct();
     for (const e of add) {
@@ -184,7 +185,7 @@ $('sync').onclick = async () => {
       try { await A.createUserWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); made++; }
       catch (er) {
         if (er.code === 'auth/email-already-in-use') { /* 이미 있음 */ }
-        else if (/too-many/.test(er.code)) { log('구글이 잠시 막았어요(한 시간에 100개 정도까지 만들 수 있어요). 한 시간 뒤 다시 누르면 이어서 만들어요.'); break; }
+        else if (/too-many/.test(er.code)) { blocked = true; break; }
         else { log(`${w.name} ${w.d4}: ${er.code || er.message}`); done++; pct(); continue; }
       }
       await A.signOut(auth2).catch(() => {});
@@ -203,6 +204,12 @@ $('sync').onclick = async () => {
     log(`끝: 새로 만든 계정 ${made}개 · 지운 계정 ${gone}개 · 지금 학부모 계정 ${Object.keys(have).length}개`);
     $('sAcc').textContent = Object.keys(have).length;
     const left = await plan(); log(left.add.length || left.del.length ? `아직 남은 것: 만들 것 ${left.add.length} · 지울 것 ${left.del.length}` : '명단과 계정이 모두 맞아요.');
+    if (blocked && left.add.length) {
+      // 구글이 한 시간에 100개 정도만 만들게 해요 → 이 창을 켜 두면 10분마다 알아서 이어서 만들어요
+      const at = new Date(Date.now() + 10 * 60 * 1000);
+      log(`구글이 계정 만들기를 잠시 막았어요(한 시간에 100개 정도). 이 창을 켜 두면 ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}에 알아서 이어서 만들어요.`);
+      window._resume = setTimeout(() => $('sync').click(), 10 * 60 * 1000);
+    }
   } catch (e) { log('오류: ' + (e.code || e.message)); }
   $('sync').disabled = false;
 };

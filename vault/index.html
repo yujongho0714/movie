@@ -131,7 +131,9 @@ const auth = A.getAuth(app);
 await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
 const st = S.getStorage(app);
 
-const V = { kid: '', name: '', items: [], month: '', kind: 'all', music: [], sound: 'bgm' };
+// 기본 배경음악 (도장에서 직접 만든 곡, 저작권 걱정 없음) + 관리 페이지에서 올린 곡
+const BASE_MUSIC = ['01_morning', '02_sunny', '03_calm', '04_warm'].map((n) => new URL(`music/jungdo_bgm_${n}.mp3`, location.href).href);
+const V = { kid: '', name: '', items: [], month: '', kind: 'all', music: BASE_MUSIC.slice(), sound: 'bgm' };
 
 function renderSaved() {
   const kids = store.get();
@@ -190,7 +192,7 @@ async function openMain() {
   $('kinds').innerHTML = [['all', '전체'], ['tkd', '태권도'], ['rope', '줄넘기'], ['class', '수업']].map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('');
   $('kinds').querySelectorAll('button').forEach((b) => b.onclick = () => { V.kind = b.dataset.k; render(); });
   render();
-  S.listAll(S.ref(st, 'music')).then(async (r) => { V.music = await Promise.all(r.items.map((i) => S.getDownloadURL(i))); }).catch(() => {});
+  S.listAll(S.ref(st, 'music')).then(async (r) => { const up = await Promise.all(r.items.map((i) => S.getDownloadURL(i))); V.music = BASE_MUSIC.concat(up); }).catch(() => {});
 }
 
 async function urlOf(it) { if (!it.url) it.url = await S.getDownloadURL(it.ref); return it.url; }
