@@ -119,6 +119,7 @@ button{cursor:pointer}
       <div class="belt" id="belt" aria-hidden="true"></div>
     </div>
     <nav class="months" id="months" aria-label="달 고르기"></nav>
+    <p style="margin:12px 22px 0;font-size:13px;color:var(--sub);line-height:1.6">영상은 올라온 날부터 <b style="color:var(--ink)">한 달 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 간직하고 싶은 영상은 <b style="color:var(--ink)">폰에 저장</b>해 두세요.</p>
     <div id="quota" style="display:none;margin:12px 22px 0;padding:12px 14px;border-radius:12px;background:#FFF6DF;color:#5A4410;font-size:14px;line-height:1.6"></div>
     <div class="kinds" id="kinds"></div>
     <div class="list" id="list"></div>
@@ -336,10 +337,10 @@ pv.onended = () => pa.pause();
 
 async function play(it) {
   cur = it;
-  $('ptitle').textContent = `${V.name} · ${KINDS[it.kind]} · ${it.at}`;
+  $('ptitle').textContent = `${V.name} ${KINDS[it.kind]} ${it.at}`;
   $('player').classList.add('on');
   if (!COUNTED.has(it.ref.fullPath)) {
-    let size = 20 * 1024 ** 2; try { size = (await S.getMetadata(it.ref)).size || size; } catch (e) {}
+    let size = 20 * 1024 ** 2; try { const md = await S.getMetadata(it.ref); size = md.size || size; it.until = Date.parse(md.timeCreated) + 31 * 864e5; } catch (e) {}
     if (!await useQuota(size)) { $('player').classList.remove('on'); return; }
     COUNTED.add(it.ref.fullPath); it.size = size;
   }
@@ -349,6 +350,7 @@ async function play(it) {
   if (V.music.length) { pa.src = V.music[Math.floor(Math.random() * V.music.length)]; pa.volume = 0.55; pa.currentTime = 0; }
   setSound(V.music.length ? 'bgm' : 'orig');
   const a = $('pdl'); a.href = url; a.setAttribute('download', fileName(it));
+  if (it.until) { const d = new Date(it.until); toast(`이 영상은 ${d.getMonth() + 1}월 ${d.getDate()}일까지 볼 수 있어요`); }
   pv.play().catch(() => {});
 }
 const fileName = (it) => `jungdo2_${it.month}_${it.kind}_${it.file.replace(/\.[^.]+$/, '')}.mp4`;

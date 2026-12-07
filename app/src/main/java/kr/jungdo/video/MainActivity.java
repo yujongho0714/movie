@@ -1791,6 +1791,7 @@ public class MainActivity extends Activity {
                 java.util.Set<String> owners = ownersOf(rel, disp);
                 if (owners.isEmpty()) continue;
                 long id = c.getLong(0), at = takenMs(c);
+                if (at < System.currentTimeMillis() - 31L * 24 * 3600 * 1000) continue;   // 12/7 영상함은 한 달만 → 한 달 넘은 영상은 안 올려요
                 // 종류: 새 폴더(월/종류/이름)면 그 종류, 예전 심사 폴더(정도태권도2관/이름)면 '심사', 그 밖은 수업
                 String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기"
                         : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"

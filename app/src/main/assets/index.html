@@ -972,6 +972,7 @@ async function vaultAutoRun(){
       catch(e){ console.log('vault sync',e); }
     }
     // 퇴관한 달의 아이처럼 영상함 번호가 없는 아이는 건너뛰고, 나머지 아이 영상은 올려요
+    vaultClean();
     vaultBacklog();
   }catch(e){ console.log('vault auto',e); }
 }
@@ -998,6 +999,20 @@ async function vaultBacklog(manual){
   toast(`학부모 영상함에 지난 영상 ${ok}개 올렸어요`+(fail?` · ${fail}개 실패(다음에 다시 해요)`:''));
 }
 window.vaultBacklog=vaultBacklog;
+/* 12/7 학부모 영상함은 올라온 날부터 한 달(31일)만: 하루 한 번 지난 영상을 저장 공간에서 지워요 (폰 원본은 그대로) */
+const VAULT_KEEP_DAYS=31;
+async function vaultClean(){
+  try{
+    const today=new Date().toISOString().slice(0,10); if(localStorage.getItem('jd2_vault_clean')===today) return;
+    const bucket=vaultBucket(); if(!bucket||!await atReady()) return;
+    const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+bucket);
+    const cut=Date.now()-VAULT_KEEP_DAYS*864e5; let n=0;
+    const walk=async p=>{ const r=await S.listAll(S.ref(st,p)); for(const i of r.items){ if(!/\.(mp4|mov|webm|m4v)$/i.test(i.name)) continue; try{ const m=await S.getMetadata(i); if(Date.parse(m.timeCreated)<cut){ await S.deleteObject(i); n++; } }catch(e){} } for(const q of r.prefixes) await walk(q.fullPath); };
+    await walk('videos');
+    localStorage.setItem('jd2_vault_clean',today);
+    if(n) toast(`학부모 영상함에서 한 달 지난 영상 ${n}개를 정리했어요 (폰 원본은 그대로)`);
+  }catch(e){ console.log('vault clean',e); }
+}
 
 if(window.showDirectoryPicker && !window.Android){
   $('dirbox').innerHTML=`<div class="box"><b>📁 이름별 폴더 자동 저장 (PC)</b>저장할 폴더를 한 번 고르면 그 안에 이름별 폴더가 자동으로 만들어져요.<button class="btn primary" onclick="pickDir()">저장 폴더 선택</button><div id="dirname" class="sub" style="margin:8px 0 0"></div></div>`;
