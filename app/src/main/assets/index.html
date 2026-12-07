@@ -430,7 +430,7 @@ function renderCheck(){
   $('chk-info').textContent=S.checked.length+'명';
   $('start-btn').disabled=S.checked.length===0||!S.mode;
   $('start-btn').textContent=S.mode?`${MODE_N[S.mode]} 심사 시작 ▶`:'심사 종류를 먼저 골라요';
-  $('sort-entry').innerHTML=window.Android?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">📂 영상 분류</b><span style="color:var(--sub)">찍어둔 영상을 얼굴 보고 이름별 앨범으로 정리</span></div><button class="btn" style="width:auto;margin:0" onclick="go('sort')">열기</button></div>`:'';
+  $('sort-entry').innerHTML='';   // 12/7 영상 분류는 안 써서 뺐어요 (기능 코드는 남겨 둠)
   $('kakao-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">💬 찍은 영상 카톡 보내기</b><span style="color:var(--sub)">이름 누르고 영상 골라서 학부모님께 바로 전송</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openKakao()">열기</button></div>`:'';
   $('vault-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">🗄️ 영상 보관함</b><span style="color:var(--sub)">아이들 영상 모아 보기 · 같은 구간 자르기 · 일괄 보내기</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openVault()">열기</button></div>`:'';
   const um=unshotList().length;
