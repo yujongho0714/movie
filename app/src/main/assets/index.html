@@ -691,7 +691,7 @@ function jpRender(){
     else if(!c) info=`<select onchange="JP[${i}].sid=this.value;jpRender()" style="margin:4px 0 0;padding:6px"><option value="">같은 이름 ${r.cands.length}명 · 누구인지 골라 주세요</option>${r.cands.map(x=>`<option value="${x.id}">${esc(x.lab)}</option>`).join('')}</select>`;
     else { info=`<span>${r.cands.length>1?'<b>'+esc(c.lab.split(' · ')[0])+'</b> · ':''}출결 앱 지금: ${esc(c.cur||'급 없음')}${jpNorm(c.cur)!==r.g?` <b style="color:#b45309">(적은 급 ${r.g} 기준으로 처리)</b>`:''}</span>`;
       if(c.vp===mk&&!jpNext(r.g,false).keep) info+=' <b style="color:#b45309">· 이번 달 이미 승급함</b>'; }
-    const can=!!c&&!(nx.keep&&(jpNorm(c.cur)===r.g||(r.g==='무급'&&!c.cur)));
+    const can=!!c&&!(nx.keep&&(jpNorm(c.cur)===r.g||r.g==='무급'));
     if(can&&r.on) n++;
     return `<div style="border-top:1px solid var(--line);padding:7px 0;display:flex;gap:8px;align-items:flex-start">
       <input type="checkbox" ${r.on&&can?'checked':''} ${can?'':'disabled'} onchange="JP[${i}].on=this.checked;jpRender()" style="width:20px;height:20px;margin-top:2px">
@@ -704,7 +704,7 @@ function jpRender(){
 }
 let jpBusy=false;
 async function jpApply(){
-  if(jpBusy) return; const todo=JP.filter(r=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr); return r.on&&c&&!(nx.keep&&(jpNorm(c.cur)===r.g||(r.g==='무급'&&!c.cur))); });
+  if(jpBusy) return; const todo=JP.filter(r=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr); return r.on&&c&&!(nx.keep&&(jpNorm(c.cur)===r.g||r.g==='무급')); });
   if(!todo.length) return; if(!confirm(`줄넘기 ${todo.length}명을 저장할까요?\n(잘못 넣었으면 아래 '되돌리기'로 원래 급으로 돌릴 수 있어요)`)) return;
   jpBusy=true; const mk=monKey(), at=Date.now(), log={at,items:[]}; let ok=0; const skip=[];
   try{
