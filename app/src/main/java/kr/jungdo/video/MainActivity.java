@@ -433,6 +433,22 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /* 12/7 학부모 영상함(Firebase Storage)에 영상 올리기 — 끝나면 window.onVaultDone(id, ok, msg) */
+        @JavascriptInterface
+        public void vaultUpload(final String id, final String uri, final String bucket, final String path, final String token, final String fileName, final String kidName, final String kind) {
+            io.execute(new Runnable() { @Override public void run() {
+                String msg = "";
+                boolean ok = false;
+                try { msg = vaultPut(Uri.parse(uri), bucket, path, token, fileName, kidName, kind); ok = msg.isEmpty(); }
+                catch (Exception e) { msg = String.valueOf(e.getMessage()); }
+                js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(msg) + ")");
+            }});
+        }
+        @JavascriptInterface
+        public boolean getVault() { return cfg().getBoolean("vault", true); }
+        @JavascriptInterface
+        public void setVault(boolean on) { cfg().edit().putBoolean("vault", on).apply(); }
+
         @JavascriptInterface
         public void record(final String name) {
             main.post(new Runnable() {
@@ -1679,6 +1695,46 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    /** 12/7 영상함 올리기: Firebase Storage에 영상 + 정보(다운로드 파일 이름 등)를 한 번에. 성공이면 "" */
+    private String vaultPut(Uri src, String bucket, String path, String token, String fileName, String kidName, String kind) throws Exception {
+        ContentResolver cr = getContentResolver();
+        long size = -1;
+        try (Cursor c = cr.query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
+        if (size <= 0) return "파일 크기를 못 읽었어요";
+        String boundary = "jdv" + System.nanoTime();
+        JSONObject meta = new JSONObject();
+        meta.put("name", path);
+        meta.put("contentType", "video/mp4");
+        meta.put("contentDisposition", "attachment; filename=\"" + fileName + "\"");
+        JSONObject cm = new JSONObject(); cm.put("name", kidName); cm.put("kind", kind); meta.put("metadata", cm);
+        byte[] head = ("--" + boundary + "\r\nContent-Type: application/json; charset=utf-8\r\n\r\n" + meta.toString() + "\r\n--" + boundary + "\r\nContent-Type: video/mp4\r\n\r\n").getBytes("UTF-8");
+        byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes("UTF-8");
+        java.net.URL url = new java.net.URL("https://firebasestorage.googleapis.com/v0/b/" + bucket + "/o?name=" + java.net.URLEncoder.encode(path, "UTF-8"));
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) url.openConnection();
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(120000);
+        c.setRequestProperty("Authorization", "Firebase " + token);
+        c.setRequestProperty("X-Goog-Upload-Protocol", "multipart");
+        c.setRequestProperty("Content-Type", "multipart/related; boundary=" + boundary);
+        c.setFixedLengthStreamingMode(head.length + size + tail.length);
+        try (OutputStream os = c.getOutputStream(); InputStream in = cr.openInputStream(src)) {
+            if (in == null) return "영상을 열지 못했어요";
+            os.write(head);
+            byte[] buf = new byte[1024 * 256];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            os.write(tail);
+        }
+        int code = c.getResponseCode();
+        if (code >= 200 && code < 300) return "";
+        InputStream es = c.getErrorStream();
+        String body = "";
+        if (es != null) { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int k; while ((k = es.read(b)) > 0 && bo.size() < 2000) bo.write(b, 0, k); body = bo.toString("UTF-8"); }
+        return "HTTP " + code + (code == 403 ? " (권한 없음: 도장 계정으로 로그인했는지 확인)" : "") + " " + body.replaceAll("\\s+", " ").trim();
+    }
+
     /** 12/7 지금 고른 심사 종류 → 저장 폴더 이름 (태권도 · 줄넘기) */
     private String modeKind() { return "jump".equals(cfg().getString("mode", "tkd")) ? "줄넘기" : "태권도"; }
 
@@ -1723,6 +1779,12 @@ public class MainActivity extends Activity {
 
     // 촬영 저장 후: 다시 찍기면 그 이름으로 바로 전에 저장한 영상을 지움 (이 앱이 만든 영상만)
     private void afterShotSaved(Job j, Uri saved) {
+        // 12/7 학부모 영상함에 올리기: 저장된 영상을 웹 화면에 알려서 (명단의 vidKey · 로그인 토큰을 받아) 올려요
+        if (saved != null) {
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(j.dateMs));
+            String month = new SimpleDateFormat("yyyy-MM", Locale.KOREA).format(new Date(j.dateMs));
+            js("window.onVaultSaved&&window.onVaultSaved(" + JSONObject.quote(j.name) + "," + JSONObject.quote(j.kind == null ? "수업" : j.kind) + "," + JSONObject.quote(saved.toString()) + "," + JSONObject.quote(month) + "," + JSONObject.quote(stamp) + ")");
+        }
         if (j.id != null || saved == null) return;
         SharedPreferences sp = getSharedPreferences("saved", MODE_PRIVATE);
         String k = "last_" + j.kind + "_" + j.name; // 12/7 태권도 영상을 줄넘기 영상이 덮어쓰지 않게 종류별로

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>정도2관 영상함 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16181B;--panel:#1F2226;--line:#2C3036;--line2:#3A3E45;--tx:#F2F2F2;--sub:#A3A8B0;--ac:#E8452C;--ok:#3FB68B;--warn:#E5B544}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans KR',system-ui,sans-serif}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px;display:flex;flex-direction:column;gap:18px}
+.mono{font-family:'JetBrains Mono',monospace}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:var(--sub)}
+h1{margin:4px 0 0;font-size:24px}
+h2{margin:0;font-size:17px}
+.box{background:var(--panel);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+.note{font-size:12px;color:var(--sub);line-height:1.6;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;color:var(--sub)}
+input[type=email],input[type=password],select{height:46px;padding:0 12px;background:#0F1012;border:1px solid var(--line2);color:var(--tx);font-size:15px;border-radius:0;outline:none}
+.btn{height:48px;padding:0 18px;border:0;background:var(--ac);color:#fff;font-size:15px;font-weight:700;border-radius:0}
+.btn:disabled{opacity:.45}
+.ghost{height:44px;padding:0 14px;border:1px solid var(--line2);background:transparent;color:var(--tx);font-size:14px;border-radius:0}
+.rowb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{height:8px;background:var(--line)}
+.bar i{display:block;height:8px;background:var(--ac);width:0;transition:width .2s}
+.log{font-size:12px;color:var(--sub);max-height:180px;overflow:auto;white-space:pre-wrap;line-height:1.6;background:#0F1012;border:1px solid var(--line);padding:10px;margin:0}
+.stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat div{background:#0F1012;border:1px solid var(--line);padding:10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:var(--sub)}
+.tbl{overflow-x:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--sub);font-weight:500;background:#0F1012}
+td select{height:34px;font-size:13px;padding:0 6px}
+.bad{color:#FF8A75}.good{color:var(--ok)}
+.pct{font-size:22px;color:var(--ac)}
+label.file{display:inline-flex;align-items:center;height:44px;padding:0 14px;border:1px solid var(--line2);font-size:14px;cursor:pointer}
+label.file input{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><span class="eyebrow mono">JUNGDO 2 · VIDEO VAULT ADMIN</span><h1>영상함 관리</h1></div>
+
+  <section class="box" id="loginBox">
+    <h2>도장 계정으로 로그인</h2>
+    <p class="note">출결 앱에 쓰는 도장 계정이에요. 학부모 계정 만들기와 영상 올리기는 이 계정만 할 수 있어요.</p>
+    <div class="grid2">
+      <div class="field"><label for="em">이메일</label><input id="em" type="email" autocomplete="username"></div>
+      <div class="field"><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="rowb"><button class="btn" id="lg">로그인</button><span class="note bad" id="lmsg"></span></div>
+  </section>
+
+  <div id="app" style="display:none;flex-direction:column;gap:18px">
+    <section class="box">
+      <div class="rowb" style="justify-content:space-between"><h2>1. 학부모 계정 맞추기</h2><span class="mono pct" id="apct"></span></div>
+      <p class="note">출결 명단(재원·휴관)에 있는 아이마다, 등록된 보호자 번호 뒷자리로 학부모 계정을 만들어요. 퇴관했거나 번호가 바뀐 계정은 지워져서 더 이상 못 들어와요. 영상은 지우지 않아요. 명단이 바뀔 때마다 한 번씩 눌러 주세요.</p>
+      <div class="stat"><div><b id="sKids">-</b><span>대상 아이</span></div><div><b id="sAcc">-</b><span>학부모 계정</span></div><div><b id="sNew">-</b><span>새로 만들 것</span></div><div><b id="sDel">-</b><span>지울 것</span></div></div>
+      <div class="bar"><i id="abar"></i></div>
+      <div class="rowb"><button class="btn" id="sync">명단으로 맞추기</button><button class="ghost" id="check">미리 보기만</button></div>
+      <pre class="log" id="alog"></pre>
+    </section>
+
+    <section class="box">
+      <div class="rowb" style="justify-content:space-between"><h2>2. 영상 올리기</h2><span class="mono pct" id="upct"></span></div>
+      <p class="note">무비 앱 폴더(정도태권도2관 › 월 › 종류 › 이름)째로 고르거나 영상을 여러 개 고르면, 폴더·파일 이름에서 아이·월·종류를 알아서 찾아요. 못 찾은 줄은 직접 골라 주세요. 같은 영상은 두 번 올라가지 않아요.</p>
+      <div class="rowb">
+        <label class="file">폴더 고르기 (PC)<input type="file" id="fdir" webkitdirectory multiple></label>
+        <label class="file">영상 고르기<input type="file" id="ffile" accept="video/*" multiple></label>
+        <span class="note">못 찾은 종류는</span>
+        <select id="defKind"><option value="class">수업</option><option value="tkd">태권도</option><option value="rope">줄넘기</option></select>
+      </div>
+      <div class="tbl" id="utbl" style="display:none"><table><thead><tr><th>파일</th><th>아이</th><th>월</th><th>종류</th><th>상태</th></tr></thead><tbody id="ubody"></tbody></table></div>
+      <div class="bar"><i id="ubar"></i></div>
+      <div class="rowb"><button class="btn" id="up" disabled>올리기</button><span class="note" id="usum"></span></div>
+    </section>
+
+    <section class="box">
+      <h2>3. 배경음악</h2>
+      <p class="note">학부모 영상함에서 영상을 틀 때 원래 소리 대신 나오는 음악이에요. 저작권 걱정 없는 무료 음원(출처 표시 필요 없는 것)만 올려 주세요. 여러 곡이면 영상마다 돌아가며 나와요.</p>
+      <div class="rowb"><label class="file">음악 올리기 (mp3)<input type="file" id="fmus" accept="audio/*" multiple></label><span class="note" id="msum"></span></div>
+      <div id="mlist" class="rowb"></div>
+    </section>
+
+    <section class="box">
+      <h2>학부모님께 보낼 주소</h2>
+      <p class="note">밴드 공지에 이 주소를 올려 두면 돼요. 아이 이름과 보호자 휴대폰 뒷번호 4자리로 들어가요.</p>
+      <div class="rowb"><span class="mono" id="purl"></span><button class="ghost" id="pcopy">복사</button></div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { CFG, KINDS, KIND_OF, fb, plainName, last4, kidKey, parentLogin, parentPass, esc } from './common.js';
+const $ = (id) => document.getElementById(id);
+const [{ initializeApp }, A, F, S] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
+const app = initializeApp(CFG);
+const auth = A.getAuth(app), db = F.getFirestore(app), st = S.getStorage(app);
+// 학부모 계정을 만들 때 쓰는 두 번째 연결 (도장 로그인은 그대로 유지)
+const app2 = initializeApp(CFG, 'parents'), auth2 = A.getAuth(app2);
+await A.setPersistence(auth2, A.inMemoryPersistence).catch(() => {});
+
+const purl = location.href.replace(/admin\.html.*$/, '');
+$('purl').textContent = purl;
+$('pcopy').onclick = () => navigator.clipboard.writeText(purl).then(() => $('pcopy').textContent = '복사됨');
+
+$('lg').onclick = async () => {
+  $('lmsg').textContent = '';
+  try { await A.signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); }
+  catch (e) { $('lmsg').textContent = '로그인 실패: ' + (e.code || e.message); }
+};
+A.onAuthStateChanged(auth, async (u) => {
+  if (!u) return;
+  $('loginBox').style.display = 'none'; $('app').style.display = 'flex';
+  try { await loadRoster(); await plan(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
+  loadMusic();
+});
+
+/* ---------- 명단 ---------- */
+let R = [];         // 대상 아이 [{id,name,plain,kid,phones:[d4]}]
+let ALL = [];       // 이름 고르기용 (재원·휴관)
+async function loadRoster() {
+  const snap = await F.getDocs(F.collection(db, 'students'));
+  const xs = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((x) => !x.demo && (x.status || 'ACTIVE') !== 'STAFF' && ['ACTIVE', 'LEAVE'].includes(x.status || 'ACTIVE') && plainName(x.name));
+  // 같은 이름끼리 번호 매기기 (이미 정해진 번호는 그대로)
+  const groups = {};
+  xs.forEach((x) => (groups[plainName(x.name)] ||= []).push(x));
+  R = [];
+  for (const [plain, g] of Object.entries(groups)) {
+    g.sort((a, b) => a.id.localeCompare(b.id));
+    const used = new Set(g.map((x) => x.vidKey).filter(Boolean));
+    for (const x of g) {
+      let kid = x.vidKey;
+      if (!kid) {
+        for (let n = 1; n <= 3; n++) { const k = await kidKey(plain, n); if (!used.has(k)) { kid = k; used.add(k); break; } }
+        if (!kid) continue;
+        await F.setDoc(F.doc(db, 'students', x.id), { vidKey: kid }, { merge: true });
+      }
+      const phones = [...new Set((x.phones || []).map(last4).filter(Boolean))];
+      R.push({ id: x.id, name: x.name, plain, kid, phones });
+    }
+  }
+  R.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  ALL = R;
+}
+
+/* ---------- 1. 학부모 계정 ---------- */
+const STATE = F.doc(db, 'vault', 'accounts');
+let want = {}, have = {};
+const log = (t) => { const e = $('alog'); e.textContent += t + '\n'; e.scrollTop = 1e9; };
+async function plan() {
+  want = {};
+  for (const k of R) for (const d4 of k.phones) want[await parentLogin(k.kid, d4)] = { sid: k.id, kid: k.kid, d4, name: k.name };
+  const s = await F.getDoc(STATE);
+  have = (s.exists() && s.data().list) || {};
+  const add = Object.keys(want).filter((e) => !have[e]), del = Object.keys(have).filter((e) => !want[e]);
+  $('sKids').textContent = R.length; $('sAcc').textContent = Object.keys(have).length; $('sNew').textContent = add.length; $('sDel').textContent = del.length;
+  const noPhone = R.filter((k) => !k.phones.length).map((k) => k.name);
+  $('alog').textContent = '';
+  if (noPhone.length) log(`보호자 번호가 없는 아이 ${noPhone.length}명 (출결 앱에서 번호를 넣어 주세요): ${noPhone.join(', ')}`);
+  return { add, del };
+}
+$('check').onclick = () => plan();
+$('sync').onclick = async () => {
+  $('sync').disabled = true;
+  try {
+    await loadRoster();
+    const { add, del } = await plan();
+    const total = add.length + del.length || 1; let done = 0, made = 0, gone = 0;
+    const pct = () => { const p = Math.round(done / total * 100); $('apct').textContent = p + '%'; $('abar').style.width = p + '%'; };
+    pct();
+    for (const e of add) {
+      const w = want[e];
+      try { await A.createUserWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); made++; }
+      catch (er) {
+        if (er.code === 'auth/email-already-in-use') { /* 이미 있음 */ }
+        else if (/too-many/.test(er.code)) { log('구글이 잠시 막았어요(한 시간에 100개 정도까지 만들 수 있어요). 한 시간 뒤 다시 누르면 이어서 만들어요.'); break; }
+        else { log(`${w.name} ${w.d4}: ${er.code || er.message}`); done++; pct(); continue; }
+      }
+      await A.signOut(auth2).catch(() => {});
+      have[e] = w; done++; pct();
+      if (done % 10 === 0) await F.setDoc(STATE, { list: have, at: Date.now() });
+    }
+    for (const e of del) {
+      const w = have[e];
+      try {
+        const c = await A.signInWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4));
+        await A.deleteUser(c.user); gone++;
+      } catch (er) { if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || '')) { log(`${w.name} 계정 지우기 실패: ${er.code || er.message}`); done++; pct(); continue; } }
+      delete have[e]; done++; pct();
+    }
+    await F.setDoc(STATE, { list: have, at: Date.now() });
+    log(`끝: 새로 만든 계정 ${made}개 · 지운 계정 ${gone}개 · 지금 학부모 계정 ${Object.keys(have).length}개`);
+    $('sAcc').textContent = Object.keys(have).length;
+    const left = await plan(); log(left.add.length || left.del.length ? `아직 남은 것: 만들 것 ${left.add.length} · 지울 것 ${left.del.length}` : '명단과 계정이 모두 맞아요.');
+  } catch (e) { log('오류: ' + (e.code || e.message)); }
+  $('sync').disabled = false;
+};
+
+/* ---------- 2. 영상 올리기 ---------- */
+let U = [];
+const kidByName = (s) => {
+  const t = String(s || '').trim(); if (!t) return null;
+  return R.find((k) => k.name === t) || (R.filter((k) => k.plain === plainName(t)).length === 1 ? R.find((k) => k.plain === plainName(t)) : null);
+};
+function guess(file) {
+  const path = (file.webkitRelativePath || file.name).split('/');
+  const fname = path[path.length - 1], base = fname.replace(/\.[^.]+$/, '');
+  let kid = null, kind = '', month = '', stamp = '';
+  for (const seg of path.slice(0, -1).reverse()) {
+    if (!kid) kid = kidByName(seg);
+    if (!kind && KIND_OF[seg]) kind = KIND_OF[seg];
+    const m = seg.match(/(20\d\d)\D{0,3}(\d{1,2})월?/); if (!month && m && /월|-/.test(seg)) month = `${m[1]}-${String(m[2]).padStart(2, '0')}`;
+  }
+  const parts = base.split('_');
+  if (!kid) kid = kidByName(parts[0]) || R.find((k) => base.includes(k.name)) || null;
+  if (!kind) for (const p of parts) if (KIND_OF[p]) kind = KIND_OF[p];
+  const dm = base.match(/(20\d{6})_?(\d{6})?/);
+  const d = dm ? new Date(+dm[1].slice(0, 4), +dm[1].slice(4, 6) - 1, +dm[1].slice(6, 8), dm[2] ? +dm[2].slice(0, 2) : 12, dm[2] ? +dm[2].slice(2, 4) : 0, dm[2] ? +dm[2].slice(4, 6) : 0) : new Date(file.lastModified);
+  const p2 = (n) => String(n).padStart(2, '0');
+  stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  if (!month) month = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
+  return { file, kid: kid ? kid.kid : '', kind: kind || '', month, stamp, state: '' };
+}
+function pick(files) {
+  U = [...files].filter((f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)).map(guess);
+  renderU();
+}
+$('fdir').onchange = (e) => pick(e.target.files);
+$('ffile').onchange = (e) => pick(e.target.files);
+const opts = (cur) => `<option value="">고르기</option>` + ALL.map((k) => `<option value="${k.kid}" ${k.kid === cur ? 'selected' : ''}>${esc(k.name)}</option>`).join('');
+function renderU() {
+  $('utbl').style.display = U.length ? 'block' : 'none';
+  $('ubody').innerHTML = U.map((u, i) => `<tr><td class="mono" title="${esc(u.file.webkitRelativePath || u.file.name)}">${esc(u.file.name.slice(0, 28))}</td>
+    <td><select data-i="${i}" data-f="kid">${opts(u.kid)}</select></td><td class="mono">${u.month}</td>
+    <td><select data-i="${i}" data-f="kind"><option value="">${KINDS[$('defKind').value]}(기본)</option>${['tkd', 'rope', 'class'].map((k) => `<option value="${k}" ${u.kind === k ? 'selected' : ''}>${KINDS[k]}</option>`).join('')}</select></td>
+    <td class="${u.state === '완료' || u.state === '이미 있음' ? 'good' : /실패/.test(u.state) ? 'bad' : ''}">${u.state || (u.kid ? '준비' : '<span class="bad">아이 고르기</span>')}</td></tr>`).join('');
+  $('ubody').querySelectorAll('select').forEach((s) => s.onchange = () => { U[+s.dataset.i][s.dataset.f] = s.value; renderU(); });
+  const ready = U.filter((u) => u.kid && !u.state).length;
+  $('usum').textContent = U.length ? `${U.length}개 중 ${ready}개 올릴 준비` : '';
+  $('up').disabled = !ready;
+}
+$('defKind').onchange = renderU;
+$('up').onclick = async () => {
+  $('up').disabled = true;
+  const L = U.filter((u) => u.kid && !u.state);
+  const totalB = L.reduce((s, u) => s + u.file.size, 0) || 1; let doneB = 0;
+  const pct = (extra) => { const p = Math.min(100, Math.round((doneB + (extra || 0)) / totalB * 100)); $('upct').textContent = p + '%'; $('ubar').style.width = p + '%'; };
+  for (const u of L) {
+    const kind = u.kind || $('defKind').value;
+    const ext = (u.file.name.match(/\.[^.]+$/) || ['.mp4'])[0].toLowerCase();
+    const path = `videos/${u.kid}/${u.month}/${kind}/${u.stamp}_${Math.round(u.file.size / 1024)}${ext}`;
+    const r = S.ref(st, path);
+    try { await S.getMetadata(r); u.state = '이미 있음'; doneB += u.file.size; pct(); renderU(); continue; } catch (e) {}
+    const k = R.find((x) => x.kid === u.kid);
+    const meta = { contentType: u.file.type || 'video/mp4', contentDisposition: `attachment; filename="jungdo2_${u.month}_${kind}_${u.stamp}${ext}"`, customMetadata: { name: k ? k.name : '', kind: KINDS[kind] } };
+    u.state = '올리는 중'; renderU();
+    try {
+      await new Promise((res, rej) => { const t = S.uploadBytesResumable(r, u.file, meta); t.on('state_changed', (s) => pct(s.bytesTransferred), rej, res); });
+      u.state = '완료';
+    } catch (e) { u.state = '실패 ' + (e.code || ''); }
+    doneB += u.file.size; pct(); renderU();
+  }
+  $('up').disabled = false; renderU();
+};
+
+/* ---------- 3. 배경음악 ---------- */
+async function loadMusic() {
+  try {
+    const r = await S.listAll(S.ref(st, 'music'));
+    $('msum').textContent = `지금 ${r.items.length}곡`;
+    $('mlist').innerHTML = r.items.map((i, n) => `<span class="ghost" style="display:inline-flex;align-items:center;gap:8px">${esc(i.name)} <button class="ghost" data-n="${n}" style="height:30px;padding:0 8px;font-size:12px">빼기</button></span>`).join('');
+    $('mlist').querySelectorAll('button').forEach((b) => b.onclick = async () => { if (!confirm('이 음악을 뺄까요?')) return; await S.deleteObject(r.items[+b.dataset.n]); loadMusic(); });
+  } catch (e) { $('msum').textContent = '음악 목록을 못 읽었어요'; }
+}
+$('fmus').onchange = async (e) => {
+  const fs = [...e.target.files];
+  for (const [i, f] of fs.entries()) {
+    $('msum').textContent = `올리는 중 ${Math.round(i / fs.length * 100)}%`;
+    const safe = f.name.replace(/[^\w.\-]+/g, '_');
+    await S.uploadBytes(S.ref(st, 'music/' + safe), f, { contentType: f.type || 'audio/mpeg' });
+  }
+  loadMusic();
+};
+</script>
+</body>
+</html>

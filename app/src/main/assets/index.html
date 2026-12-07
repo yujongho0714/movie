@@ -472,6 +472,7 @@ function renderSongs(){
   const L=songsList(), sel=Android.songSel(); const cur=L.find(x=>x.id===sel);
   b.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="sub" style="margin:0">${MODE_N[S.mode]||''} 심사 · 지금 노래</div><div class="nowsong">${cur?esc(cur.name):'노래 없이 찍기'}</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px" onclick="Android.addSongs()">+ 노래 추가</button></div>
   <label class="mute"><input type="checkbox" id="muteChk" ${Android.getMute&&Android.getMute()?'checked':''} onchange="setOrigMute(this.checked)"><span>원래 소리(목소리 · 주변 소리) 끄고 <b>고른 노래만</b> 넣어서 저장</span></label>
+  ${Android.setVault?`<label class="mute"><input type="checkbox" ${Android.getVault()?'checked':''} onchange="Android.setVault(this.checked)"><span>저장하면 <b>학부모 영상함</b>에도 올리기 <small id="vaultSt"></small></span></label>`:''}
   ${cur&&Android.setTrim?`<div class="sync"><span>이 노래 앞 · 뒤 자르기 <small>(전주 빼기 · 이 노래로 찍는 아이 모두 똑같이)</small></span></div>
   <div class="sync"><span>앞에서 <input type="number" min="0" step="0.5" inputmode="decimal" id="trS" value="${trimOf(cur.uri)[0]||''}" placeholder="0" style="width:64px;margin:0 4px;padding:6px"> 초 자르고</span><span>노래 <input type="number" min="0" step="0.5" inputmode="decimal" id="trE" value="${trimOf(cur.uri)[1]||''}" placeholder="끝까지" style="width:72px;margin:0 4px;padding:6px"> 초에서 끝</span><button onclick="saveTrim('${encodeURIComponent(cur.uri)}')">저장</button></div>`:''}
   ${Android.setSync?`<div class="sync"><span>저장 영상의 노래 맞추기 <small>(노래가 빠르면 +, 느리면 −)</small></span><button onclick="syncAdj(-100)">−0.1초</button><b id="syncV">${((Android.getSync()|0)/1000).toFixed(1)}초</b><button onclick="syncAdj(100)">+0.1초</button></div>`:''}
@@ -528,7 +529,7 @@ async function rosterSync(){
       // 퇴관: 그 달까지만 보이고 다음 달부터 빠져요
       if(x.status==='LEFT'&&String(x.leftMonth||'')<mk) return;
       if(x.staff===true||nm==='유종호'||/^(관장|부관장|사범|코치)$/.test(String(x.grade||'').trim())) return;   // 관장 · 사범은 수련생 아님
-      L.push({id:d.id,nm,g:gradeOfS(x),belt:normBelt(x.belt),jump:String(x.jumpGrade||'')}) });
+      L.push({id:d.id,nm,g:gradeOfS(x),belt:normBelt(x.belt),jump:String(x.jumpGrade||''),vidKey:String(x.vidKey||'')}) });
     const cnt={};L.forEach(o=>cnt[o.nm]=(cnt[o.nm]||0)+1);
     const nd={};GRADES.forEach(g=>nd[g]=[]);SID={};INFO={};
     L.forEach(o=>{ const key=cnt[o.nm]>1?`${o.nm}(${o.g})`:o.nm; (nd[o.g]=nd[o.g]||[]).push(key); SID[key]=o.id; INFO[key]=o; });
@@ -923,6 +924,24 @@ $('cam').addEventListener('change',async e=>{
 });
 window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); if(S.mode) setTimeout(()=>passTkd(n,S.mode),300); if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
 window.onNativeCanceled=()=>toast('촬영이 취소됐어요');
+/* 12/7 학부모 영상함: 앨범에 저장된 영상을 Firebase 저장 공간에도 올려요 (videos/아이 영상함 번호/월/종류/날짜.mp4) */
+const VAULT_KIND={'태권도':'tkd','줄넘기':'rope','수업':'class'};
+let vaultBusy=0;
+function vaultBucket(){ const c=atGet('jd2_att',null), cfg=c&&atCfg(c.code); if(!cfg) return ''; return cfg.projectId==='jungdo-attend-c2f06'?'jungdo-attend-c2f06.firebasestorage.app':(cfg.storageBucket||''); }
+function vaultSt(){ const e=$('vaultSt'); if(e) e.textContent=vaultBusy?`· 올리는 중 ${vaultBusy}개`:''; }
+window.onVaultSaved=async(name,kind,uri,month,stamp)=>{
+  try{
+    if(!(window.Android&&Android.vaultUpload&&Android.getVault())) return;
+    if(!await atReady()) return toast('영상함에 못 올렸어요: 출결 앱 연결이 필요해요');
+    const o=INFO[name]; if(!o||!o.vidKey) return toast(`${name}: 영상함 번호가 없어서 못 올렸어요 (영상함 관리에서 '명단으로 맞추기'를 한 번 눌러 주세요)`);
+    const bucket=vaultBucket(); if(!bucket) return toast('영상함 저장 공간 주소가 없어요');
+    const k=VAULT_KIND[kind]||'class', token=await AT.user.getIdToken();
+    const id=o.vidKey+'_'+stamp, path=`videos/${o.vidKey}/${month}/${k}/${stamp}.mp4`;
+    vaultBusy++; vaultSt();
+    Android.vaultUpload(id,uri,bucket,path,token,`jungdo2_${month}_${k}_${stamp}.mp4`,o.nm,kind);
+  }catch(e){ toast('영상함 올리기 실패: '+(e.message||e)); }
+};
+window.onVaultDone=(id,ok,msg)=>{ vaultBusy=Math.max(0,vaultBusy-1); vaultSt(); if(!ok) toast('영상함에 못 올렸어요: '+msg); else if(!vaultBusy) toast('학부모 영상함에도 올렸어요'); };
 
 if(window.showDirectoryPicker && !window.Android){
   $('dirbox').innerHTML=`<div class="box"><b>📁 이름별 폴더 자동 저장 (PC)</b>저장할 폴더를 한 번 고르면 그 안에 이름별 폴더가 자동으로 만들어져요.<button class="btn primary" onclick="pickDir()">저장 폴더 선택</button><div id="dirname" class="sub" style="margin:8px 0 0"></div></div>`;
