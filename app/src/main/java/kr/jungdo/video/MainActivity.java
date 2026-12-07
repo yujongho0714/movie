@@ -441,11 +441,23 @@ public class MainActivity extends Activity {
                 boolean ok = false;
                 try { msg = vaultPut(Uri.parse(uri), bucket, path, token, fileName, kidName, kind); ok = msg.isEmpty(); }
                 catch (Exception e) { msg = String.valueOf(e.getMessage()); }
+                if (ok) vaultMark(id);
                 js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(msg) + ")");
             }});
         }
         @JavascriptInterface
         public boolean getVault() { return cfg().getBoolean("vault", true); }
+        /* 12/7 지난 영상 찾기: 갤러리에서 명단 이름 폴더(또는 이름_ 파일) 영상 중 아직 영상함에 안 올린 것 */
+        @JavascriptInterface
+        public String vaultScan() { try { return vaultScanJson(); } catch (Exception e) { return "[]"; } }
+        @JavascriptInterface
+        public boolean onWifi() {
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                return nc != null && (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET));
+            } catch (Exception e) { return false; }
+        }
         @JavascriptInterface
         public void setVault(boolean on) { cfg().edit().putBoolean("vault", on).apply(); }
 
@@ -1695,12 +1707,56 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    /** 12/7 영상함에 올린(또는 이미 있던) 영상 기억 — "m:미디어번호:아이번호" 형태 id */
+    private void vaultMark(String id) {
+        if (id == null || !id.startsWith("m:")) return;
+        SharedPreferences sp = getSharedPreferences("vault", MODE_PRIVATE);
+        java.util.Set<String> set = new java.util.HashSet<>(sp.getStringSet("done", new java.util.HashSet<String>()));
+        set.add(id.substring(2));
+        sp.edit().putStringSet("done", set).apply();
+    }
+
+    private String vaultScanJson() throws Exception {
+        java.util.Set<String> done = getSharedPreferences("vault", MODE_PRIVATE).getStringSet("done", new java.util.HashSet<String>());
+        SimpleDateFormat fm = new SimpleDateFormat("yyyy-MM", Locale.KOREA), fs = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA);
+        JSONArray a = new JSONArray();
+        try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY, null, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
+            if (c != null) while (c.moveToNext()) {
+                String rel = c.getString(1), disp = c.getString(8);
+                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
+                java.util.Set<String> owners = ownersOf(rel, disp);
+                if (owners.isEmpty()) continue;
+                long id = c.getLong(0), at = takenMs(c);
+                String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기" : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도" : "수업";
+                for (String n : owners) {
+                    if (done.contains(id + ":" + n)) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("id", "m:" + id + ":" + n);
+                    o.put("uri", ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString());
+                    o.put("name", n);
+                    o.put("kind", kind);
+                    o.put("month", fm.format(new Date(at)));
+                    o.put("stamp", fs.format(new Date(at)));
+                    a.put(o);
+                }
+            }
+        }
+        return a.toString();
+    }
+
     /** 12/7 영상함 올리기: Firebase Storage에 영상 + 정보(다운로드 파일 이름 등)를 한 번에. 성공이면 "" */
     private String vaultPut(Uri src, String bucket, String path, String token, String fileName, String kidName, String kind) throws Exception {
         ContentResolver cr = getContentResolver();
         long size = -1;
         try (Cursor c = cr.query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
         if (size <= 0) return "파일 크기를 못 읽었어요";
+        try {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://firebasestorage.googleapis.com/v0/b/" + bucket + "/o/" + java.net.URLEncoder.encode(path, "UTF-8")).openConnection();
+            h.setRequestProperty("Authorization", "Firebase " + token);
+            h.setConnectTimeout(15000); h.setReadTimeout(15000);
+            int hc = h.getResponseCode(); h.disconnect();
+            if (hc == 200) return "";   // 이미 영상함에 있어요
+        } catch (Exception ignored) {}
         String boundary = "jdv" + System.nanoTime();
         JSONObject meta = new JSONObject();
         meta.put("name", path);

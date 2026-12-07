@@ -100,7 +100,8 @@ label.file input{display:none}
 </div>
 
 <script type="module">
-import { CFG, KINDS, KIND_OF, fb, plainName, last4, kidKey, parentLogin, parentPass, esc } from './common.js';
+import { CFG, KINDS, KIND_OF, fb, plainName, parentLogin, esc } from './common.js';
+import { loadRoster as rosterOf, vaultSync } from './sync.js';
 const $ = (id) => document.getElementById(id);
 const [{ initializeApp }, A, F, S] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
 const app = initializeApp(CFG);
@@ -121,38 +122,14 @@ $('lg').onclick = async () => {
 A.onAuthStateChanged(auth, async (u) => {
   if (!u) return;
   $('loginBox').style.display = 'none'; $('app').style.display = 'flex';
-  try { await loadRoster(); await plan(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
+  try { await loadRoster(); const p = await plan(); if (p.add.length || p.del.length) $('sync').click(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
   loadMusic();
 });
 
 /* ---------- 명단 ---------- */
 let R = [];         // 대상 아이 [{id,name,plain,kid,phones:[d4]}]
 let ALL = [];       // 이름 고르기용 (재원·휴관)
-async function loadRoster() {
-  const snap = await F.getDocs(F.collection(db, 'students'));
-  const xs = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-    .filter((x) => !x.demo && (x.status || 'ACTIVE') !== 'STAFF' && ['ACTIVE', 'LEAVE'].includes(x.status || 'ACTIVE') && plainName(x.name));
-  // 같은 이름끼리 번호 매기기 (이미 정해진 번호는 그대로)
-  const groups = {};
-  xs.forEach((x) => (groups[plainName(x.name)] ||= []).push(x));
-  R = [];
-  for (const [plain, g] of Object.entries(groups)) {
-    g.sort((a, b) => a.id.localeCompare(b.id));
-    const used = new Set(g.map((x) => x.vidKey).filter(Boolean));
-    for (const x of g) {
-      let kid = x.vidKey;
-      if (!kid) {
-        for (let n = 1; n <= 3; n++) { const k = await kidKey(plain, n); if (!used.has(k)) { kid = k; used.add(k); break; } }
-        if (!kid) continue;
-        await F.setDoc(F.doc(db, 'students', x.id), { vidKey: kid }, { merge: true });
-      }
-      const phones = [...new Set((x.phones || []).map(last4).filter(Boolean))];
-      R.push({ id: x.id, name: x.name, plain, kid, phones });
-    }
-  }
-  R.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  ALL = R;
-}
+async function loadRoster() { R = await rosterOf(db, F); ALL = R; }
 
 /* ---------- 1. 학부모 계정 ---------- */
 const STATE = F.doc(db, 'vault', 'accounts');
@@ -166,50 +143,22 @@ async function plan() {
   const add = Object.keys(want).filter((e) => !have[e]), del = Object.keys(have).filter((e) => !want[e]);
   $('sKids').textContent = R.length; $('sAcc').textContent = Object.keys(have).length; $('sNew').textContent = add.length; $('sDel').textContent = del.length;
   const noPhone = R.filter((k) => !k.phones.length).map((k) => k.name);
-  $('alog').textContent = '';
-  if (noPhone.length) log(`보호자 번호가 없는 아이 ${noPhone.length}명 (출결 앱에서 번호를 넣어 주세요): ${noPhone.join(', ')}`);
+  if (noPhone.length && !plan.shown) { plan.shown = 1; log(`보호자 번호가 없는 아이 ${noPhone.length}명 (출결 앱에서 번호를 넣어 주세요): ${noPhone.join(', ')}`); }
   return { add, del };
 }
-$('check').onclick = () => plan();
+$('check').onclick = () => { $('alog').textContent = ''; plan.shown = 0; plan(); };
 $('sync').onclick = async () => {
-  $('sync').disabled = true;
+  $('sync').disabled = true; clearTimeout(window._resume);
   try {
-    await loadRoster();
-    const { add, del } = await plan();
-    const total = add.length + del.length || 1; let done = 0, made = 0, gone = 0, blocked = false;
-    clearTimeout(window._resume);
-    const pct = () => { const p = Math.round(done / total * 100); $('apct').textContent = p + '%'; $('abar').style.width = p + '%'; };
-    pct();
-    for (const e of add) {
-      const w = want[e];
-      try { await A.createUserWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); made++; }
-      catch (er) {
-        if (er.code === 'auth/email-already-in-use') { /* 이미 있음 */ }
-        else if (/too-many/.test(er.code)) { blocked = true; break; }
-        else { log(`${w.name} ${w.d4}: ${er.code || er.message}`); done++; pct(); continue; }
-      }
-      await A.signOut(auth2).catch(() => {});
-      have[e] = w; done++; pct();
-      if (done % 10 === 0) await F.setDoc(STATE, { list: have, at: Date.now() });
-    }
-    for (const e of del) {
-      const w = have[e];
-      try {
-        const c = await A.signInWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4));
-        await A.deleteUser(c.user); gone++;
-      } catch (er) { if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || '')) { log(`${w.name} 계정 지우기 실패: ${er.code || er.message}`); done++; pct(); continue; } }
-      delete have[e]; done++; pct();
-    }
-    await F.setDoc(STATE, { list: have, at: Date.now() });
-    log(`끝: 새로 만든 계정 ${made}개 · 지운 계정 ${gone}개 · 지금 학부모 계정 ${Object.keys(have).length}개`);
-    $('sAcc').textContent = Object.keys(have).length;
-    const left = await plan(); log(left.add.length || left.del.length ? `아직 남은 것: 만들 것 ${left.add.length} · 지울 것 ${left.del.length}` : '명단과 계정이 모두 맞아요.');
-    if (blocked && left.add.length) {
-      // 구글이 한 시간에 100개 정도만 만들게 해요 → 이 창을 켜 두면 10분마다 알아서 이어서 만들어요
+    const res = await vaultSync({ app, db, F, log, pct: (p) => { $('apct').textContent = p + '%'; $('abar').style.width = p + '%'; } });
+    R = res.kids; ALL = R;
+    log(`끝: 새로 만든 계정 ${res.made}개 · 지운 계정 ${res.gone}개 · 지금 학부모 계정 ${res.accounts}개`);
+    await plan();
+    if (res.blocked && res.left) {
       const at = new Date(Date.now() + 10 * 60 * 1000);
       log(`구글이 계정 만들기를 잠시 막았어요(한 시간에 100개 정도). 이 창을 켜 두면 ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}에 알아서 이어서 만들어요.`);
       window._resume = setTimeout(() => $('sync').click(), 10 * 60 * 1000);
-    }
+    } else log(res.left ? `아직 남은 것 ${res.left}개` : '명단과 계정이 모두 맞아요.');
   } catch (e) { log('오류: ' + (e.code || e.message)); }
   $('sync').disabled = false;
 };

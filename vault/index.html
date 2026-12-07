@@ -51,6 +51,8 @@ h1{margin:4px 0 0;font-size:24px;font-weight:700}
 .pbar{padding:12px 14px calc(16px + env(safe-area-inset-bottom));background:var(--bg);display:flex;flex-direction:column;gap:10px}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ptop{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--bg)}
+.tr{display:grid;grid-template-columns:36px 1fr 46px;align-items:center;gap:8px;font-size:13px}
+.tr input{width:100%;accent-color:var(--ac)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;font-size:14px;z-index:40;display:none;max-width:90%;text-align:center}
 .toast.on{display:block}
 .bar{height:6px;background:var(--line)}
@@ -60,7 +62,7 @@ h1{margin:4px 0 0;font-size:24px;font-weight:700}
 <body>
 <div class="wrap">
   <div class="banner" id="inapp">
-    <span>밴드·카톡 안에서는 저장이 안 될 수 있어요. 안 되면 크롬으로 열어 주세요.</span>
+    <span>밴드·카톡 안에서는 저장·자르기가 안 될 수 있어요. 안 되면 크롬으로 열어 주세요.</span>
     <button class="ghost" id="toChrome" style="height:36px;white-space:nowrap">크롬으로 열기</button>
   </div>
 
@@ -105,7 +107,20 @@ h1{margin:4px 0 0;font-size:24px;font-weight:700}
     <div class="seg" id="snd" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <button data-s="bgm">배경음악</button><button data-s="orig">원래 소리</button>
     </div>
-    <div class="pgrid">
+    <div id="trim" style="display:none;flex-direction:column;gap:8px;border:1px solid var(--line2);padding:10px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><b>원하는 부분만 자르기</b><span class="mono" id="tlen"></span></div>
+      <div class="tr"><span>시작</span><input type="range" id="ts" min="0" max="100" step="0.1" value="0"><b class="mono" id="tsv">0:00</b></div>
+      <div class="tr"><span>끝</span><input type="range" id="te" min="0" max="100" step="0.1" value="100"><b class="mono" id="tev">0:00</b></div>
+      <div class="bar"><i id="tbar"></i></div>
+      <div class="pgrid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <button class="ghost" id="tprev" style="height:44px">구간 보기</button>
+        <button class="btn" id="tsave" style="height:44px;font-size:14px">잘라서 저장</button>
+        <button class="ghost" id="tcancel" style="height:44px">닫기</button>
+      </div>
+      <span class="note" id="tnote">자르는 동안 그 구간이 한 번 재생돼요. 지금 고른 소리(배경음악/원래 소리)로 저장돼요.</span>
+    </div>
+    <div class="pgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <button class="ghost" id="ptrim" style="height:48px">잘라 저장</button>
       <a class="ghost" id="pdl" style="display:flex;align-items:center;justify-content:center;text-decoration:none;height:48px">폰에 저장</a>
       <button class="ghost" id="pshare" style="height:48px">카톡 보내기</button>
       <button class="ghost" id="pcopy" style="height:48px">링크 복사</button>
@@ -131,8 +146,8 @@ const auth = A.getAuth(app);
 await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
 const st = S.getStorage(app);
 
-// 기본 배경음악 (도장에서 직접 만든 곡, 저작권 걱정 없음) + 관리 페이지에서 올린 곡
-const BASE_MUSIC = ['01_morning', '02_sunny', '03_calm', '04_warm'].map((n) => new URL(`music/jungdo_bgm_${n}.mp3`, location.href).href);
+// 기본 배경음악 (새로 만든 신나는 곡, 저작권 걱정 없음) + 관리 페이지에서 올린 곡
+const BASE_MUSIC = ['01_hero', '02_dash', '03_fight', '04_victory'].map((n) => new URL(`music/jungdo_bgm_${n}.mp3`, location.href).href);
 const V = { kid: '', name: '', items: [], month: '', kind: 'all', music: BASE_MUSIC.slice(), sound: 'bgm' };
 
 function renderSaved() {
@@ -229,6 +244,7 @@ async function play(it) {
   $('ptitle').textContent = `${V.name} · ${KINDS[it.kind]} · ${it.at}`;
   $('player').classList.add('on');
   const url = await urlOf(it);
+  if (!AC) pv.removeAttribute('crossorigin');
   pv.src = url;
   if (V.music.length) { pa.src = V.music[Math.floor(Math.random() * V.music.length)]; pa.volume = 0.55; pa.currentTime = 0; }
   setSound(V.music.length ? 'bgm' : 'orig');
@@ -236,7 +252,75 @@ async function play(it) {
   pv.play().catch(() => {});
 }
 const fileName = (it) => `jungdo2_${it.month}_${it.kind}_${it.file.replace(/\.[^.]+$/, '')}.mp4`;
-$('pclose').onclick = () => { pv.pause(); pa.pause(); pv.removeAttribute('src'); pv.load(); $('player').classList.remove('on'); };
+// ---------- 원하는 부분만 잘라 저장 ----------
+pa.crossOrigin = 'anonymous';
+const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+let AC = null, gV, gA, dest, recBusy = false;
+function audioGraph() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const sv = AC.createMediaElementSource(pv), sa = AC.createMediaElementSource(pa);
+  gV = AC.createGain(); gA = AC.createGain(); dest = AC.createMediaStreamDestination();
+  sv.connect(gV); sa.connect(gA); [gV, gA].forEach((g) => { g.connect(AC.destination); g.connect(dest); });
+}
+function trimVals() { let a = +$('ts').value, b = +$('te').value; if (b - a < 1) b = Math.min(+$('te').max, a + 1); return [a, b]; }
+function trimShow() { const [a, b] = trimVals(); $('tsv').textContent = fmt(a); $('tev').textContent = fmt(b); $('tlen').textContent = `${Math.round(b - a)}초`; }
+$('ts').oninput = () => { if (+$('ts').value > +$('te').value - 1) $('ts').value = +$('te').value - 1; pv.currentTime = +$('ts').value; trimShow(); };
+$('te').oninput = () => { if (+$('te').value < +$('ts').value + 1) $('te').value = +$('ts').value + 1; pv.currentTime = +$('te').value; trimShow(); };
+$('ptrim').onclick = async () => {
+  if (!pv.captureStream || !window.MediaRecorder) return toast('이 폰(브라우저)에서는 자르기가 안 돼요. 크롬에서 열어 주세요.');
+  if (pv.crossOrigin !== 'anonymous') {
+    // 자르려면 영상을 '안전 모드'로 다시 불러와야 해요 (저장 공간 설정이 안 돼 있으면 실패)
+    const t = pv.currentTime, src = pv.src; pv.pause(); pv.crossOrigin = 'anonymous'; pv.src = src;
+    const ok = await new Promise((r) => { pv.addEventListener('loadedmetadata', () => r(true), { once: true }); pv.addEventListener('error', () => r(false), { once: true }); });
+    if (!ok) { pv.removeAttribute('crossorigin'); pv.src = src; pv.currentTime = t; return toast('자르기 준비가 아직 안 됐어요. 도장에 알려 주세요.'); }
+    pv.currentTime = t;
+  }
+  const d = pv.duration || 0; if (!d) return toast('영상이 아직 준비 중이에요. 잠시 뒤 다시 눌러 주세요.');
+  ['ts', 'te'].forEach((id) => { $(id).max = d.toFixed(1); });
+  $('ts').value = Math.min(pv.currentTime, Math.max(0, d - 1)).toFixed(1); $('te').value = Math.min(d, +$('ts').value + 15).toFixed(1);
+  trimShow(); $('trim').style.display = 'flex'; pv.pause();
+};
+$('tcancel').onclick = () => { if (!recBusy) $('trim').style.display = 'none'; };
+$('tprev').onclick = () => {
+  const [a, b] = trimVals(); pv.currentTime = a; pa.currentTime = 0; pv.play().catch(() => {});
+  const stop = () => { if (pv.currentTime >= b) { pv.pause(); pv.removeEventListener('timeupdate', stop); } };
+  pv.addEventListener('timeupdate', stop);
+};
+$('tsave').onclick = async () => {
+  if (recBusy) return;
+  const [a, b] = trimVals();
+  try {
+    audioGraph(); await AC.resume();
+    pv.muted = false; gV.gain.value = V.sound === 'bgm' ? 0 : 1; gA.gain.value = V.sound === 'bgm' ? 0.8 : 0;
+    const vt = pv.captureStream().getVideoTracks();
+    if (!vt.length) throw new Error('영상 화면을 못 가져왔어요');
+    const stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
+    const type = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : {});
+    const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recBusy = true; $('tsave').disabled = true; $('tsave').textContent = '자르는 중 0%';
+    pv.pause(); pv.currentTime = a; await new Promise((r) => pv.addEventListener('seeked', r, { once: true }));
+    pa.currentTime = 0;
+    const done = new Promise((r) => rec.onstop = r);
+    rec.start(500); await pv.play();
+    await new Promise((r) => { const tick = () => { const p = Math.min(100, Math.round((pv.currentTime - a) / (b - a) * 100)); $('tsave').textContent = `자르는 중 ${p}%`; $('tbar').style.width = p + '%'; if (pv.currentTime >= b || pv.ended) { pv.removeEventListener('timeupdate', tick); r(); } }; pv.addEventListener('timeupdate', tick); });
+    pv.pause(); rec.stop(); await done;
+    const ext = /mp4/.test(rec.mimeType) ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+    const name = fileName(cur).replace(/\.mp4$/, `_cut_${Math.round(a)}-${Math.round(b)}s.${ext}`);
+    const f = new File([blob], name, { type: blob.type });
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [f] }) && confirm('잘랐어요! 카톡 등으로 바로 보낼까요?\n(취소를 누르면 폰에 저장해요)')) {
+      try { await navigator.share({ files: [f], title: `${V.name} 영상` }); shared = true; } catch (e) {}
+    }
+    if (!shared) { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('잘라낸 영상을 저장했어요'); }
+  } catch (e) { toast('자르기 실패: ' + (e.message || e) + (inApp() ? ' (크롬에서 열어 주세요)' : '')); }
+  recBusy = false; $('tsave').disabled = false; $('tsave').textContent = '잘라서 저장'; $('tbar').style.width = '0';
+  pv.muted = V.sound === 'bgm'; if (gV) { gV.gain.value = 1; gA.gain.value = 1; }
+};
+
+$('pclose').onclick = () => { $('trim').style.display = 'none'; pv.pause(); pa.pause(); pv.removeAttribute('src'); pv.load(); $('player').classList.remove('on'); };
 $('pdl').addEventListener('click', () => toast('저장을 시작했어요. 알림창이나 갤러리에서 확인해 주세요.'));
 $('pcopy').onclick = async () => { const u = await urlOf(cur); try { await navigator.clipboard.writeText(u); toast('링크를 복사했어요. 카톡 대화창에 붙여넣어 주세요.'); } catch (e) { prompt('아래 링크를 길게 눌러 복사해 주세요', u); } };
 $('pshare').onclick = async () => {

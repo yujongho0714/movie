@@ -472,7 +472,7 @@ function renderSongs(){
   const L=songsList(), sel=Android.songSel(); const cur=L.find(x=>x.id===sel);
   b.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="sub" style="margin:0">${MODE_N[S.mode]||''} 심사 · 지금 노래</div><div class="nowsong">${cur?esc(cur.name):'노래 없이 찍기'}</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px" onclick="Android.addSongs()">+ 노래 추가</button></div>
   <label class="mute"><input type="checkbox" id="muteChk" ${Android.getMute&&Android.getMute()?'checked':''} onchange="setOrigMute(this.checked)"><span>원래 소리(목소리 · 주변 소리) 끄고 <b>고른 노래만</b> 넣어서 저장</span></label>
-  ${Android.setVault?`<label class="mute"><input type="checkbox" ${Android.getVault()?'checked':''} onchange="Android.setVault(this.checked)"><span>저장하면 <b>학부모 영상함</b>에도 올리기 <small id="vaultSt"></small></span></label>`:''}
+  ${Android.setVault?`<label class="mute"><input type="checkbox" ${Android.getVault()?'checked':''} onchange="Android.setVault(this.checked)"><span>저장하면 <b>학부모 영상함</b>에도 올리기 <small id="vaultSt"></small></span></label><button class="btn" style="width:auto;margin:6px 0 0;padding:8px 12px" onclick="vaultBacklog(true)">지난 영상도 영상함에 올리기</button>`:''}
   ${cur&&Android.setTrim?`<div class="sync"><span>이 노래 앞 · 뒤 자르기 <small>(전주 빼기 · 이 노래로 찍는 아이 모두 똑같이)</small></span></div>
   <div class="sync"><span>앞에서 <input type="number" min="0" step="0.5" inputmode="decimal" id="trS" value="${trimOf(cur.uri)[0]||''}" placeholder="0" style="width:64px;margin:0 4px;padding:6px"> 초 자르고</span><span>노래 <input type="number" min="0" step="0.5" inputmode="decimal" id="trE" value="${trimOf(cur.uri)[1]||''}" placeholder="끝까지" style="width:72px;margin:0 4px;padding:6px"> 초에서 끝</span><button onclick="saveTrim('${encodeURIComponent(cur.uri)}')">저장</button></div>`:''}
   ${Android.setSync?`<div class="sync"><span>저장 영상의 노래 맞추기 <small>(노래가 빠르면 +, 느리면 −)</small></span><button onclick="syncAdj(-100)">−0.1초</button><b id="syncV">${((Android.getSync()|0)/1000).toFixed(1)}초</b><button onclick="syncAdj(100)">+0.1초</button></div>`:''}
@@ -538,6 +538,7 @@ async function rosterSync(){
     S.checked=S.checked.filter(n=>SID[n]); save();
     const st=$('attst'); if(st) st.textContent=`· ${(AT.user&&AT.user.email)||''} · 명단 ${L.length}명`;
     try{ render(); }catch(e){}
+    vaultAuto();
   },e=>{ const st=$('attst'); if(st) st.textContent='· 명단 불러오기 실패'; });
 }
 const beltTag=n=>{ const o=INFO[n]; if(!o) return ''; const t=S.mode==='jump'?(o.jump?'줄넘기 '+o.jump:'줄넘기 급 없음'):(o.belt||'띠 없음'); return `<span class="tag" style="background:var(--soft);color:var(--sub)">${esc(t)}</span>`; };
@@ -941,7 +942,48 @@ window.onVaultSaved=async(name,kind,uri,month,stamp)=>{
     Android.vaultUpload(id,uri,bucket,path,token,`jungdo2_${month}_${k}_${stamp}.mp4`,o.nm,kind);
   }catch(e){ toast('영상함 올리기 실패: '+(e.message||e)); }
 };
-window.onVaultDone=(id,ok,msg)=>{ vaultBusy=Math.max(0,vaultBusy-1); vaultSt(); if(!ok) toast('영상함에 못 올렸어요: '+msg); else if(!vaultBusy) toast('학부모 영상함에도 올렸어요'); };
+const VAULT_WAIT={};
+window.onVaultDone=(id,ok,msg)=>{ if(VAULT_WAIT[id]){ VAULT_WAIT[id]({ok,msg}); delete VAULT_WAIT[id]; return; } vaultBusy=Math.max(0,vaultBusy-1); vaultSt(); if(!ok) toast('영상함에 못 올렸어요: '+msg); else if(!vaultBusy) toast('학부모 영상함에도 올렸어요'); };
+/* 12/7 자동: 출결 명단이 바뀌면 학부모 계정 맞추기 + 와이파이일 때 지난 영상(이름 폴더)도 영상함에 올리기 */
+const VAULT_SYNC_URL='https://yujongho0714.github.io/movie/vault/sync.js';
+let vaultAutoT=null, vaultSyncAt=0, vaultBackRun=false;
+function vaultBar(t){ let e=$('vaultBar'); if(!t){ if(e) e.remove(); return; } if(!e){ e=document.createElement('div'); e.id='vaultBar'; e.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#16181B;color:#fff;font-size:13px;padding:10px 12px;border-left:4px solid #E8452C;box-shadow:0 2px 10px rgba(0,0,0,.3)'; document.body.appendChild(e); } e.textContent=t; }
+function vaultAuto(){ clearTimeout(vaultAutoT); vaultAutoT=setTimeout(vaultAutoRun,8000); }
+async function vaultAutoRun(){
+  try{
+    if(!(window.Android&&Android.vaultScan&&Android.getVault())) return;
+    if(!await atReady()) return;
+    const noKey=Object.values(INFO).some(o=>!o.vidKey);
+    if(noKey||Date.now()-vaultSyncAt>6*3600e3){
+      vaultSyncAt=Date.now();
+      try{ const m=await import(VAULT_SYNC_URL); const r=await m.vaultSync({app:AT.db.app,db:AT.db,F:AT.fs}); if(r.made||r.gone) toast(`학부모 영상함 계정 맞춤: 새로 ${r.made}개 · 정리 ${r.gone}개`); }
+      catch(e){ console.log('vault sync',e); }
+      if(noKey) return;   // 영상함 번호가 새로 생기면 명단이 다시 들어오고 그때 이어서 해요
+    }
+    vaultBacklog();
+  }catch(e){ console.log('vault auto',e); }
+}
+async function vaultBacklog(manual){
+  if(vaultBackRun) return; if(!Android.onWifi()&&!manual) return;
+  let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  L=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
+  if(!L.length){ if(manual) toast('영상함에 새로 올릴 지난 영상이 없어요'); return; }
+  const bucket=vaultBucket(); if(!bucket) return;
+  vaultBackRun=true; let ok=0, fail=0;
+  for(let i=0;i<L.length;i++){
+    const x=L[i], o=INFO[x.name], k=VAULT_KIND[x.kind]||'class';
+    vaultBar(`학부모 영상함에 지난 영상 올리는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`);
+    try{
+      const token=await AT.user.getIdToken();
+      const r=await new Promise(res=>{ VAULT_WAIT[x.id]=res; Android.vaultUpload(x.id,x.uri,bucket,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,token,`jungdo2_${x.month}_${k}_${x.stamp}.mp4`,o.nm,x.kind); });
+      r.ok?ok++:fail++;
+    }catch(e){ fail++; }
+    if(!Android.onWifi()&&!manual){ vaultBar(''); toast(`와이파이가 끊겨서 멈췄어요 (${ok}개 올림). 와이파이에서 앱을 열면 이어서 해요`); vaultBackRun=false; return; }
+  }
+  vaultBar(''); vaultBackRun=false;
+  toast(`학부모 영상함에 지난 영상 ${ok}개 올렸어요`+(fail?` · ${fail}개 실패(다음에 다시 해요)`:''));
+}
+window.vaultBacklog=vaultBacklog;
 
 if(window.showDirectoryPicker && !window.Android){
   $('dirbox').innerHTML=`<div class="box"><b>📁 이름별 폴더 자동 저장 (PC)</b>저장할 폴더를 한 번 고르면 그 안에 이름별 폴더가 자동으로 만들어져요.<button class="btn primary" onclick="pickDir()">저장 폴더 선택</button><div id="dirname" class="sub" style="margin:8px 0 0"></div></div>`;

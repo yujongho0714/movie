@@ -3,6 +3,8 @@
 
     <!-- 새 버전 자동 업데이트 (깃허브에서 받아 설치) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 학부모 영상함: 와이파이일 때만 지난 영상 올리기 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 앱 안에서 직접 찍기 (노래 틀면서) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
