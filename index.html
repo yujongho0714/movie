@@ -195,9 +195,10 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
       <div class="box">
         <div class="sub" style="margin-bottom:8px">출결 앱의 <b>연결 코드</b>(JD1-…)와 원장님 출결 계정을 한 번만 넣어 두면, 심사 영상을 [완료 · 저장]할 때 태권도는 띠, 줄넘기는 급이 한 단계 올라가요 (빨검띠 · 1품 · 2품 · 3품 · 줄넘기 1급은 그대로). 명단도 출결 앱 명단을 따라가서 퇴관한 아이는 다음 달부터 안 보여요.</div>
         <input type="text" id="at-code" placeholder="연결 코드 JD1-…">
-        <input type="email" id="at-email" placeholder="출결 계정 이메일" style="margin-top:6px">
+        <input type="email" id="at-email" placeholder="출결 계정 이메일 (PC 출결 로그인하는 계정 · schp2118@gmail.com)" style="margin-top:6px">
         <input type="password" id="at-pw" placeholder="비밀번호" style="margin-top:6px">
-        <button class="btn primary" onclick="atSave()">연결하기</button>
+        <button class="btn primary" onclick="atSave()">연결하기 (로그인)</button>
+        <button class="btn" id="at-out" onclick="atLogout()" style="display:none">로그아웃</button>
         <div class="sub" id="at-msg" style="margin-top:6px"></div>
         <div id="promo-left"></div>
       </div>
@@ -507,11 +508,11 @@ let PASS=atGet('jd2_pass_v1',{}), PROMO=atGet('jd2_promo_v1',[]);
 function atCfg(code){ code=String(code||'').trim(); if(!code.startsWith('JD1-')) return null; try{ const [projectId,apiKey,storageBucket]=atob(code.slice(4).replace(/-/g,'+').replace(/_/g,'/')).split('|'); return projectId&&apiKey?{projectId,apiKey,storageBucket,authDomain:projectId+'.firebaseapp.com'}:null; }catch(e){ return null; } }
 async function atReady(){
   if(AT.db&&AT.user) return true;
-  const c=atGet('jd2_att',null); if(!c) return false; const cfg=atCfg(c.code); if(!cfg) return false;
+  const c=atGet('jd2_att',null); if(!c||!c.email||!c.pw) return false; const cfg=atCfg(c.code); if(!cfg) return false;
   const [{initializeApp,getApps},au,fs]=await Promise.all([import(AT_SDK+'firebase-app.js'),import(AT_SDK+'firebase-auth.js'),import(AT_SDK+'firebase-firestore.js')]);
   const app=getApps().find(a=>a.name==='attend')||initializeApp(cfg,'attend');
   let auth; try{ auth=au.initializeAuth(app,{persistence:au.inMemoryPersistence}); }catch(e){ auth=au.getAuth(app); }
-  AT.fs=fs; AT.db=fs.getFirestore(app);
+  AT.fs=fs; AT.db=fs.getFirestore(app); AT.auth=auth; AT.au=au;
   const cr=await au.signInWithEmailAndPassword(auth,c.email,c.pw); AT.user=cr.user; return true;
 }
 let SID={},INFO={};
@@ -534,7 +535,7 @@ async function rosterSync(){
     if(nd['기타']&&!nd['기타'].length) delete nd['기타'];
     data=nd; if(nd['기타']&&!GRADES.includes('기타')) GRADES.push('기타');
     S.checked=S.checked.filter(n=>SID[n]); save();
-    const st=$('attst'); if(st) st.textContent=`· 출결 명단 ${L.length}명과 같이 움직여요`;
+    const st=$('attst'); if(st) st.textContent=`· ${(AT.user&&AT.user.email)||''} · 명단 ${L.length}명`;
     try{ render(); }catch(e){}
   },e=>{ const st=$('attst'); if(st) st.textContent='· 명단 불러오기 실패'; });
 }
@@ -547,7 +548,16 @@ async function atSave(){
   try{ await atReady(); const n=(await AT.fs.getDocs(AT.fs.collection(AT.db,'students'))).size; $('at-msg').textContent=`연결됐어요 · 원생 ${n}명 · 이제 명단도 출결 앱을 따라가요`; rosterUnsub=null; rosterSync(); renderAtt(); runPromo(); }
   catch(e){ $('at-msg').textContent='연결 실패: '+(e.code||e.message); }
 }
-function renderAtt(){ const c=atGet('jd2_att',null); if(!rosterUnsub) $('attst').textContent=c?'· 연결됨':'· 안 됨'; if(c){ $('at-code').value=c.code; $('at-email').value=c.email; }
+async function atLogout(){
+  const c=atGet('jd2_att',null); if(!c||!c.email) return;
+  if(!confirm(`출결 서버(${c.email})에서 로그아웃할까요?\n찍은 영상과 이 폰 기록은 그대로 남아요. 로그아웃하면 심사 합격이 출결 앱에 안 올라가요 (다시 로그인하면 올라가요).`)) return;
+  try{ if(rosterUnsub){ rosterUnsub(); } }catch(e){} rosterUnsub=null;
+  try{ if(AT.au&&AT.auth) await AT.au.signOut(AT.auth); }catch(e){}
+  AT.db=null; AT.user=null; atSet('jd2_att',{code:c.code,email:'',pw:''});
+  $('at-pw').value=''; $('at-email').value=''; $('at-msg').textContent='로그아웃했어요'; renderAtt();
+}
+function renderAtt(){ const c=atGet('jd2_att',null), on=!!(c&&c.email); if(!rosterUnsub) $('attst').textContent=on?'· '+c.email:'· 로그인 안 됨'; if(c){ $('at-code').value=c.code||''; $('at-email').value=c.email||''; }
+  const ob=$('at-out'); if(ob) ob.style.display=on?'':'none';
   renderPend();
   const left=PROMO.filter(p=>!p.ok&&!p.need); $('promo-left').innerHTML=left.length?`<div class="sub" style="margin-top:8px;color:#b45309">아직 띠를 못 올린 아이 ${left.length}명: ${left.map(p=>esc(p.n)+(p.why?' ('+esc(p.why)+')':'')).join(', ')} <button class="btn" style="width:auto;padding:6px 10px" onclick="runPromo(true)">다시 시도</button></div>`:''; }
 function todayK(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
