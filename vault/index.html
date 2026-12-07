@@ -85,7 +85,7 @@ h1{margin:4px 0 0;font-size:24px;font-weight:700}
   <section id="main" style="display:none;flex:1;flex-direction:column">
     <div class="top">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
-        <div><span class="eyebrow mono">JUNGDO 2 · VIDEO</span><h1 id="who"></h1></div>
+        <div><span class="eyebrow mono">JUNGDO 2 · VIDEO</span><h1 id="who"></h1><div id="grade" style="display:none;gap:6px;margin-top:8px;flex-wrap:wrap"></div></div>
         <button class="ghost" id="out">다른 아이</button>
       </div>
       <div class="row" id="months"></div>
@@ -196,6 +196,12 @@ function parseItem(it) {
 async function openMain() {
   $('login').style.display = 'none'; $('main').style.display = 'flex';
   $('who').textContent = V.name;
+  $('grade').style.display = 'none';
+  S.getMetadata(S.ref(st, `videos/${V.kid}/info`)).then((m) => {
+    const c = m.customMetadata || {}, tag = (l, v) => `<span style="display:inline-flex;gap:6px;align-items:center;height:30px;padding:0 10px;border:1px solid var(--line2);font-size:13px"><span style="color:var(--sub)">${l}</span><b>${esc(v)}</b></span>`;
+    const h = (c.belt ? tag('띠', c.belt) : '') + tag('줄넘기', c.jump && c.jump !== '무급' ? c.jump : (c.jump || '급 없음'));
+    $('grade').innerHTML = h; $('grade').style.display = 'flex';
+  }).catch(() => {});
   $('list').innerHTML = '<div class="empty">영상을 불러오는 중이에요…</div>';
   try {
     V.items = (await listDeep(`videos/${V.kid}`)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name)).map(parseItem).sort((a, b) => b.sort.localeCompare(a.sort));

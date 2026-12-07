@@ -122,7 +122,7 @@ $('lg').onclick = async () => {
 A.onAuthStateChanged(auth, async (u) => {
   if (!u) return;
   $('loginBox').style.display = 'none'; $('app').style.display = 'flex';
-  try { await loadRoster(); const p = await plan(); if (p.add.length || p.del.length) $('sync').click(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
+  try { await loadRoster(); await plan(); $('sync').click(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
   loadMusic();
 });
 

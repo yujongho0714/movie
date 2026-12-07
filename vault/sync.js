@@ -24,7 +24,8 @@ export async function loadRoster(db, F) {
         if (!kid) continue;
         await F.setDoc(F.doc(db, 'students', x.id), { vidKey: kid }, { merge: true });   // 이 칸 하나만 더해요 (다른 자료는 그대로)
       }
-      R.push({ id: x.id, name: x.name, plain, kid, phones: [...new Set((x.phones || []).map(last4).filter(Boolean))] });
+      R.push({ id: x.id, name: x.name, plain, kid, phones: [...new Set((x.phones || []).map(last4).filter(Boolean))],
+        belt: String(x.belt || '').trim(), jump: String(x.jumpGrade || '').trim() });
     }
   }
   return R.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -81,6 +82,19 @@ async function run({ app, db, F, log = () => {}, pct = () => {} }) {
     delete have[e]; step();
   }
   if (total) await F.setDoc(STATE, { list: have, at: Date.now() });
+  // 학부모님이 볼 띠·줄넘기 급수: 아이 영상함 폴더에 작은 정보 파일로 (바뀐 아이만)
+  let info = 0;
+  try {
+    const S = await fbm('storage'), st = S.getStorage(app), IREF = F.doc(db, 'vault', 'info');
+    const old = ((await F.getDoc(IREF)).data() || {}).sig || {}, sig = { ...old };
+    for (const k of R) {
+      const v = `${k.belt}|${k.jump}`;
+      if (old[k.kid] === v) continue;
+      await S.uploadString(S.ref(st, `videos/${k.kid}/info`), '', 'raw', { contentType: 'text/plain', customMetadata: { belt: k.belt, jump: k.jump, at: String(Date.now()) } });
+      sig[k.kid] = v; info++;
+    }
+    if (info) await F.setDoc(IREF, { sig, at: Date.now() });
+  } catch (e) { log('띠·급수 정보 올리기 실패: ' + (e.code || e.message)); }
   const left = Object.keys(want).filter((e) => !have[e]).length + Object.keys(have).filter((e) => !want[e]).length;
-  return { kids: R, noPhone: R.filter((k) => !k.phones.length).map((k) => k.name), accounts: Object.keys(have).length, add: add.length, del: del.length, made, gone, left, blocked };
+  return { kids: R, noPhone: R.filter((k) => !k.phones.length).map((k) => k.name), accounts: Object.keys(have).length, info, add: add.length, del: del.length, made, gone, left, blocked };
 }

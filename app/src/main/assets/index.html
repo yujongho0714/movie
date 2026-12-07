@@ -954,7 +954,7 @@ async function vaultAutoRun(){
     if(!(window.Android&&Android.vaultScan&&Android.getVault())) return;
     if(!await atReady()) return;
     const noKey=Object.values(INFO).some(o=>!o.vidKey);
-    if(noKey||Date.now()-vaultSyncAt>6*3600e3){
+    if(noKey||Date.now()-vaultSyncAt>10*60e3){
       vaultSyncAt=Date.now();
       try{ const m=await import(VAULT_SYNC_URL); const r=await m.vaultSync({app:AT.db.app,db:AT.db,F:AT.fs}); if(r.made||r.gone) toast(`학부모 영상함 계정 맞춤: 새로 ${r.made}개 · 정리 ${r.gone}개`); }
       catch(e){ console.log('vault sync',e); }
