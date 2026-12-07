@@ -1192,8 +1192,8 @@ public class MainActivity extends Activity {
             if (prefs.getString("names", null) != null) i.putExtra(RecordActivity.EX_NAMES, prefs.getString("names", null));
             i.putExtra(RecordActivity.EX_JUDGE, "jump".equals(cfg().getString("mode", "tkd")) && cfg().getBoolean("judge", false));
             JSONObject sg = selectedSong();
-            if (sg != null) { i.putExtra(RecordActivity.EX_SONG, sg.optString("uri")); i.putExtra(RecordActivity.EX_SONGNAME, sg.optString("name")); }
-            prefs.edit().putString("path", f.getAbsolutePath()).putString("name", name)
+            if (sg != null) { i.putExtra(RecordActivity.EX_SONG, sg.optString("uri")); i.putExtra(RecordActivity.EX_SONGNAME, sg.optString("name")); long[] tr = trimOf(sg.optString("uri")); i.putExtra("trimS", tr[0]); i.putExtra("trimE", tr[1]); }
+            prefs.edit().putString("path", f.getAbsolutePath()).putString("name", name).putBoolean("sys", false)
                     .putLong("at", System.currentTimeMillis()).apply();
             startActivityForResult(i, REQ_VIDEO);
             return;
@@ -1222,7 +1222,7 @@ public class MainActivity extends Activity {
                         Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
 
-            prefs.edit().putString("path", f.getAbsolutePath()).putString("name", name)
+            prefs.edit().putString("path", f.getAbsolutePath()).putString("name", name).putBoolean("sys", true)
                     .putLong("at", System.currentTimeMillis()).apply();
             startActivityForResult(i, REQ_VIDEO);
         } catch (Exception e) {
@@ -1404,7 +1404,18 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    private boolean sysConfirmed = false;
     private void onVideoResult(int resultCode, Intent data) {
+        // 12/7 삼성(기본) 카메라로 찍은 경우: 멈추기만 해도 '저장'으로 돌아와서 버릴 영상이 쌓였어요 → 저장할지 꼭 물어봐요
+        if (prefs.getBoolean("sys", false) && resultCode == RESULT_OK && !sysConfirmed) {
+            final String nm = prefs.getString("name", "");
+            new AlertDialog.Builder(this).setCancelable(false)
+                    .setMessage(nm + " 영상을 저장할까요?\n중간에 멈췄거나 틀린 영상이면 [버리기]를 눌러 주세요.")
+                    .setPositiveButton("저장", (d, w) -> { sysConfirmed = true; try { onVideoResult(resultCode, data); } finally { sysConfirmed = false; } })
+                    .setNegativeButton("버리기", (d, w) -> { String p = prefs.getString("path", null); if (p != null) new File(p).delete(); prefs.edit().clear().apply(); web.evaluateJavascript("window.onNativeCanceled()", null); toast("버렸어요 · 다시 찍어 주세요"); })
+                    .show();
+            return;
+        }
         String path = prefs.getString("path", null);
         final String name = prefs.getString("name", "");
         long at = prefs.getLong("at", System.currentTimeMillis());

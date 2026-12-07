@@ -77,6 +77,10 @@ public class RecordActivity extends ComponentActivity {
     private AudioManager am;
     private AudioFocusRequest focusReq;
     private long startMs;
+    // 12/7 노래가 끝나기 전에 멈추면 (아이가 틀려서 멈춘 것) 자동으로 지우고 다시 찍기 · 5초 안에 되살리기
+    private long trimS2 = 0, trimE2 = 0, songDurMs = 0;
+    private boolean midStop = false;
+    private File prevOut;
     private String[] names = new String[0];
     private Grid grid;
     private String importUri;
@@ -104,6 +108,7 @@ public class RecordActivity extends ComponentActivity {
         songUri = it.getStringExtra(EX_SONG);
         songName = it.getStringExtra(EX_SONGNAME);
         modeKey = it.getStringExtra(EX_MODE) == null ? "tkd" : it.getStringExtra(EX_MODE);
+        trimS2 = it.getLongExtra("trimS", 0); trimE2 = it.getLongExtra("trimE", 0);
         am = (AudioManager) getSystemService(AUDIO_SERVICE);
         try { JSONArray a = new JSONArray(it.getStringExtra(EX_NAMES) == null ? "[]" : it.getStringExtra(EX_NAMES));
             importUri = it.getStringExtra(EX_IMPORT);
@@ -408,6 +413,7 @@ public class RecordActivity extends ComponentActivity {
                                 showDone(false); return;
                             }
                             hasClip = out.exists() && out.length() > 0;
+                            if (hasClip && midStop) { autoDiscard(); return; }
                             if (hasClip) { showDone(true); hint.setText("[완료 · 저장]을 눌러야 저장돼요"); hint.setVisibility(View.VISIBLE); }
                             else showDone(false);
                         }
@@ -422,7 +428,15 @@ public class RecordActivity extends ComponentActivity {
             Toast.makeText(this, "녹화를 시작할 수 없어요: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
+    /** 노래 한 번(앞·뒤 자르기 반영)이 다 나오기 전에 멈췄나 */
+    private boolean stoppedEarly() {
+        if (songUri == null || !songOn || songAt <= 0 || startMs <= 0) return false;
+        long full = trimE2 > 0 ? trimS2 + trimE2 : songDurMs;
+        if (full <= 3000) return false;
+        return System.currentTimeMillis() - startMs < full - 2000;
+    }
     private void stopRec() {
+        midStop = recording != null && stoppedEarly();
         if (recording != null) recording.stop();
         if (judge != null) judge.stop();
         if (grid != null) { grid.locked = false; grid.invalidate(); }
@@ -453,6 +467,7 @@ public class RecordActivity extends ComponentActivity {
             long t0 = System.currentTimeMillis();
             player.prepare();
             prepMs = System.currentTimeMillis() - t0;
+            try { songDurMs = player.getDuration(); } catch (Exception ignored) {}
             prepared = true;
         } catch (Exception e) {
             prepared = false;
@@ -483,6 +498,25 @@ public class RecordActivity extends ComponentActivity {
         prepared = false;
         if (player != null) { try { player.stop(); } catch (Exception ignored) {} player.release(); player = null; }
         if (focusReq != null) { am.abandonAudioFocusRequest(focusReq); focusReq = null; }
+    }
+
+    /* 중간에 멈춘 영상: 바로 지우지 않고 5초 동안 되살릴 수 있게 옆에 두었다가 지워요 */
+    private void autoDiscard() {
+        midStop = false; hasClip = false;
+        prevOut = new File(out.getAbsolutePath() + ".prev");
+        if (prevOut.exists()) prevOut.delete();
+        if (!out.renameTo(prevOut)) { deleteOut(); prevOut = null; }
+        showDone(false);
+        hint.setText("노래가 끝나기 전에 멈춰서 이 영상은 지웠어요 · 다시 찍어요\n(5초 안에 여기를 누르면 되살려요)");
+        hint.setVisibility(View.VISIBLE);
+        hint.setOnClickListener(v -> {
+            if (prevOut == null || !prevOut.exists()) return;
+            deleteOut(); prevOut.renameTo(out); prevOut = null; hint.setOnClickListener(null);
+            hasClip = out.exists() && out.length() > 0;
+            if (hasClip) { showDone(true); hint.setText("되살렸어요 · [완료 · 저장]을 눌러야 저장돼요"); }
+        });
+        final File p = prevOut;
+        h.postDelayed(() -> { if (p != null && p.exists()) p.delete(); if (prevOut == p) { prevOut = null; hint.setOnClickListener(null); hint.setText("빨간 버튼을 누르면 다시 녹화돼요"); } }, 5000);
     }
 
     /* ---------------- 끝내기 ---------------- */
