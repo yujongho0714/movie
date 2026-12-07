@@ -464,7 +464,7 @@ function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 �
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'완료하면 합격 · 띠 올라감':'완료하면 합격 · 급 올라감'}</small></button>`).join(''); }
+function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'게시하면 합격 · 띠 올라감':'게시하면 합격 · 급 올라감'}</small></button>`).join(''); }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
 /* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
 function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
@@ -576,11 +576,11 @@ function renderAtt(){ const c=atGet('jd2_att',null), on=!!(c&&c.email); if(!rost
   const left=PROMO.filter(p=>!p.ok&&!p.need); $('promo-left').innerHTML=left.length?`<div class="sub" style="margin-top:8px;color:#b45309">아직 띠를 못 올린 아이 ${left.length}명: ${left.map(p=>esc(p.n)+(p.why?' ('+esc(p.why)+')':'')).join(', ')} <button class="btn" style="width:auto;padding:6px 10px" onclick="runPromo(true)">다시 시도</button></div>`:''; }
 function todayK(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 const monOf=d=>String(d||'').split('-').slice(0,2).join('-');
-function passTkd(n,mode){ mode=mode||'tkd';
+function passTkd(n,mode,ex){ mode=mode||'tkd'; ex=ex||exMon();
   // 같은 달에 여러 번 찍어도 승급은 한 번만 (영상은 따로 남아요)
-  if(PASS[n]&&PASS[n].mode===mode&&(PASS[n].ex||monOf(PASS[n].day))===exMon()){ toast(`${n}은(는) ${exLabel(exMon())}에서 이미 ${mode==='jump'?'줄넘기':'태권도'} 승급 처리했어요 (심사 한 번에 한 번)`); return; }
-  PASS[n]={day:todayK(),res:'합격 처리 중',mode,ex:exMon()}; atSet('jd2_pass_v1',PASS);
-  PROMO.push({n,mode,sid:SID[n]||'',at:Date.now(),ok:false}); atSet('jd2_promo_v1',PROMO); runPromo();
+  if(PASS[n]&&PASS[n].mode===mode&&(PASS[n].ex||monOf(PASS[n].day))===ex){ toast(`${n}은(는) ${exLabel(ex)}에서 이미 ${mode==='jump'?'줄넘기':'태권도'} 승급 처리했어요 (심사 한 번에 한 번)`); return; }
+  PASS[n]={day:todayK(),res:'합격 처리 중',mode,ex}; atSet('jd2_pass_v1',PASS);
+  PROMO.push({n,mode,ex,sid:SID[n]||'',at:Date.now(),ok:false}); atSet('jd2_promo_v1',PROMO); runPromo();
 }
 /* 급 · 띠가 비어 있던 아이: 원장님이 넣은 값 그대로 */
 function renderPend(){
@@ -599,7 +599,7 @@ async function setPend(i){
     let nx=v,keep=false;
     if(p.need==='jump'){ const k=JUMPS.indexOf(v); if(v==='1급'){keep=true}else nx=JUMPS[k+1]; }
     else{ if(KEEP(v)){keep=true}else{ const k=BELTS.indexOf(v); nx=BELTS[Math.min(BELTS.length-1,k+1)]; } }
-    const mk2=exMon();
+    const mk2=p.ex||exMon();
     await AT.fs.setDoc(AT.fs.doc(AT.db,'students',p.sid),p.need==='jump'?{jumpGrade:nx,jumpAt:Date.now(),vidPass:{jump:mk2},lastPass:{kind:'줄넘기 영상심사',at:Date.now(),from:v,to:nx,ex:mk2}}:{belt:nx,beltManual:true,beltAt:Date.now(),vidPass:{tkd:mk2},lastPass:{kind:'태권도 영상심사',at:Date.now(),from:v,to:nx,ex:mk2}},{merge:true});
     p.ok=true; p.res=(p.need==='jump'?'줄넘기 ':'')+(keep?v+' 그대로 ('+(p.need==='jump'?'주니어':'국기원')+' 심사)':'합격 '+v+' → '+nx); PASS[p.n]={day:todayK(),res:p.res,mode:p.mode,ex:exMon()}; delete p.need;
     atSet('jd2_promo_v1',PROMO); atSet('jd2_pass_v1',PASS); toast(`${p.n} ${p.res}`); renderAtt(); if(S.view==='shoot') renderShoot();
@@ -619,7 +619,7 @@ async function runPromo(manual){
       const s=c[0];
       // 출결 앱 기록으로도 확인: 이번 달 이미 영상심사로 올라갔으면 그대로 (다른 폰에서 찍었어도)
       // 12/7 '한 달에 한 번' → '심사 회차에 한 번' (원장님이 시작한 심사 달 기준)
-      const mk=exMon();
+      const mk=p.ex||exMon();
       const vp=(s.vidPass||{})[p.mode], lp=s.lastPass||{}, lpm=lp.ex||(lp.at?new Date(lp.at).getFullYear()+'-'+String(new Date(lp.at).getMonth()+1).padStart(2,'0'):'');
       if(vp===mk||(lpm===mk&&lp.kind===(p.mode==='jump'?'줄넘기 영상심사':'태권도 영상심사'))){ p.ok=true; p.res=(p.mode==='jump'?'줄넘기 ':'')+`${exLabel(mk)}에서 이미 승급 (심사 한 번에 한 번)`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:p.mode}; continue; }
       if(p.mode==='jump'){
@@ -798,7 +798,7 @@ function renderShoot(){
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
   $('shoot-sub').innerHTML=window.Android
-    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (저장 = 합격, 띠 한 단계 올라감)':S.mode==='jump'?' (저장 = 합격, 줄넘기 급 한 단계 올라감)':''}. 중간에 취소하면 저장 안 돼요.`
+    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (영상 전체 게시 = 합격, 띠 한 단계 올라감)':S.mode==='jump'?' (영상 전체 게시 = 합격, 줄넘기 급 한 단계 올라감)':''}. 중간에 취소하면 저장 안 돼요.`
     :'이름을 누르면 카메라가 열려요. 촬영 후 확인을 누르면 <b>이름_날짜시각.mp4</b>로 저장돼요.';
   $('prog-text').textContent=`촬영 ${done.length} / ${list.length}명 완료`;
   $('prog-bar').style.width=(list.length?done.length/list.length*100:0)+'%';
@@ -936,7 +936,7 @@ $('cam').addEventListener('change',async e=>{
     markDone(cur);
   }catch(err){ toast('저장 실패: '+(err.message||err)); }
 });
-window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); if(S.mode) setTimeout(()=>passTkd(n,S.mode),300); if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
+window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); /* 12/7 승급은 [영상 전체 게시]로 학부모 영상함에 올라갈 때 */ if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
 window.onNativeCanceled=()=>toast('촬영이 취소됐어요');
 /* 12/7 학부모 영상함: 앨범에 저장된 영상을 Firebase 저장 공간에도 올려요 (videos/아이 영상함 번호/월/종류/날짜.mp4) */
 const VAULT_KIND={'태권도':'tkd','줄넘기':'rope','수업':'class','심사':'exam'};
@@ -993,6 +993,8 @@ async function vaultBacklog(manual){
       const token=await AT.user.getIdToken();
       const r=await new Promise(res=>{ VAULT_WAIT[x.id]=res; Android.vaultUpload(x.id,x.uri,bucket,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,token,`jungdo2_${x.month}_${k}_${x.stamp}.mp4`,o.nm,x.kind); });
       r.ok?ok++:fail++;
+      // 12/7 학부모 영상함에 게시된 심사 영상 = 합격 → 태권도는 띠, 줄넘기는 급(숫자 하나 줄어듦) 한 단계 올림 (심사 한 번에 한 번)
+      if(r.ok&&(x.kind==='태권도'||x.kind==='줄넘기')) passTkd(x.name,x.kind==='줄넘기'?'jump':'tkd',x.month);
     }catch(e){ fail++; }
     if(!Android.onWifi()&&!manual){ vaultBar(''); toast(`와이파이가 끊겨서 멈췄어요 (${ok}개 올림). 와이파이에서 앱을 열면 이어서 해요`); vaultBackRun=false; return; }
   }
@@ -1009,7 +1011,7 @@ async function vaultPublish(){
   const ok=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
   if(!ok.length) return vaultBacklog(true);
   const kids=new Set(ok.map(x=>x.name)).size, wifi=Android.onWifi();
-  if(!confirm(`아직 게시 안 된 영상 ${ok.length}개 (${kids}명)를 학부모 영상함에 올릴까요?\n용량을 줄여서 올려요 · 폰 원본은 그대로예요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  if(!confirm(`아직 게시 안 된 영상 ${ok.length}개 (${kids}명)를 학부모 영상함에 올릴까요?\n용량을 줄여서 올려요 · 폰 원본은 그대로예요.\n게시된 태권도 영상은 띠, 줄넘기 영상은 급이 한 단계 올라가요 (심사 한 번에 한 번).${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
   vaultBacklog(true);
 }
 window.vaultPublish=vaultPublish;
