@@ -48,7 +48,7 @@ label.file input{display:none}
 </head>
 <body>
 <div class="wrap">
-  <div><span class="eyebrow mono">JUNGDO 2 · VIDEO VAULT ADMIN</span><h1>영상함 관리</h1></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap"><div><span class="eyebrow mono">JUNGDO 2 · VIDEO VAULT ADMIN</span><h1>영상함 관리</h1></div><div class="rowb"><span class="note" id="who"></span><button class="ghost" id="logout">로그아웃</button></div></div>
 
   <section class="box" id="loginBox">
     <h2>도장 계정으로 로그인</h2>
@@ -119,7 +119,7 @@ import { CFG, KINDS, KIND_OF, BGM, bgmFile, fb, plainName, parentLogin, esc } fr
 import { loadRoster as rosterOf, vaultSync } from './sync.js';
 const $ = (id) => document.getElementById(id);
 const [{ initializeApp }, A, F, S] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
-const app = initializeApp(CFG);
+const app = initializeApp(CFG, 'admin');   // 학부모 영상함과 로그인을 따로 써요 (같은 브라우저에서 둘 다 열어도 안 섞이게)
 const auth = A.getAuth(app), db = F.getFirestore(app), st = S.getStorage(app);
 // 학부모 계정을 만들 때 쓰는 두 번째 연결 (도장 로그인은 그대로 유지)
 const app2 = initializeApp(CFG, 'parents'), auth2 = A.getAuth(app2);
@@ -129,13 +129,16 @@ const purl = location.href.replace(/admin\.html.*$/, '');
 $('purl').textContent = purl;
 $('pcopy').onclick = () => navigator.clipboard.writeText(purl).then(() => $('pcopy').textContent = '복사됨');
 
+$('logout').onclick = () => A.signOut(auth);
 $('lg').onclick = async () => {
   $('lmsg').textContent = '';
   try { await A.signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); }
   catch (e) { $('lmsg').textContent = '로그인 실패: ' + (e.code || e.message); }
 };
 A.onAuthStateChanged(auth, async (u) => {
-  if (!u) return;
+  if (!u) { $('loginBox').style.display = ''; $('app').style.display = 'none'; return; }
+  if (/@jungdo\.parent$/.test(u.email || '')) { await A.signOut(auth); $('lmsg').textContent = '학부모 계정으로는 관리 페이지를 쓸 수 없어요. 도장 계정으로 로그인해 주세요.'; return; }
+  $('who').textContent = u.email + ' 로그인됨';
   $('loginBox').style.display = 'none'; $('app').style.display = 'flex';
   try { await loadRoster(); await plan(); $('sync').click(); } catch (e) { $('alog').textContent = '명단을 못 읽었어요: ' + (e.code || e.message) + '\n출결 앱의 도장 계정으로 로그인했는지 확인해 주세요.'; }
   loadMusic(); loadQuota(); fillKids();
