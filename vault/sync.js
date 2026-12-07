@@ -1,6 +1,6 @@
 // 정도 영상함: 출결 명단 → 아이 영상함 번호(vidKey) · 학부모 계정 맞추기
 // 관리 페이지와 무비 앱이 같이 써요. 출결에서 아이를 추가·퇴관하거나 번호를 바꾸면 다음에 열 때 자동으로 맞춰져요.
-import { FB_VER, plainName, last4, kidKey, parentLogin, parentPass } from './common.js';
+import { FB_VER, plainName, last4, kidKey, parentLogin, parentPass, examTarget } from './common.js';
 
 const fbm = (m) => import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`);
 
@@ -24,8 +24,10 @@ export async function loadRoster(db, F) {
         if (!kid) continue;
         await F.setDoc(F.doc(db, 'students', x.id), { vidKey: kid }, { merge: true });   // 이 칸 하나만 더해요 (다른 자료는 그대로)
       }
-      R.push({ id: x.id, name: x.name, plain, kid, phones: [...new Set((x.phones || []).map(last4).filter(Boolean))],
-        belt: String(x.belt || '').trim(), jump: String(x.jumpGrade || '').trim() });
+      const belt = String(x.belt || '').trim(), jump = String(x.jumpGrade || '').trim(), target = examTarget(belt, jump);
+      // 다음 심사 대상(국기원 3·6·9·12월 / 줄넘기 주니어 다음 달)을 원생 정보에 저장 → 출결·심사 앱에서도 같이 봐요 (바뀐 아이만)
+      if ((x.examTarget || '') !== target) await F.setDoc(F.doc(db, 'students', x.id), { examTarget: target }, { merge: true });
+      R.push({ id: x.id, name: x.name, plain, kid, phones: [...new Set((x.phones || []).map(last4).filter(Boolean))], belt, jump, target });
     }
   }
   return R.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -88,9 +90,9 @@ async function run({ app, db, F, log = () => {}, pct = () => {} }) {
     const S = await fbm('storage'), st = S.getStorage(app), IREF = F.doc(db, 'vault', 'info');
     const old = ((await F.getDoc(IREF)).data() || {}).sig || {}, sig = { ...old };
     for (const k of R) {
-      const v = `${k.belt}|${k.jump}`;
+      const v = `${k.belt}|${k.jump}|${k.target}`;
       if (old[k.kid] === v) continue;
-      await S.uploadString(S.ref(st, `videos/${k.kid}/info`), '', 'raw', { contentType: 'text/plain', customMetadata: { belt: k.belt, jump: k.jump, at: String(Date.now()) } });
+      await S.uploadString(S.ref(st, `videos/${k.kid}/info`), '', 'raw', { contentType: 'text/plain', customMetadata: { belt: k.belt, jump: k.jump, next: k.target, at: String(Date.now()) } });
       sig[k.kid] = v; info++;
     }
     if (info) await F.setDoc(IREF, { sig, at: Date.now() });

@@ -553,7 +553,14 @@ async function rosterSync(){
     vaultAuto();
   },e=>{ const st=$('attst'); if(st) st.textContent='· 명단 불러오기 실패'; });
 }
-const beltTag=n=>{ const o=INFO[n]; if(!o) return ''; const t=S.mode==='jump'?(o.jump?'줄넘기 '+o.jump:'줄넘기 급 없음'):(o.belt||'띠 없음'); return `<span class="tag" style="background:var(--soft);color:var(--sub)">${esc(t)}</span>`; };
+/* 12/7 다음 심사 대상: 1품 1급·2품 1급·3품 1급·빨검띠 → 다음 국기원(3·6·9·12월) · 줄넘기 1급·주니어 → 다음 달 주니어 심사 */
+const isKukkiB=b=>/[123]\s*품\s*1\s*급/.test(String(b||''))||/빨검|빨간\s*검정/.test(String(b||''));
+const isJuniorJ=j=>/^1급$|주니어/.test(String(j||'').trim());
+function nextKukkiM(){ const m=new Date().getMonth()+1; return [3,6,9,12].find(x=>x>m)||3; }
+function nextM(){ return new Date().getMonth()+2>12?1:new Date().getMonth()+2; }
+const beltTag=n=>{ const o=INFO[n]; if(!o) return ''; const t=S.mode==='jump'?(o.jump?'줄넘기 '+o.jump:'줄넘기 급 없음'):(o.belt||'띠 없음');
+  const tg=S.mode==='jump'?(isJuniorJ(o.jump)?`${nextM()}월 주니어 심사 대상`:''):(isKukkiB(o.belt)?`${nextKukkiM()}월 국기원 대상`:'');
+  return `<span class="tag" style="background:var(--soft);color:var(--sub)">${esc(t)}</span>`+(tg?`<span class="tag" style="background:#FDF3D7;color:#7A5A10">${tg}</span>`:''); };
 async function atSave(){
   const code=$('at-code').value.trim(), email=$('at-email').value.trim(), pw=$('at-pw').value;
   if(!atCfg(code)){ $('at-msg').textContent='연결 코드를 확인해 주세요 (JD1- 로 시작)'; return; }

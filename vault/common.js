@@ -38,6 +38,19 @@ export async function kidKey(plain, n) { return (await sha('jungdo2|' + plain + 
 export async function parentLogin(kid, d4) { return kid + '-' + (await sha('p|' + d4)).slice(0, 8) + '@jungdo.parent'; }
 export const parentPass = (kid, d4) => 'jd2!' + d4 + '!' + kid.slice(0, 6);
 
+// 12/7 다음 심사 대상: 1품 1급·2품 1급·3품 1급·빨검띠 → 다음 국기원 심사(3·6·9·12월), 줄넘기 1급·주니어 → 다음 달 주니어 심사
+export const isKukki = (b) => /[123]\s*품\s*1\s*급/.test(String(b || '')) || /빨검|빨간\s*검정/.test(String(b || ''));
+export const isJunior = (j) => /^1급$|주니어/.test(String(j || '').trim());
+export function nextKukki(d = new Date()) { const m = d.getMonth() + 1, n = [3, 6, 9, 12].find((x) => x > m); return n ? `${d.getFullYear()}-${String(n).padStart(2, '0')}` : `${d.getFullYear() + 1}-03`; }
+export function nextMonth(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth() + 1, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; }
+export function examTarget(belt, jump, d = new Date()) {
+  const t = [];
+  if (isKukki(belt)) t.push(nextKukki(d) + ' 국기원');
+  if (isJunior(jump)) t.push(nextMonth(d) + ' 주니어');
+  return t.join(', ');
+}
+export const targetText = (t) => String(t || '').split(', ').filter(Boolean).map((x) => { const [ym, k] = x.split(' '); return `${+ym.slice(5)}월 ${k === '국기원' ? '국기원 심사' : '줄넘기 주니어 심사'} 대상`; }).join(' · ');
+
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const inApp = () => /BAND|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
 export const isAndroid = () => /Android/i.test(navigator.userAgent);
