@@ -4,7 +4,7 @@
 export const FB_VER = '10.12.2';
 export const CFG = {
   projectId: 'jungdo-attend-c2f06',
-  apiKey: '__API_KEY__',
+  apiKey: 'AIzaSyAGSpegv6NbN1oG2zWJw7a-44LhmjMnMFw',
   authDomain: 'jungdo-attend-c2f06.firebaseapp.com',
   storageBucket: 'jungdo-attend-c2f06.firebasestorage.app',
 };
