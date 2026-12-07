@@ -119,6 +119,7 @@ button{cursor:pointer}
       <div class="belt" id="belt" aria-hidden="true"></div>
     </div>
     <nav class="months" id="months" aria-label="달 고르기"></nav>
+    <div id="quota" style="display:none;margin:12px 22px 0;padding:12px 14px;border-radius:12px;background:#FFF6DF;color:#5A4410;font-size:14px;line-height:1.6"></div>
     <div class="kinds" id="kinds"></div>
     <div class="list" id="list"></div>
   </section>
@@ -174,6 +175,41 @@ const app = initializeApp(CFG);
 const auth = A.getAuth(app);
 await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
 const st = S.getStorage(app);
+
+// ---------- 무료 사용량 지키기 ----------
+// 영상함 저장 공간은 한 달에 100GB까지 받는 게 무료예요. 미리보기 등 여유를 두고 80GB까지만 쓰고,
+// 넘으면 무료가 다시 채워지는 날짜·시간(다음 달 1일, 미국 서부 자정 = 한국 시간 오후 4~5시)을 알려 줘요.
+const CAP = 80 * 1024 ** 3;
+const Fm = await fb('firestore'), db = Fm.getFirestore(app);
+const COUNTED = new Set();
+const laParts = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+const billKey = (d = new Date()) => { const p = laParts(d); return `${p.year}-${p.month}`; };
+function resetAt() {
+  let [y, m] = billKey().split('-').map(Number); m++; if (m > 12) { m = 1; y++; }
+  const t = [7, 8].map((h) => Date.UTC(y, m - 1, 1, h)).find((x) => laParts(new Date(x)).hour === '00') || Date.UTC(y, m - 1, 1, 8);
+  const k = new Date(t), f = (o) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', ...o }).format(k);
+  return `${f({ month: 'long', day: 'numeric' })}(${f({ weekday: 'short' })}) ${f({ hour: 'numeric' })}`;
+}
+let quotaOut = false;
+async function useQuota(bytes) {
+  if (quotaOut) return false;
+  const ref = Fm.doc(db, 'vaultUsage', billKey());
+  try {
+    const ok = await Fm.runTransaction(db, async (tx) => {
+      const d = await tx.get(ref), cur = d.exists() ? (d.data().bytes || 0) : 0;
+      if (cur + bytes > CAP) return false;
+      tx.set(ref, { bytes: Math.round(cur + bytes), at: Date.now() });
+      return true;
+    });
+    if (!ok) { quotaOut = true; quotaMsg(); }
+    return ok;
+  } catch (e) { console.log('quota', e.code || e); return true; }   // 기록이 안 되면 막지는 않아요
+}
+function quotaMsg() {
+  const t = `이번 달 무료로 볼 수 있는 양을 다 썼어요. ${resetAt()}부터 다시 볼 수 있어요.`;
+  toast(t);
+  const b = $('quota'); if (b) { b.textContent = t; b.style.display = 'block'; }
+}
 
 // 기본 배경음악: Pixabay 무료 음원 (영상함 저장 공간에 복사본이 있으면 그걸 써요)
 const BASE_MUSIC = BGM.map((b) => b.url);
@@ -276,6 +312,10 @@ function render() {
   $('list').innerHTML = L.map((i, n) => `<button class="card" data-n="${n}" aria-label="${esc(i.at)} ${KINDS[i.kind]} 영상 보기"><div class="thumb"><video muted preload="none" data-n="${n}"></video><span class="kind" style="color:${KCOL[i.kind]}">${KINDS[i.kind]}</span><span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span></div><span class="d">${esc(i.at)}</span></button>`).join('');
   $('list').querySelectorAll('.card').forEach((c) => c.onclick = () => play(L[+c.dataset.n]));
   // 미리보기 그림: 화면에 보이는 것만 조금씩
+  // 미리보기 그림도 조금씩 받아요 → 한 화면 분량을 한 번에 셈 (영상 하나당 1MB 정도)
+  const tk = V.month + V.kind;
+  if (!COUNTED.has('thumbs:' + tk)) { COUNTED.add('thumbs:' + tk); if (quotaOut) return; useQuota(L.length * 1024 ** 2); }
+  if (quotaOut) return;
   const io = new IntersectionObserver((es) => es.forEach(async (e) => { if (!e.isIntersecting) return; io.unobserve(e.target); const v = e.target; try { v.src = (await urlOf(L[+v.dataset.n])) + '#t=0.8'; v.preload = 'metadata'; } catch (er) {} }), { rootMargin: '200px' });
   $('list').querySelectorAll('video').forEach((v) => io.observe(v));
 }
@@ -298,6 +338,11 @@ async function play(it) {
   cur = it;
   $('ptitle').textContent = `${V.name} · ${KINDS[it.kind]} · ${it.at}`;
   $('player').classList.add('on');
+  if (!COUNTED.has(it.ref.fullPath)) {
+    let size = 20 * 1024 ** 2; try { size = (await S.getMetadata(it.ref)).size || size; } catch (e) {}
+    if (!await useQuota(size)) { $('player').classList.remove('on'); return; }
+    COUNTED.add(it.ref.fullPath); it.size = size;
+  }
   const url = await urlOf(it);
   if (!AC) pv.removeAttribute('crossorigin');
   pv.src = url;
@@ -376,9 +421,18 @@ $('tsave').onclick = async () => {
 };
 
 $('pclose').onclick = () => { $('trim').style.display = 'none'; pv.pause(); pa.pause(); pv.removeAttribute('src'); pv.load(); $('player').classList.remove('on'); };
-$('pdl').addEventListener('click', () => toast('저장을 시작했어요. 알림창이나 갤러리에서 확인해 주세요.'));
+$('pdl').addEventListener('click', async (e) => {
+  const a = $('pdl');
+  if (a.dataset.ok !== '1') {
+    e.preventDefault();
+    if (!await useQuota(cur.size || 20 * 1024 ** 2)) return;
+    a.dataset.ok = '1'; a.click(); setTimeout(() => { a.dataset.ok = ''; }, 500); return;
+  }
+  toast('저장을 시작했어요. 알림창이나 갤러리에서 확인해 주세요.');
+});
 $('pcopy').onclick = async () => { const u = await urlOf(cur); try { await navigator.clipboard.writeText(u); toast('링크를 복사했어요. 카톡 대화창에 붙여넣어 주세요.'); } catch (e) { prompt('아래 링크를 길게 눌러 복사해 주세요', u); } };
 $('pshare').onclick = async () => {
+  if (!await useQuota(cur.size || 20 * 1024 ** 2)) return;
   const u = await urlOf(cur), title = `${V.name} ${KINDS[cur.kind]} 영상`;
   try {
     if (navigator.canShare) {
