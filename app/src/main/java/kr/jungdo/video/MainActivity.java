@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
     // 날짜를 넣어서 저장하는 작업 줄 (한 번에 하나씩)
     private static class Job {
         Uri src; File temp; String name; long dateMs; String id; boolean replace;
+        String kind = "수업"; // 12/7 저장 폴더 종류: 태권도 · 줄넘기 · 수업(분류로 가져온 영상)
         float[] crop;   // 여러 명 같이 찍기: 이 아이 칸 (0~1, 왼쪽·위·오른쪽·아래)
         String song;    // 원래 소리를 끄면 이 노래만 들어가요
         long songOfs;   // 찍을 때 노래가 영상보다 늦게 시작한 시간(ms) → 저장할 때 영상 앞부분을 그만큼 잘라 맞춰요
@@ -627,6 +628,7 @@ public class MainActivity extends Activity {
                             Job j = new Job();
                             j.src = u;
                             j.name = name;
+                            j.kind = "수업";
                             j.id = id;
                             Long d = pickedDate.get(id);
                             j.dateMs = d != null ? d : System.currentTimeMillis();
@@ -1319,7 +1321,7 @@ public class MainActivity extends Activity {
             int n = Math.min(ns.length(), rs.length());
             for (int k = 0; k < n; k++) {
                 JSONArray q = rs.getJSONArray(k);
-                Job g = new Job(); g.name = ns.getString(k); g.dateMs = at; g.src = src; g.song = sg != null ? sg.optString("uri") : null; g.replace = cfg().getBoolean("impRep", false);
+                Job g = new Job(); g.name = ns.getString(k); g.kind = modeKind(); g.dateMs = at; g.src = src; g.song = sg != null ? sg.optString("uri") : null; g.replace = cfg().getBoolean("impRep", false);
                 g.vStart = data.getLongExtra("impStart", 0); g.vEnd = data.getLongExtra("impEnd", 0);
                 g.crop = new float[]{(float) q.getDouble(0), (float) q.getDouble(1), (float) q.getDouble(2), (float) q.getDouble(3)};
                 if (n == 1 && g.crop[0] <= 0.005f && g.crop[1] <= 0.005f && g.crop[2] >= 0.995f && g.crop[3] >= 0.995f) g.crop = null;
@@ -1386,6 +1388,7 @@ public class MainActivity extends Activity {
 
         Job j = new Job();
         j.name = name;
+        j.kind = modeKind();
         j.dateMs = at;
         j.replace = replace;
         if (data != null) { String sgu = data.getStringExtra(RecordActivity.EX_SONG); if (sgu != null && !sgu.isEmpty()) j.song = sgu; j.songOfs = data.getLongExtra(RecordActivity.EX_SONGOFS, 0); long oo = data.getLongExtra("oldOfs", -1); if (oo >= 0) cfg().edit().putLong("oldOfs", oo).apply(); }
@@ -1426,7 +1429,7 @@ public class MainActivity extends Activity {
                 if (n >= 1) {
                     for (int k = 0; k < n; k++) {
                         JSONArray q = rs.getJSONArray(k);
-                        Job g = new Job(); g.name = ns.getString(k); g.dateMs = at; g.replace = single ? replace : grpRep; g.src = j.src; g.song = j.song; g.songOfs = j.songOfs;
+                        Job g = new Job(); g.name = ns.getString(k); g.kind = j.kind; g.dateMs = at; g.replace = single ? replace : grpRep; g.src = j.src; g.song = j.song; g.songOfs = j.songOfs;
                         if (missA != null && k < missA.length()) setJudge(g, missA.getJSONArray(k));
                         g.crop = new float[]{(float) q.getDouble(0), (float) q.getDouble(1), (float) q.getDouble(2), (float) q.getDouble(3)};
                         if (n == 1 && g.crop[0] <= 0.005f && g.crop[1] <= 0.005f && g.crop[2] >= 0.995f && g.crop[3] >= 0.995f) g.crop = null;   // 화면 가득 = 자르지 않음
@@ -1487,7 +1490,7 @@ public class MainActivity extends Activity {
             public void run() {
                 try {
                     InputStream in = getContentResolver().openInputStream(j.src);
-                    afterShotSaved(j, copyToAlbum(in, j.name, j.dateMs));
+                    afterShotSaved(j, copyToAlbum(in, j.name, j.kind, j.dateMs));
                     if (why != null) toast(why + " → 원본 그대로 저장했어요");
                     jobDone(j, true);
                 } catch (Exception e) {
@@ -1582,7 +1585,7 @@ public class MainActivity extends Activity {
                             @Override
                             public void run() {
                                 try {
-                                    afterShotSaved(j, copyToAlbum(new FileInputStream(out), j.name, j.dateMs));
+                                    afterShotSaved(j, copyToAlbum(new FileInputStream(out), j.name, j.kind, j.dateMs));
                                     out.delete();
                                     jobDone(j, true);
                                 } catch (Exception e) {
@@ -1676,14 +1679,23 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    private Uri copyToAlbum(InputStream in, String name, long dateMs) throws Exception {
+    /** 12/7 지금 고른 심사 종류 → 저장 폴더 이름 (태권도 · 줄넘기) */
+    private String modeKind() { return "jump".equals(cfg().getString("mode", "tkd")) ? "줄넘기" : "태권도"; }
+
+    /**
+     * 12/7 저장 위치: Movies/정도태권도2관/2026년 08월/태권도/김도윤/김도윤_태권도_20260814_153000.mp4
+     * (월 → 종류 → 이름 폴더. 파일 이름도 '이름_종류_날짜'라 영상 자동편집 프로그램이 폴더 없이도 알아봐요)
+     */
+    private Uri copyToAlbum(InputStream in, String name, String kind, long dateMs) throws Exception {
         String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String k = (kind == null || kind.isEmpty()) ? "수업" : kind;
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(dateMs));
+        String month = new SimpleDateFormat("yyyy년 MM월", Locale.KOREA).format(new Date(dateMs));
 
         ContentValues v = new ContentValues();
-        v.put(MediaStore.Video.Media.DISPLAY_NAME, safe + "_" + stamp + ".mp4");
+        v.put(MediaStore.Video.Media.DISPLAY_NAME, safe + "_" + k + "_" + stamp + ".mp4");
         v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-        v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/" + ROOT + "/" + safe);
+        v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/" + ROOT + "/" + month + "/" + k + "/" + safe);
         v.put(MediaStore.Video.Media.DATE_TAKEN, dateMs);
         v.put(MediaStore.Video.Media.IS_PENDING, 1);
 
@@ -1713,7 +1725,7 @@ public class MainActivity extends Activity {
     private void afterShotSaved(Job j, Uri saved) {
         if (j.id != null || saved == null) return;
         SharedPreferences sp = getSharedPreferences("saved", MODE_PRIVATE);
-        String k = "last_" + j.name;
+        String k = "last_" + j.kind + "_" + j.name; // 12/7 태권도 영상을 줄넘기 영상이 덮어쓰지 않게 종류별로
         String prev = sp.getString(k, null);
         if (j.replace && prev != null && !prev.equals(saved.toString())) {
             try { getContentResolver().delete(Uri.parse(prev), null, null); } catch (Exception ignored) {}
