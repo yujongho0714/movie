@@ -953,21 +953,22 @@ async function vaultAutoRun(){
   try{
     if(!(window.Android&&Android.vaultScan&&Android.getVault())) return;
     if(!await atReady()) return;
-    const noKey=Object.values(INFO).some(o=>!o.vidKey);
-    if(noKey||Date.now()-vaultSyncAt>10*60e3){
+    if(Date.now()-vaultSyncAt>10*60e3){
       vaultSyncAt=Date.now();
       try{ const m=await import(VAULT_SYNC_URL); const r=await m.vaultSync({app:AT.db.app,db:AT.db,F:AT.fs}); if(r.made||r.gone) toast(`학부모 영상함 계정 맞춤: 새로 ${r.made}개 · 정리 ${r.gone}개`); }
       catch(e){ console.log('vault sync',e); }
-      if(noKey) return;   // 영상함 번호가 새로 생기면 명단이 다시 들어오고 그때 이어서 해요
     }
+    // 퇴관한 달의 아이처럼 영상함 번호가 없는 아이는 건너뛰고, 나머지 아이 영상은 올려요
     vaultBacklog();
   }catch(e){ console.log('vault auto',e); }
 }
 async function vaultBacklog(manual){
   if(vaultBackRun) return; if(!Android.onWifi()&&!manual) return;
   let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  const all=L.length, noKey=[...new Set(L.filter(x=>!(INFO[x.name]&&INFO[x.name].vidKey)).map(x=>x.name))];
   L=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
-  if(!L.length){ if(manual) toast('영상함에 새로 올릴 지난 영상이 없어요'); return; }
+  if(!L.length){ if(manual) toast(all?`영상 ${all}개를 찾았는데 영상함 번호가 아직 없어요 (${noKey.slice(0,3).join(', ')}${noKey.length>3?' 외':''}). 잠시 뒤 다시 눌러 주세요`:'갤러리에서 명단 이름 폴더 영상을 못 찾았어요. 갤러리 권한이 "모두 허용"인지 확인해 주세요'); if(all&&manual){ vaultSyncAt=0; vaultAutoRun(); } return; }
+  if(manual) toast(`영상함에 올릴 지난 영상 ${L.length}개를 찾았어요`);
   const bucket=vaultBucket(); if(!bucket) return;
   vaultBackRun=true; let ok=0, fail=0;
   for(let i=0;i<L.length;i++){

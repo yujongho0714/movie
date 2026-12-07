@@ -8,6 +8,18 @@ export const CFG = {
   authDomain: 'jungdo-attend-c2f06.firebaseapp.com',
   storageBucket: 'jungdo-attend-c2f06.firebasestorage.app',
 };
+// 기본 배경음악: Pixabay 무료 음원 (Pixabay 콘텐츠 라이선스 · 상업 이용 가능 · 출처 표시 필요 없음)
+// 관리 페이지를 열면 영상함 저장 공간(music/)으로 자동 복사해 두고, 그 전에는 Pixabay 주소에서 바로 틀어요.
+export const BGM = [
+  { title: "Champion's Riff", by: 'Rains766', url: 'https://cdn.pixabay.com/download/audio/2025/06/04/audio_006b741f2d.mp3', page: 'https://pixabay.com/music/-353928/' },
+  { title: 'Strike Mode', by: 'Rains766', url: 'https://cdn.pixabay.com/download/audio/2025/06/04/audio_d149c69ea9.mp3', page: 'https://pixabay.com/music/-353930/' },
+  { title: 'Shine Forward', by: 'Rains766', url: 'https://cdn.pixabay.com/download/audio/2025/06/12/audio_04a2db9015.mp3', page: 'https://pixabay.com/music/-358921/' },
+  { title: 'Energetic Action Sport', by: 'AlexGrohl', url: 'https://cdn.pixabay.com/download/audio/2026/03/12/audio_bea8e8877a.mp3', page: 'https://pixabay.com/music/-500409/' },
+  { title: 'Upbeat Energetic Rock', by: 'Kulakovka', url: 'https://cdn.pixabay.com/download/audio/2026/10/04/audio_46874f005e.mp3', page: 'https://pixabay.com/music/-614902/' },
+  { title: 'Uplifting Action Sport Energetic Rock', by: 'ikoliks', url: 'https://cdn.pixabay.com/download/audio/2026/10/11/audio_8ffd879474.mp3', page: 'https://pixabay.com/music/-619094/' },
+];
+export const bgmFile = (b) => 'pixabay_' + b.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.mp3';
+
 export const KINDS = { tkd: '태권도', rope: '줄넘기', class: '수업', etc: '기타' };
 export const KIND_OF = { '태권도': 'tkd', '줄넘기': 'rope', '수업': 'class' };
 

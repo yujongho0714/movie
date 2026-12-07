@@ -86,7 +86,8 @@ label.file input{display:none}
 
     <section class="box">
       <h2>3. 배경음악</h2>
-      <p class="note">학부모 영상함에서 영상을 틀 때 원래 소리 대신 나오는 음악이에요. 저작권 걱정 없는 무료 음원(출처 표시 필요 없는 것)만 올려 주세요. 기본으로 도장용 잔잔한 곡 4개가 이미 들어 있어서 따로 안 올려도 돼요. 더 넣고 싶은 곡만 올리면 같이 돌아가며 나와요.</p>
+      <p class="note">학부모 영상함에서 영상을 틀 때 원래 소리 대신 나오는 음악이에요. 저작권 걱정 없는 무료 음원(출처 표시 필요 없는 것)만 올려 주세요. Pixabay의 신나는 무료 음원(상업 이용 가능 · 출처 표시 필요 없음)을 이 페이지를 열 때 자동으로 넣어 둬요. 더 넣고 싶은 곡만 올리면 같이 돌아가며 나와요.</p>
+      <p class="note" id="mcred"></p>
       <div class="rowb"><label class="file">음악 올리기 (mp3)<input type="file" id="fmus" accept="audio/*" multiple></label><span class="note" id="msum"></span></div>
       <div id="mlist" class="rowb"></div>
     </section>
@@ -100,7 +101,7 @@ label.file input{display:none}
 </div>
 
 <script type="module">
-import { CFG, KINDS, KIND_OF, fb, plainName, parentLogin, esc } from './common.js';
+import { CFG, KINDS, KIND_OF, BGM, bgmFile, fb, plainName, parentLogin, esc } from './common.js';
 import { loadRoster as rosterOf, vaultSync } from './sync.js';
 const $ = (id) => document.getElementById(id);
 const [{ initializeApp }, A, F, S] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
@@ -231,9 +232,21 @@ $('up').onclick = async () => {
 };
 
 /* ---------- 3. 배경음악 ---------- */
-async function loadMusic() {
+// 기본 음악이 저장 공간에 없으면 Pixabay에서 받아 자동으로 넣기
+async function autoMusic(have) {
+  const miss = BGM.filter((b) => !have.has(bgmFile(b)));
+  for (const [i, b] of miss.entries()) {
+    $('msum').textContent = `기본 음악 넣는 중 ${Math.round(i / miss.length * 100)}% (${i + 1}/${miss.length})`;
+    try { const blob = await (await fetch(b.url)).blob(); await S.uploadBytes(S.ref(st, 'music/' + bgmFile(b)), blob, { contentType: 'audio/mpeg', customMetadata: { title: b.title, by: b.by, source: b.page } }); }
+    catch (e) { console.log('music', b.title, e); }
+  }
+  return miss.length;
+}
+async function loadMusic(again) {
+  $('mcred').textContent = '기본 음악: ' + BGM.map((b) => `${b.title} (${b.by})`).join(' · ') + ' — Pixabay';
   try {
     const r = await S.listAll(S.ref(st, 'music'));
+    if (!again && await autoMusic(new Set(r.items.map((i) => i.name)))) return loadMusic(true);
     $('msum').textContent = `지금 ${r.items.length}곡`;
     $('mlist').innerHTML = r.items.map((i, n) => `<span class="ghost" style="display:inline-flex;align-items:center;gap:8px">${esc(i.name)} <button class="ghost" data-n="${n}" style="height:30px;padding:0 8px;font-size:12px">빼기</button></span>`).join('');
     $('mlist').querySelectorAll('button').forEach((b) => b.onclick = async () => { if (!confirm('이 음악을 뺄까요?')) return; await S.deleteObject(r.items[+b.dataset.n]); loadMusic(); });
