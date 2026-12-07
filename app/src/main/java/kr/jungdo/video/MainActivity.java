@@ -445,6 +445,9 @@ public class MainActivity extends Activity {
                 js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(msg) + ")");
             }});
         }
+        /* 12/7 지금 진행 중인 심사 달 (yyyy-MM) */
+        @JavascriptInterface
+        public void setExMon(String m) { if (m != null && m.matches("\\d{4}-\\d{2}")) cfg().edit().putString("exMon", m).apply(); }
         @JavascriptInterface
         public boolean getVault() { return cfg().getBoolean("vault", true); }
         /* 12/7 지난 영상 찾기: 갤러리에서 명단 이름 폴더(또는 이름_ 파일) 영상 중 아직 영상함에 안 올린 것 */
@@ -1738,7 +1741,11 @@ public class MainActivity extends Activity {
                 java.util.Set<String> owners = ownersOf(rel, disp);
                 if (owners.isEmpty()) continue;
                 long id = c.getLong(0), at = takenMs(c);
-                String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기" : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도" : "수업";
+                // 종류: 새 폴더(월/종류/이름)면 그 종류, 예전 심사 폴더(정도태권도2관/이름)면 '심사', 그 밖은 수업
+                String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기"
+                        : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"
+                        : rel.contains("/수업/") ? "수업"
+                        : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
                 for (String n : owners) {
                     if (done.contains(id + ":" + n)) continue;
                     JSONObject o = new JSONObject();
@@ -1746,7 +1753,12 @@ public class MainActivity extends Activity {
                     o.put("uri", ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString());
                     o.put("name", n);
                     o.put("kind", kind);
-                    o.put("month", fm.format(new Date(at)));
+                    String mo = fm.format(new Date(at));
+                    java.util.regex.Matcher fmm = java.util.regex.Pattern.compile("(20\\d\\d)년 (\\d{2})월").matcher(rel);
+                    if (fmm.find()) { String fmo = fmm.group(1) + "-" + fmm.group(2); if (fmo.compareTo(mo) < 0) mo = fmo; }
+                    String ex = cfg().getString("exMon", "");
+                    if (!"수업".equals(kind) && !ex.isEmpty() && ex.compareTo(mo) < 0) mo = ex;
+                    o.put("month", mo);
                     o.put("stamp", fs.format(new Date(at)));
                     a.put(o);
                 }
@@ -1802,6 +1814,14 @@ public class MainActivity extends Activity {
         return "HTTP " + code + (code == 403 ? " (권한 없음: 도장 계정으로 로그인했는지 확인)" : "") + " " + body.replaceAll("\\s+", " ").trim();
     }
 
+    /** 12/7 영상의 달: 심사 영상(태권도·줄넘기)은 원장님이 시작한 심사 달, 그 밖은 찍은 달 — 단, 찍은 달보다 뒤로 가지는 않음 */
+    private String videoMonth(String kind, long dateMs) {
+        String cal = new SimpleDateFormat("yyyy-MM", Locale.KOREA).format(new Date(dateMs));
+        String ex = cfg().getString("exMon", "");
+        if (ex.isEmpty() || "수업".equals(kind)) return cal;
+        return ex.compareTo(cal) < 0 ? ex : cal;
+    }
+
     /** 12/7 지금 고른 심사 종류 → 저장 폴더 이름 (태권도 · 줄넘기) */
     private String modeKind() { return "jump".equals(cfg().getString("mode", "tkd")) ? "줄넘기" : "태권도"; }
 
@@ -1813,7 +1833,8 @@ public class MainActivity extends Activity {
         String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
         String k = (kind == null || kind.isEmpty()) ? "수업" : kind;
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(dateMs));
-        String month = new SimpleDateFormat("yyyy년 MM월", Locale.KOREA).format(new Date(dateMs));
+        String vm = videoMonth(k, dateMs);
+        String month = vm.substring(0, 4) + "년 " + vm.substring(5) + "월";
 
         ContentValues v = new ContentValues();
         v.put(MediaStore.Video.Media.DISPLAY_NAME, safe + "_" + k + "_" + stamp + ".mp4");
@@ -1849,7 +1870,7 @@ public class MainActivity extends Activity {
         // 12/7 학부모 영상함에 올리기: 저장된 영상을 웹 화면에 알려서 (명단의 vidKey · 로그인 토큰을 받아) 올려요
         if (saved != null) {
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(j.dateMs));
-            String month = new SimpleDateFormat("yyyy-MM", Locale.KOREA).format(new Date(j.dateMs));
+            String month = videoMonth(j.kind == null ? "수업" : j.kind, j.dateMs);
             js("window.onVaultSaved&&window.onVaultSaved(" + JSONObject.quote(j.name) + "," + JSONObject.quote(j.kind == null ? "수업" : j.kind) + "," + JSONObject.quote(saved.toString()) + "," + JSONObject.quote(month) + "," + JSONObject.quote(stamp) + ")");
         }
         if (j.id != null || saved == null) return;

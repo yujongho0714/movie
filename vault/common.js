@@ -20,7 +20,7 @@ export const BGM = [
 ];
 export const bgmFile = (b) => 'pixabay_' + b.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.mp3';
 
-export const KINDS = { tkd: '태권도', rope: '줄넘기', class: '수업', etc: '기타' };
+export const KINDS = { tkd: '태권도', rope: '줄넘기', exam: '심사', class: '수업', etc: '기타' };
 export const KIND_OF = { '태권도': 'tkd', '줄넘기': 'rope', '수업': 'class' };
 
 export const fb = (m) => import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`);

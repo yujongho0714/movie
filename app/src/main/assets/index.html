@@ -171,6 +171,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <h1>🥋 ① 출석 체크</h1>
     <div class="sub">먼저 심사 종류를 고르고, 이번 타임에 온 아이들을 눌러 체크하세요.</div>
     <div class="mode" id="modebox"></div>
+    <div id="exmonbox"></div>
     <div id="pendbox2"></div>
     <div id="unshot-entry"></div>
     <div id="missed-banner"></div>
@@ -461,8 +462,17 @@ function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 �
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'완료하면 합격 · 띠 올라감':'완료하면 합격 · 급 올라감'}</small></button>`).join(''); }
+function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'완료하면 합격 · 띠 올라감':'완료하면 합격 · 급 올라감'}</small></button>`).join(''); }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
+/* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
+function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
+const exLabel=m=>`${+m.slice(5)}월 심사`;
+function exNext(m){ let [y,mo]=m.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} return y+'-'+String(mo).padStart(2,'0'); }
+function exPush(){ try{ if(window.Android&&Android.setExMon) Android.setExMon(exMon()); }catch(e){} }
+function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush();
+  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button><details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details></div>`; }
+function exStart(){ const n=exNext(exMon()); if(!confirm(`${exLabel(n)}를 시작할까요?\n지금부터 찍는 영상은 ${exLabel(n)} 영상으로 저장되고 영상함에도 그 달로 올라가요.`)) return; S.exMon=n; save(); renderExMon(); toast(`${exLabel(n)}를 시작했어요`); }
+function exSet(v){ if(!/^\d{4}-\d{2}$/.test(v)) return; S.exMon=v; save(); renderExMon(); toast(`${exLabel(v)}로 바꿨어요`); }
 
 /* ---------- 노래 (골라 두면 계속 그 노래 · 바꿀 때까지) ---------- */
 function songsList(){ try{ return window.Android&&Android.songs?JSON.parse(Android.songs()):[]; }catch(e){ return []; } }
@@ -926,7 +936,7 @@ $('cam').addEventListener('change',async e=>{
 window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); if(S.mode) setTimeout(()=>passTkd(n,S.mode),300); if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
 window.onNativeCanceled=()=>toast('촬영이 취소됐어요');
 /* 12/7 학부모 영상함: 앨범에 저장된 영상을 Firebase 저장 공간에도 올려요 (videos/아이 영상함 번호/월/종류/날짜.mp4) */
-const VAULT_KIND={'태권도':'tkd','줄넘기':'rope','수업':'class'};
+const VAULT_KIND={'태권도':'tkd','줄넘기':'rope','수업':'class','심사':'exam'};
 let vaultBusy=0;
 function vaultBucket(){ const c=atGet('jd2_att',null), cfg=c&&atCfg(c.code); if(!cfg) return ''; return cfg.projectId==='jungdo-attend-c2f06'?'jungdo-attend-c2f06.firebasestorage.app':(cfg.storageBucket||''); }
 function vaultSt(){ const e=$('vaultSt'); if(e) e.textContent=vaultBusy?`· 올리는 중 ${vaultBusy}개`:''; }

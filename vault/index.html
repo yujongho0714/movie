@@ -222,7 +222,7 @@ function parseItem(it) {
   return { ref: it, month, kind: KINDS[kind] ? kind : 'etc', at, sort, file: f, url: '' };
 }
 
-const KCOL = { tkd: '#1D3C9E', rope: '#2E7A4F', class: '#8A5A1F', etc: '#5E6880' };
+const KCOL = { tkd: '#1D3C9E', rope: '#2E7A4F', exam: '#6B3FA0', class: '#8A5A1F', etc: '#5E6880' };
 // 띠 색: 1·2품은 위 검정 · 아래 빨강 반반, 3품 이상·단은 검정, 나머지는 띠 이름의 색
 function beltColors(b) {
   b = String(b || '');
@@ -257,7 +257,7 @@ async function openMain() {
   V.month = months[0] || '';
   $('months').innerHTML = months.map((m) => `<button data-m="${m}">${m.slice(0, 4) !== String(new Date().getFullYear()) ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월</button>`).join('');
   $('months').querySelectorAll('button').forEach((b) => b.onclick = () => { V.month = b.dataset.m; render(); });
-  $('kinds').innerHTML = [['all', '전체'], ['tkd', '태권도'], ['rope', '줄넘기'], ['class', '수업']].map(([k, l]) => `<button class="pill" data-k="${k}">${l} <span data-c="${k}"></span></button>`).join('');
+  $('kinds').innerHTML = [['all', '전체'], ['tkd', '태권도'], ['rope', '줄넘기'], ['exam', '심사'], ['class', '수업']].map(([k, l]) => `<button class="pill" data-k="${k}">${l} <span data-c="${k}"></span></button>`).join('');
   $('kinds').querySelectorAll('button').forEach((b) => b.onclick = () => { V.kind = b.dataset.k; render(); });
   render();
   S.listAll(S.ref(st, 'music')).then(async (r) => { const up = await Promise.all(r.items.map((i) => S.getDownloadURL(i))); if (up.length) V.music = up; }).catch(() => {});
