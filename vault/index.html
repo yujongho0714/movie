@@ -24,6 +24,11 @@ button{cursor:pointer}
 .head{background:var(--blue);color:#fff;padding:18px 22px 0;display:flex;flex-direction:column;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font-size:13px;color:#DCE3F8}
 .brand img{width:48px;height:auto;background:#fff;border-radius:10px;padding:5px 6px}
+/* 12/8 로그인 머리: 도장 이름과 마크를 크게 */
+.brand.big{gap:14px;font-size:22px;font-weight:800;color:#fff;letter-spacing:-.3px}
+.brand.big img{width:76px;border-radius:14px;padding:7px 9px}
+.keep{margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-size:13.5px;line-height:1.55;color:#fff}
+.keep b{color:#FFD84D}
 .head h1{margin:0;font-family:'Hahmlet',serif;font-size:36px;font-weight:700;letter-spacing:-.5px;line-height:1.15}
 .grade{display:flex;flex-wrap:wrap;row-gap:4px;gap:18px;font-size:14px;color:#DCE3F8;min-height:20px}
 .grade b{color:#fff}
@@ -92,9 +97,10 @@ button{cursor:pointer}
   <!-- 로그인 -->
   <section id="login" style="display:flex;flex-direction:column;flex:1">
     <div class="head">
-      <div class="brand"><img src="mark.png" alt="용인대 정도 태권도 마크"><span>용인대 정도 태권도 2관</span></div>
-      <h1>우리 아이<br>수련 영상</h1>
+      <div class="brand big"><img src="mark.png" alt="용인대 정도 태권도 마크"><span>용인대 정도 태권도 2관</span></div>
+      <h1>심사 영상 저장소</h1>
       <p style="margin:0;font-size:14px;line-height:1.6;color:#DCE3F8">아이 이름과 어머님 또는 아버님 휴대폰 뒷번호 4자리를 넣으면, 우리 아이 수업과 심사 영상을 볼 수 있어요.</p>
+      <p class="keep">보관 기간: 영상은 올라온 날부터 <b>한 달 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 오래 간직하실 영상은 기간 안에 저장해 주세요.</p>
       <div class="belt" aria-hidden="true"><i style="background:#141414"></i><i style="background:#C62B2B"></i></div>
     </div>
     <div class="login-body">
@@ -325,9 +331,9 @@ function render() {
 const pv = $('pv'), pa = $('pa');
 let cur = null;
 function setSound(s) {
-  V.sound = (s === 'bgm' && !V.music.length) ? 'orig' : s;
+  V.sound = (s === 'bgm' && !V.music.length) ? 'mute' : s;
   $('snd').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === V.sound));
-  pv.muted = V.sound === 'bgm';
+  pv.muted = V.sound !== 'orig';
   if (V.sound === 'bgm' && !pv.paused) pa.play().catch(() => {}); else pa.pause();
 }
 $('snd').querySelectorAll('button').forEach((b) => b.onclick = () => { if (b.dataset.s === 'bgm' && !V.music.length) return toast('아직 배경음악이 준비되지 않았어요'); setSound(b.dataset.s); });
@@ -348,7 +354,9 @@ async function play(it) {
   if (!AC) pv.removeAttribute('crossorigin');
   pv.src = url;
   if (V.music.length) { pa.src = V.music[Math.floor(Math.random() * V.music.length)]; pa.volume = 0.55; pa.currentTime = 0; }
-  setSound(V.music.length ? 'bgm' : 'orig');
+  // 12/8 줄넘기는 촬영 때 음악이 들어가 있어서 원래 소리 그대로, 태권도·심사·수업은 원래 소리 끄고 배경음악
+  setSound(it.kind === 'rope' ? 'orig' : (V.music.length ? 'bgm' : 'mute'));
+  $('snd').style.display = 'none';
   const a = $('pdl'); a.href = url; a.setAttribute('download', fileName(it));
   if (it.until) { const d = new Date(it.until); toast(`이 영상은 ${d.getMonth() + 1}월 ${d.getDate()}일까지 볼 수 있어요`); }
   pv.play().catch(() => {});
@@ -394,7 +402,7 @@ $('tsave').onclick = async () => {
   const [a, b] = trimVals();
   try {
     audioGraph(); await AC.resume();
-    pv.muted = false; gV.gain.value = V.sound === 'bgm' ? 0 : 1; gA.gain.value = V.sound === 'bgm' ? 0.8 : 0;
+    pv.muted = false; gV.gain.value = V.sound === 'orig' ? 1 : 0; gA.gain.value = V.sound === 'bgm' ? 0.8 : 0;
     const vt = pv.captureStream().getVideoTracks();
     if (!vt.length) throw new Error('영상 화면을 못 가져왔어요');
     const stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
@@ -419,7 +427,7 @@ $('tsave').onclick = async () => {
     if (!shared) { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('잘라낸 영상을 저장했어요'); }
   } catch (e) { toast('자르기 실패: ' + (e.message || e) + (inApp() ? ' (크롬에서 열어 주세요)' : '')); }
   recBusy = false; $('tsave').disabled = false; $('tsave').textContent = '잘라서 저장'; $('tbar').style.width = '0';
-  pv.muted = V.sound === 'bgm'; if (gV) { gV.gain.value = 1; gA.gain.value = 1; }
+  pv.muted = V.sound !== 'orig'; if (gV) { gV.gain.value = 1; gA.gain.value = 1; }
 };
 
 $('pclose').onclick = () => { $('trim').style.display = 'none'; pv.pause(); pa.pause(); pv.removeAttribute('src'); pv.load(); $('player').classList.remove('on'); };
