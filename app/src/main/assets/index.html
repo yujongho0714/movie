@@ -1453,6 +1453,8 @@ function openClip(id){
   const x=(KK.media||[]).find(m=>m.id===id); if(!x) return;
   const dur=x.dur||0; if(dur<500){ toast('영상 길이를 몰라서 자를 수 없어요'); return; }
   const c=KK.clips[id]||{s:0,e:dur};
+  /* 12/8 편집 앱 방식 자르기 화면 (폰 화면으로 열림). 안 열리면 예전 화면 */
+  try{ if(window.Kakao&&Kakao.openEditor&&Kakao.openEditor(String(id),dur,c.s||0,c.e||dur,JSON.stringify(c.cuts||[]),S.view==='vault'&&VT.sel.size>1)){ CL={id,dur,t:null,cuts:[]}; return; } }catch(e){}
   CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
   $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;
   $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
@@ -1534,6 +1536,15 @@ function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast(
   CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
 function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
 function cutList(){ const cc=$('ccnt'); if(cc) cc.textContent=CL.cuts.length?`${CL.cuts.length}곳`:''; $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
+window.onClipEdited=(id,s,e,cuts,mode)=>{
+  const m=(S.view==='vault'?vtAll():(KK.media||[])).find(x=>String(x.id)===String(id)), dur=(m&&m.dur)||CL.dur||e;
+  if(mode==='all'&&S.view==='vault'){
+    CL={id,dur,t:null,cuts:cuts||[]}; $('cs').max=$('ce').max=dur; $('cs').value=s; $('ce').value=e; clipApplyAll(); return; }
+  cuts=(cuts||[]).filter(x=>x[1]-x[0]>=100);
+  if(s<=0&&e>=dur-50&&!cuts.length) delete KK.clips[id]; else KK.clips[id]={s,e,cuts};
+  KK.sel.add(id); if(S.view==='vault') VT.sel.add(id); CL.id=null;
+  S.view==='vault'?vtRender():renderMedia(); toast('자른 구간을 저장했어요');
+};
 function clipClear(){ delete KK.clips[CL.id]; closeClip(); S.view==='vault'?vtRender():renderMedia(); }
 
 

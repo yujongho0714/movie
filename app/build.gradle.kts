@@ -42,6 +42,7 @@ dependencies {
     implementation("androidx.media3:media3-transformer:1.4.1")
     implementation("androidx.media3:media3-effect:1.4.1")
     implementation("androidx.media3:media3-common:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")   // 12/8 자르기 화면 재생기
     implementation("com.google.mlkit:face-detection:16.1.7")
     implementation("com.google.mlkit:pose-detection:18.0.0-beta5")   // 줄넘기 실시간 판정
     // 앱 안 촬영 화면 (노래 틀면서 찍기)

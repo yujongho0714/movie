@@ -101,7 +101,8 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT_PICK = 6;
     private static final int REQ_IMPORT = 7;
     private static final int REQ_RESYNC = 8;
-    private static final int REQ_TRASH = 9;   // 12/7 보관함에서 고른 영상 휴지통으로
+    private static final int REQ_TRASH = 9;
+    private static final int REQ_CLIP = 10;   // 12/8 자르기 화면   // 12/7 보관함에서 고른 영상 휴지통으로
     private android.webkit.ValueCallback<Uri[]> fileCb;
     private static final String KAKAO = "com.kakao.talk";
 
@@ -801,6 +802,22 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
+        /** 12/8 편집 앱 방식 자르기 화면 열기 */
+        @JavascriptInterface
+        public boolean openEditor(String id, long dur, long s, long e, String cuts, boolean all) {
+            try {
+                Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
+                i.putExtra(ClipEditActivity.EX_ID, Long.parseLong(id));
+                i.putExtra(ClipEditActivity.EX_DUR, dur);
+                i.putExtra(ClipEditActivity.EX_S, s);
+                i.putExtra(ClipEditActivity.EX_E, e);
+                i.putExtra(ClipEditActivity.EX_CUTS, cuts);
+                i.putExtra(ClipEditActivity.EX_ALL, all);
+                main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Exception ex) { toast("자르기 화면을 열 수 없어요"); } });
+                return true;
+            } catch (Exception ex) { return false; }
+        }
+
         /** 12/8 자르기 화면 재생용: 갤러리 영상의 실제 파일 위치 */
         @JavascriptInterface
         public String mediaPath(String id) {
@@ -1279,6 +1296,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CLIP) {
+            if (resultCode == RESULT_OK && data != null) {
+                String js = "window.onClipEdited&&window.onClipEdited(" + JSONObject.quote(String.valueOf(data.getLongExtra(ClipEditActivity.EX_ID, -1))) + ","
+                        + data.getLongExtra(ClipEditActivity.EX_S, 0) + "," + data.getLongExtra(ClipEditActivity.EX_E, 0) + ","
+                        + data.getStringExtra(ClipEditActivity.EX_CUTS) + "," + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_MODE))) + ")";
+                web.evaluateJavascript(js, null);
+            }
+            return;
+        }
         if (requestCode == REQ_VIDEO) onVideoResult(resultCode, data);
         else if (requestCode == REQ_PICK) onPickResult(resultCode, data);
         else if (requestCode == REQ_SONG) onSongResult(resultCode, data);

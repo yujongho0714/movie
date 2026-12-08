@@ -51,6 +51,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ClipEditActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity
             android:name=".RecordActivity"
             android:exported="false"
             android:screenOrientation="fullSensor"
