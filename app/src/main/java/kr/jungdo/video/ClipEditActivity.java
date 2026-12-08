@@ -228,7 +228,7 @@ public class ClipEditActivity extends Activity {
         tl = new TimelineView(this);
         root.addView(tl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(132)));
 
-        TextView hint = label("띠를 밀어 장면 찾기 · 두 손가락으로 벌리면 확대 · 조각을 눌러 고르면 양끝을 끌어 줄일 수 있어요", 12, SUB, false);
+        TextView hint = label("빨간 선을 원하는 곳에 두고 분할 → 지울 조각을 눌러 고르고 삭제 · 두 손가락으로 벌리면 확대", 12, SUB, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding((int) dp(14), (int) dp(2), (int) dp(14), (int) dp(6));
         root.addView(hint);
@@ -237,7 +237,7 @@ public class ClipEditActivity extends Activity {
         LinearLayout tools = new LinearLayout(this);
         tools.setBackgroundColor(PANEL);
         tools.setPadding(0, (int) dp(6), 0, (int) dp(10));
-        bSplit = new ToolButton(this, ToolButton.SPLIT, "자르기");
+        bSplit = new ToolButton(this, ToolButton.SPLIT, "분할");
         bSplit.setOnClickListener(v -> split());
         bDel = new ToolButton(this, ToolButton.TRASH, "삭제");
         bDel.setOnClickListener(v -> deleteSel());
@@ -411,7 +411,7 @@ public class ClipEditActivity extends Activity {
 
     private void deleteSel() {
         if (sel < 0) { toast("지울 조각을 먼저 눌러서 골라 주세요"); return; }
-        if (segs.size() <= 1) { toast("조각이 하나뿐이라 지울 수 없어요. 먼저 자르기로 나눠 주세요"); return; }
+        if (segs.size() <= 1) { toast("조각이 하나뿐이라 지울 수 없어요. 먼저 분할로 나눠 주세요"); return; }
         push();
         long at = segStart(sel);
         segs.remove(sel);
