@@ -197,6 +197,24 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // 12/8 화면 안에서 폰 영상 바로 재생(자르기 화면): https://jdmedia.local/v/<미디어번호> → 갤러리 영상 (앞뒤로 넘기기 지원)
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!"jdmedia.local".equals(u.getHost())) return null;
+                try { return mediaResponse(Long.parseLong(u.getLastPathSegment()), req.getRequestHeaders()); }
+                catch (Exception e) { return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null); }
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest req) {
+                String url = req.getUrl().toString();
+                if (url.startsWith("file:")) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception ignored) {}
+                return true;   // 예전처럼 바깥 주소는 브라우저 앱으로
+            }
+        });
         web.loadUrl("file:///android_asset/index.html");
         checkUpdate();
     }
@@ -1790,6 +1808,42 @@ public class MainActivity extends Activity {
         js("window.onVaultDone&&window.onVaultDone(" + JSONObject.quote(a[0]) + "," + ok + "," + JSONObject.quote(msg) + ")");
         synchronized (vaultQ) { vaultRun = false; }
         main.post(this::vaultNext);
+    }
+
+    /** 12/8 갤러리 영상을 화면 안 <video>로 (Range 요청 지원 → 막대로 앞뒤 이동이 부드러움) */
+    private android.webkit.WebResourceResponse mediaResponse(long id, java.util.Map<String, String> hd) throws Exception {
+        Uri src = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+        long size = -1;
+        try (Cursor c = getContentResolver().query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
+        String mime = "video/mp4";
+        try { String t = getContentResolver().getType(src); if (t != null) mime = t; } catch (Exception ignored) {}
+        InputStream in = getContentResolver().openInputStream(src);
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        out.put("Accept-Ranges", "bytes");
+        out.put("Access-Control-Allow-Origin", "*");
+        String range = null;
+        if (hd != null) for (java.util.Map.Entry<String, String> e : hd.entrySet()) if ("range".equalsIgnoreCase(e.getKey())) range = e.getValue();
+        if (range != null && size > 0) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("bytes=(\\d*)-(\\d*)").matcher(range);
+            if (m.find()) {
+                long st = m.group(1).isEmpty() ? 0 : Long.parseLong(m.group(1));
+                long en = m.group(2).isEmpty() ? size - 1 : Math.min(size - 1, Long.parseLong(m.group(2)));
+                long skip = st; while (skip > 0) { long k = in.skip(skip); if (k <= 0) break; skip -= k; }
+                final long len = en - st + 1;
+                final InputStream base = in;
+                InputStream lim = new InputStream() {
+                    long left = len;
+                    @Override public int read() throws java.io.IOException { if (left <= 0) return -1; int b = base.read(); if (b >= 0) left--; return b; }
+                    @Override public int read(byte[] b, int off, int n) throws java.io.IOException { if (left <= 0) return -1; int r = base.read(b, off, (int) Math.min(n, left)); if (r > 0) left -= r; return r; }
+                    @Override public void close() throws java.io.IOException { base.close(); }
+                };
+                out.put("Content-Range", "bytes " + st + "-" + en + "/" + size);
+                out.put("Content-Length", String.valueOf(len));
+                return new android.webkit.WebResourceResponse(mime, null, 206, "Partial Content", out, lim);
+            }
+        }
+        if (size > 0) out.put("Content-Length", String.valueOf(size));
+        return new android.webkit.WebResourceResponse(mime, null, 200, "OK", out, in);
     }
 
     /** 12/7 영상함에 올린(또는 이미 있던) 영상 기억 — "m:미디어번호:아이번호" 형태 id */

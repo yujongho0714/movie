@@ -133,9 +133,15 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .clipv{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;border-radius:10px;display:block}
 /* 12/8 자르기 화면: 아래 삭제 칸을 움직일 때도 장면이 계속 보이게 위에 붙여 둠 */
 .clipwrap{position:sticky;top:-14px;z-index:5;padding-top:6px;background:inherit}
-.clipwrap .clipv{aspect-ratio:auto;height:min(36vh,300px)}
+/* 12/8 화면 안 재생 · 확대 재생막대 */
+.cview{position:relative}
+.cview video,.cview img{width:100%;height:min(34vh,280px);object-fit:contain;background:#000;border-radius:10px;display:block}
+.cview span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
+.cctl{display:flex;align-items:center;gap:6px;margin-top:8px}.cctl .btn{margin:0;padding:9px 10px;flex:none;width:auto}.cctl input{flex:1;accent-color:#fee500}.cctl b{min-width:58px;text-align:right;font-size:14px}
+.czoom{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--sub)}.czoom .btn{margin:0;padding:6px 10px;flex:none;width:auto;font-size:12.5px}.czoom .btn.on{background:#fee500;border-color:#fee500;color:#191919}
+.chere{display:flex;gap:6px;margin:8px 0}.chere .btn{margin:0;padding:10px 6px;font-size:13.5px}
 .ctabs{display:flex;gap:6px;margin-top:8px}.ctabs .btn{margin:0;padding:10px 8px;font-size:14px}.ctabs .btn.on{background:#fee500;border-color:#fee500;color:#191919}
-.clipwrap>span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
+
 .rng{margin-top:10px}
 .rng label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sub)}
 .rng label b{color:var(--ink);font-size:15px}
@@ -353,15 +359,19 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
   <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
-  <div class="clipwrap"><img id="cimg" class="clipv" alt=""><span id="cimgt"></span>
+  <div class="clipwrap"><div class="cview"><video id="cvid" playsinline preload="auto"></video><img id="cimg" alt="" style="display:none"><span id="cimgt"></span></div>
+    <div class="cctl"><button class="btn" id="cplay" onclick="cvToggle()">재생</button><button class="btn" onclick="cvStep(-100)">−0.1</button><input type="range" id="cscrub" min="0" max="1000" step="10" oninput="cvScrub()" aria-label="영상 위치"><button class="btn" onclick="cvStep(100)">+0.1</button><b id="ctime">0:00</b></div>
+    <div class="czoom" id="czoom">막대 확대 <button class="btn on" data-z="1">1배</button><button class="btn" data-z="4">4배</button><button class="btn" data-z="10">10배</button><button class="btn" data-z="30">30배</button></div>
     <div class="ctabs"><button class="btn on" id="ctab-se-b" onclick="clipTab('se')">시작 · 끝 정하기</button><button class="btn" id="ctab-cut-b" onclick="clipTab('cut')">중간 삭제 <span id="ccnt"></span></button></div></div>
   <div id="ctab-se">
+  <div class="chere"><button class="btn" onclick="cvHere('cs')">지금 장면을 시작으로</button><button class="btn" onclick="cvHere('ce')">지금 장면을 끝으로</button></div>
   <div class="rng"><label>시작 <b id="cs-t">0:00</b></label><input type="range" id="cs" min="0" step="100" oninput="clipMove('s')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('s',-1000)">−1초</button><button class="btn" onclick="clipNudge('s',-100)">−0.1</button><button class="btn" onclick="clipNudge('s',100)">+0.1</button><button class="btn" onclick="clipNudge('s',1000)">+1초</button></div>
   <div class="rng"><label>끝 <b id="ce-t">0:00</b></label><input type="range" id="ce" min="0" step="100" oninput="clipMove('e')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('e',-1000)">−1초</button><button class="btn" onclick="clipNudge('e',-100)">−0.1</button><button class="btn" onclick="clipNudge('e',100)">+0.1</button><button class="btn" onclick="clipNudge('e',1000)">+1초</button></div>
   </div>
   <div id="ctab-cut" style="display:none">
+  <div class="chere"><button class="btn" onclick="cvHere('xs')">지금 장면을 삭제 시작으로</button><button class="btn" onclick="cvHere('xe')">지금 장면을 삭제 끝으로</button></div>
   <div class="box" style="margin:10px 0 8px">
     <b style="margin:0">🗑️ 중간에 빼고 싶은 부분 (삭제)</b>
     <div class="sub" style="margin:4px 0 6px">빼고 싶은 곳의 <b style="display:inline;margin:0;font-size:inherit">삭제 시작</b>과 <b style="display:inline;margin:0;font-size:inherit">삭제 끝</b>을 정하고 <b style="display:inline;margin:0;font-size:inherit">[＋ 삭제 목록에 넣기]</b>를 누르세요. 여러 군데도 돼요. 나머지 부분이 이어 붙어서 한 영상으로 만들어져요.</div>
@@ -1448,9 +1458,9 @@ function openClip(id){
   $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
   $('ctab-se').style.display=''; $('ctab-cut').style.display='none'; $('ctab-se-b').classList.add('on'); $('ctab-cut-b').classList.remove('on'); $('cimgt').textContent='';
   $('cimg').src=x.thumb||''; clipLabels(); $('kclip').classList.add('on');
-  Kakao.frameAt(id,c.s);
+  cvSetup(id,c.s);
 }
-function closeClip(){ $('kclip').classList.remove('on'); CL.id=null; $('capply').style.display='none'; }
+function closeClip(){ const v=$('cvid'); try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} $('kclip').classList.remove('on'); CL.id=null; $('capply').style.display='none'; }
 function keptMs(s,e,cuts){ return (e-s)-cutsIn(s,e,cuts).reduce((a,x)=>a+x[1]-x[0],0); }
 function clipLabels(){ const s=+$('cs').value, e=+$('ce').value; $('cs-t').textContent=mmss(s); $('ce-t').textContent=mmss(e); const cs=cutsIn(s,e,CL.cuts); $('clen').textContent=e>s?`보낼 길이 ${mmss(keptMs(s,e,CL.cuts))}`+(cs.length?` (삭제 ${cs.length}군데 뺀 길이)`:''):'끝이 시작보다 뒤여야 해요'; }
 function clipMove(which){
@@ -1459,12 +1469,33 @@ function clipMove(which){
   if(which==='e'&&e<s+300){ s=Math.max(0,e-300); $('cs').value=s; }
   clipLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
   $('cimgt').textContent=(which==='s'?'시작 ':'끝 ')+mmss(ms);
-  CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
+  CL.t=setTimeout(()=>cvSeek(ms),CV.ok?0:180);
 }
 /* 12/8 자르기 화면 탭: [시작·끝 정하기] / [중간 삭제] — 한 번에 하나만 보여서 미리보기와 막대가 같이 보여요 */
+/* ---------- 12/8 화면 안 재생 · 재생/정지 · 확대 재생막대 ---------- */
+let CV={ok:false,z:1,w0:0,w1:1000,raf:0};
+const cvMs=()=>Math.round((($('cvid').currentTime)||0)*1000);
+function cvWin(center){ const d=CL.dur||1, w=d/CV.z; let a=Math.max(0,center-w/2), b=Math.min(d,a+w); a=Math.max(0,b-w); CV.w0=a; CV.w1=b; const sc=$('cscrub'); sc.min=Math.floor(a); sc.max=Math.ceil(b); }
+function cvSync(){ const ms=cvMs(); if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); }
+function cvLoop(){ cvSync(); if(!$('cvid').paused) CV.raf=requestAnimationFrame(cvLoop); }
+function cvSeek(ms){ if(CV.ok){ const v=$('cvid'); if(!v.paused) v.pause(); v.currentTime=Math.max(0,ms)/1000; cvSync(); } else if(CL.id) Kakao.frameAt(CL.id,ms); }
+function cvToggle(){ const v=$('cvid'); if(!CV.ok) return toast('이 영상은 화면에서 재생이 안 돼요 (막대로 장면만 볼 수 있어요)'); if(v.paused) v.play().catch(()=>{}); else v.pause(); }
+function cvScrub(){ const ms=+$('cscrub').value; $('cimgt').textContent=mmss(ms); cvSeek(ms); }
+function cvStep(d){ cvSeek(Math.max(0,Math.min(CL.dur,cvMs()+d))); $('cimgt').textContent=mmss(cvMs()); }
+function cvHere(k){ const ms=CV.ok?cvMs():+$('cscrub').value; $(k).value=ms; (k==='cs'||k==='ce')?clipMove(k==='cs'?'s':'e'):cutMove(k==='xs'?'s':'e'); toast(({cs:'시작',ce:'끝',xs:'삭제 시작',xe:'삭제 끝'})[k]+'을 '+mmss(ms)+'로 정했어요'); }
+function cvSetup(id,startMs){
+  const v=$('cvid'), im=$('cimg'); CV.ok=false; CV.z=1; $('czoom').querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',b.dataset.z==='1'));
+  v.style.display=''; im.style.display='none'; $('cplay').textContent='재생';
+  v.onloadedmetadata=()=>{ CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
+  v.onerror=()=>{ CV.ok=false; v.style.display='none'; im.style.display=''; if(CL.id) Kakao.frameAt(CL.id,startMs||0); };
+  v.onplay=()=>{ $('cplay').textContent='정지'; cancelAnimationFrame(CV.raf); CV.raf=requestAnimationFrame(cvLoop); };
+  v.onpause=()=>{ $('cplay').textContent='재생'; cvSync(); };
+  v.src='https://jdmedia.local/v/'+id;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('#czoom [data-z]'); if(!b) return; CV.z=+b.dataset.z; $('czoom').querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('on',x===b)); cvWin(CV.ok?cvMs():+$('cscrub').value); cvSync(); });
 function clipTab(t){ $('ctab-se').style.display=t==='se'?'':'none'; $('ctab-cut').style.display=t==='cut'?'':'none';
   $('ctab-se-b').classList.toggle('on',t==='se'); $('ctab-cut-b').classList.toggle('on',t==='cut');
-  const ms=t==='se'?+$('cs').value:+$('xs').value; $('cimgt').textContent=(t==='se'?'시작 ':'삭제 시작 ')+mmss(ms); if(CL.id) Kakao.frameAt(CL.id,ms); }
+  const ms=t==='se'?+$('cs').value:+$('xs').value; $('cimgt').textContent=(t==='se'?'시작 ':'삭제 시작 ')+mmss(ms); cvSeek(ms); }
 function clipNudge(which,d){ const el=$(which==='s'?'cs':'ce'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); clipMove(which); }
 window.onKakaoFrame=(id,ms,img)=>{ if(id===CL.id) $('cimg').src=img; };
 function clipSave(){
@@ -1483,7 +1514,7 @@ function cutMove(which){
   if(which==='e'&&e<s+100){ s=Math.max(0,e-100); $('xs').value=s; }
   cutLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
   $('cimgt').textContent=(which==='s'?'삭제 시작 ':'삭제 끝 ')+mmss(ms);
-  CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
+  CL.t=setTimeout(()=>cvSeek(ms),CV.ok?0:180);
 }
 function cutNudge(which,d){ const el=$(which==='s'?'xs':'xe'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); cutMove(which); }
 function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast('삭제 끝이 시작보다 뒤여야 해요'); return; }
