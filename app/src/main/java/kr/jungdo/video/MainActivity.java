@@ -199,6 +199,9 @@ public class MainActivity extends Activity {
         });
         // 12/8 화면 안에서 폰 영상 바로 재생(자르기 화면): https://jdmedia.local/v/<미디어번호> → 갤러리 영상 (앞뒤로 넘기기 지원)
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.getSettings().setAllowFileAccess(true);
+        web.getSettings().setAllowContentAccess(true);
+        try { web.getSettings().setAllowFileAccessFromFileURLs(true); } catch (Exception ignored) {}
         web.setWebViewClient(new android.webkit.WebViewClient() {
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
@@ -798,6 +801,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
+        /** 12/8 자르기 화면 재생용: 갤러리 영상의 실제 파일 위치 */
+        @JavascriptInterface
+        public String mediaPath(String id) {
+            try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id)),
+                    new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
+                if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+            } catch (Exception ignored) {}
+            return "";
+        }
 
         /** 구간 자르기·음소거 해서 보내기 (완료되면 window.onKakaoExportDone) */
         @JavascriptInterface

@@ -1474,23 +1474,33 @@ function clipMove(which){
 /* 12/8 자르기 화면 탭: [시작·끝 정하기] / [중간 삭제] — 한 번에 하나만 보여서 미리보기와 막대가 같이 보여요 */
 /* ---------- 12/8 화면 안 재생 · 재생/정지 · 확대 재생막대 ---------- */
 let CV={ok:false,z:1,w0:0,w1:1000,raf:0};
-const cvMs=()=>Math.round((($('cvid').currentTime)||0)*1000);
+const cvMs=()=>CV.ok?Math.round((($('cvid').currentTime)||0)*1000):(+$('cscrub').value||0);
 function cvWin(center){ const d=CL.dur||1, w=d/CV.z; let a=Math.max(0,center-w/2), b=Math.min(d,a+w); a=Math.max(0,b-w); CV.w0=a; CV.w1=b; const sc=$('cscrub'); sc.min=Math.floor(a); sc.max=Math.ceil(b); }
-function cvSync(){ const ms=cvMs(); if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); }
+function cvSync(){ if(CV.ok&&CL.dur<=0) CL.dur=Math.round(($('cvid').duration||0)*1000); const ms=cvMs(); if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); }
 function cvLoop(){ cvSync(); if(!$('cvid').paused) CV.raf=requestAnimationFrame(cvLoop); }
-function cvSeek(ms){ if(CV.ok){ const v=$('cvid'); if(!v.paused) v.pause(); v.currentTime=Math.max(0,ms)/1000; cvSync(); } else if(CL.id) Kakao.frameAt(CL.id,ms); }
+function cvSeek(ms){ ms=Math.max(0,Math.min(CL.dur||ms,ms)); if(CV.ok){ const v=$('cvid'); if(!v.paused) v.pause(); v.currentTime=ms/1000; cvSync(); } else { if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); clearTimeout(CV.ft); CV.ft=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },120); } }
 function cvToggle(){ const v=$('cvid'); if(!CV.ok) return toast('이 영상은 화면에서 재생이 안 돼요 (막대로 장면만 볼 수 있어요)'); if(v.paused) v.play().catch(()=>{}); else v.pause(); }
 function cvScrub(){ const ms=+$('cscrub').value; $('cimgt').textContent=mmss(ms); cvSeek(ms); }
-function cvStep(d){ cvSeek(Math.max(0,Math.min(CL.dur,cvMs()+d))); $('cimgt').textContent=mmss(cvMs()); }
-function cvHere(k){ const ms=CV.ok?cvMs():+$('cscrub').value; $(k).value=ms; (k==='cs'||k==='ce')?clipMove(k==='cs'?'s':'e'):cutMove(k==='xs'?'s':'e'); toast(({cs:'시작',ce:'끝',xs:'삭제 시작',xe:'삭제 끝'})[k]+'을 '+mmss(ms)+'로 정했어요'); }
+function cvStep(d){ cvSeek(cvMs()+d); $('cimgt').textContent=mmss(cvMs()); }
+function cvHere(k){ const ms=cvMs(); $(k).value=ms; (k==='cs'||k==='ce')?clipMove(k==='cs'?'s':'e'):cutMove(k==='xs'?'s':'e'); toast(({cs:'시작',ce:'끝',xs:'삭제 시작',xe:'삭제 끝'})[k]+'을 '+mmss(ms)+'로 정했어요'); }
 function cvSetup(id,startMs){
   const v=$('cvid'), im=$('cimg'); CV.ok=false; CV.z=1; $('czoom').querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',b.dataset.z==='1'));
   v.style.display=''; im.style.display='none'; $('cplay').textContent='재생';
-  v.onloadedmetadata=()=>{ CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
-  v.onerror=()=>{ CV.ok=false; v.style.display='none'; im.style.display=''; if(CL.id) Kakao.frameAt(CL.id,startMs||0); };
+  cvWin(startMs||0); $('cscrub').value=startMs||0; $('ctime').textContent=mmss(startMs||0);
+  let path=''; try{ path=Kakao.mediaPath(String(id))||''; }catch(e){}
+  const srcs=['content://media/external/video/media/'+id];
+  if(path) srcs.push('file://'+path.split('/').map(encodeURIComponent).join('/'));
+  srcs.push('https://jdmedia.local/v/'+id);
+  let i=0; const tok=CV.tok=(CV.tok||0)+1;
+  const next=()=>{ if(tok!==CV.tok) return;
+    if(i>=srcs.length){ CV.ok=false; v.removeAttribute('src'); v.style.display='none'; im.style.display=''; if(CL.id) Kakao.frameAt(CL.id,startMs||0); toast('이 영상은 화면 재생이 안 돼서 장면 보기로 바꿨어요'); return; }
+    v.src=srcs[i++]; v.load(); clearTimeout(CV.lt); CV.lt=setTimeout(()=>{ if(tok===CV.tok&&!CV.ok) next(); },4000); };
+  v.onloadedmetadata=()=>{ if(tok!==CV.tok) return; clearTimeout(CV.lt); CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
+  v.onerror=()=>{ clearTimeout(CV.lt); next(); };
   v.onplay=()=>{ $('cplay').textContent='정지'; cancelAnimationFrame(CV.raf); CV.raf=requestAnimationFrame(cvLoop); };
   v.onpause=()=>{ $('cplay').textContent='재생'; cvSync(); };
-  v.src='https://jdmedia.local/v/'+id;
+  v.onseeked=()=>{ if(v.paused) cvSync(); };
+  next();
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('#czoom [data-z]'); if(!b) return; CV.z=+b.dataset.z; $('czoom').querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('on',x===b)); cvWin(CV.ok?cvMs():+$('cscrub').value); cvSync(); });
 function clipTab(t){ $('ctab-se').style.display=t==='se'?'':'none'; $('ctab-cut').style.display=t==='cut'?'':'none';
