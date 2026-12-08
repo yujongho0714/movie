@@ -807,7 +807,15 @@ public class MainActivity extends Activity {
         public boolean openEditor(String id, long dur, long s, long e, String cuts, boolean all) {
             try {
                 Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
-                i.putExtra(ClipEditActivity.EX_ID, Long.parseLong(id));
+                // 12/8 영상 번호는 'k277988' 처럼 앞에 글자가 붙어 있어서 → 실제 영상 주소로 넘김
+                Uri u = shareUris.get(id);
+                if (u == null) {
+                    String dg = id.replaceAll("[^0-9]", "");
+                    if (dg.isEmpty()) return false;
+                    u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(dg));
+                }
+                i.putExtra(ClipEditActivity.EX_ID, id);
+                i.putExtra(ClipEditActivity.EX_URI, u.toString());
                 i.putExtra(ClipEditActivity.EX_DUR, dur);
                 i.putExtra(ClipEditActivity.EX_S, s);
                 i.putExtra(ClipEditActivity.EX_E, e);
@@ -1298,7 +1306,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_CLIP) {
             if (resultCode == RESULT_OK && data != null) {
-                String js = "window.onClipEdited&&window.onClipEdited(" + JSONObject.quote(String.valueOf(data.getLongExtra(ClipEditActivity.EX_ID, -1))) + ","
+                String js = "window.onClipEdited&&window.onClipEdited(" + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_ID))) + ","
                         + data.getLongExtra(ClipEditActivity.EX_S, 0) + "," + data.getLongExtra(ClipEditActivity.EX_E, 0) + ","
                         + data.getStringExtra(ClipEditActivity.EX_CUTS) + "," + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_MODE))) + ")";
                 web.evaluateJavascript(js, null);

@@ -56,7 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ClipEditActivity extends Activity {
 
-    static final String EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
+    static final String EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
 
     private static final int BG = 0xFF141414, PANEL = 0xFF1E1E1E, LINE = 0xFFFF3355, ACCENT = 0xFFFEE500, SUB = 0xFF9A9A9A;
 
@@ -68,7 +68,7 @@ public class ClipEditActivity extends Activity {
     private TimelineView tl;
     private ToolButton bUndo, bRedo, bSplit, bDel;
 
-    private long id, dur;
+    private String id; private long dur;
     private Uri src;
     /** 남길 조각들 (원본 영상 기준 ms) */
     private List<long[]> segs = new ArrayList<>();
@@ -103,9 +103,11 @@ public class ClipEditActivity extends Activity {
         density = getResources().getDisplayMetrics().density;
 
         Intent in = getIntent();
-        id = in.getLongExtra(EX_ID, -1);
+        id = in.getStringExtra(EX_ID);
         dur = in.getLongExtra(EX_DUR, 0);
-        src = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+        String us = in.getStringExtra(EX_URI);
+        if (us == null) { finish(); return; }
+        src = Uri.parse(us);
         long s0 = in.getLongExtra(EX_S, 0), e0 = in.getLongExtra(EX_E, 0);
         readDuration();
         if (dur <= 0) { finish(); return; }
