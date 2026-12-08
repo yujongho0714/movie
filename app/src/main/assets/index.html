@@ -1495,7 +1495,10 @@ function cvSetup(id,startMs){
   const next=()=>{ if(tok!==CV.tok) return;
     if(i>=srcs.length){ CV.ok=false; v.removeAttribute('src'); v.style.display='none'; im.style.display=''; if(CL.id) Kakao.frameAt(CL.id,startMs||0); toast('이 영상은 화면 재생이 안 돼서 장면 보기로 바꿨어요'); return; }
     v.src=srcs[i++]; v.load(); clearTimeout(CV.lt); CV.lt=setTimeout(()=>{ if(tok===CV.tok&&!CV.ok) next(); },4000); };
-  v.onloadedmetadata=()=>{ if(tok!==CV.tok) return; clearTimeout(CV.lt); CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
+  v.onloadedmetadata=()=>{ if(tok!==CV.tok) return; clearTimeout(CV.lt);
+    let sk=0; try{ sk=v.seekable.length?v.seekable.end(0):0; }catch(e){}
+    if(!(sk>0.5) || !isFinite(v.duration)){ next(); return; }   /* 열리긴 해도 앞뒤 이동이 안 되는 방식이면 다음 방법으로 */
+    CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
   v.onerror=()=>{ clearTimeout(CV.lt); next(); };
   v.onplay=()=>{ $('cplay').textContent='정지'; cancelAnimationFrame(CV.raf); CV.raf=requestAnimationFrame(cvLoop); };
   v.onpause=()=>{ $('cplay').textContent='재생'; cvSync(); };
