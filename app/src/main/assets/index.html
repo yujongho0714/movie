@@ -134,7 +134,8 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 /* 12/8 자르기 화면: 아래 삭제 칸을 움직일 때도 장면이 계속 보이게 위에 붙여 둠 */
 .clipwrap{position:sticky;top:-14px;z-index:5;padding-top:6px;background:inherit}
 .clipwrap .clipv{aspect-ratio:auto;height:min(36vh,300px)}
-.clipwrap span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
+.ctabs{display:flex;gap:6px;margin-top:8px}.ctabs .btn{margin:0;padding:10px 8px;font-size:14px}.ctabs .btn.on{background:#fee500;border-color:#fee500;color:#191919}
+.clipwrap>span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
 .rng{margin-top:10px}
 .rng label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sub)}
 .rng label b{color:var(--ink);font-size:15px}
@@ -352,11 +353,15 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
   <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
-  <div class="clipwrap"><img id="cimg" class="clipv" alt=""><span id="cimgt"></span></div>
+  <div class="clipwrap"><img id="cimg" class="clipv" alt=""><span id="cimgt"></span>
+    <div class="ctabs"><button class="btn on" id="ctab-se-b" onclick="clipTab('se')">시작 · 끝 정하기</button><button class="btn" id="ctab-cut-b" onclick="clipTab('cut')">중간 삭제 <span id="ccnt"></span></button></div></div>
+  <div id="ctab-se">
   <div class="rng"><label>시작 <b id="cs-t">0:00</b></label><input type="range" id="cs" min="0" step="100" oninput="clipMove('s')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('s',-1000)">−1초</button><button class="btn" onclick="clipNudge('s',-100)">−0.1</button><button class="btn" onclick="clipNudge('s',100)">+0.1</button><button class="btn" onclick="clipNudge('s',1000)">+1초</button></div>
   <div class="rng"><label>끝 <b id="ce-t">0:00</b></label><input type="range" id="ce" min="0" step="100" oninput="clipMove('e')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('e',-1000)">−1초</button><button class="btn" onclick="clipNudge('e',-100)">−0.1</button><button class="btn" onclick="clipNudge('e',100)">+0.1</button><button class="btn" onclick="clipNudge('e',1000)">+1초</button></div>
+  </div>
+  <div id="ctab-cut" style="display:none">
   <div class="box" style="margin:10px 0 8px">
     <b style="margin:0">🗑️ 중간에 빼고 싶은 부분 (삭제)</b>
     <div class="sub" style="margin:4px 0 6px">빼고 싶은 곳의 <b style="display:inline;margin:0;font-size:inherit">삭제 시작</b>과 <b style="display:inline;margin:0;font-size:inherit">삭제 끝</b>을 정하고 <b style="display:inline;margin:0;font-size:inherit">[＋ 삭제 목록에 넣기]</b>를 누르세요. 여러 군데도 돼요. 나머지 부분이 이어 붙어서 한 영상으로 만들어져요.</div>
@@ -366,6 +371,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="nudge"><button class="btn" onclick="cutNudge('e',-1000)">−1초</button><button class="btn" onclick="cutNudge('e',-100)">−0.1</button><button class="btn" onclick="cutNudge('e',100)">+0.1</button><button class="btn" onclick="cutNudge('e',1000)">+1초</button></div>
     <button class="btn" onclick="cutAdd()">＋ 삭제 목록에 넣기</button>
     <div id="clist"></div>
+  </div>
   </div>
   <div class="clen" id="clen"></div>
   <div style="display:flex;gap:6px"><button class="btn" onclick="clipClear()">구간 없애기 (전체)</button><button class="btn primary" onclick="clipSave()">이 구간으로 ✓</button></div>
@@ -1440,6 +1446,7 @@ function openClip(id){
   CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
   $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;
   $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
+  $('ctab-se').style.display=''; $('ctab-cut').style.display='none'; $('ctab-se-b').classList.add('on'); $('ctab-cut-b').classList.remove('on'); $('cimgt').textContent='';
   $('cimg').src=x.thumb||''; clipLabels(); $('kclip').classList.add('on');
   Kakao.frameAt(id,c.s);
 }
@@ -1454,6 +1461,10 @@ function clipMove(which){
   $('cimgt').textContent=(which==='s'?'시작 ':'끝 ')+mmss(ms);
   CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
 }
+/* 12/8 자르기 화면 탭: [시작·끝 정하기] / [중간 삭제] — 한 번에 하나만 보여서 미리보기와 막대가 같이 보여요 */
+function clipTab(t){ $('ctab-se').style.display=t==='se'?'':'none'; $('ctab-cut').style.display=t==='cut'?'':'none';
+  $('ctab-se-b').classList.toggle('on',t==='se'); $('ctab-cut-b').classList.toggle('on',t==='cut');
+  const ms=t==='se'?+$('cs').value:+$('xs').value; $('cimgt').textContent=(t==='se'?'시작 ':'삭제 시작 ')+mmss(ms); if(CL.id) Kakao.frameAt(CL.id,ms); }
 function clipNudge(which,d){ const el=$(which==='s'?'cs':'ce'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); clipMove(which); }
 window.onKakaoFrame=(id,ms,img)=>{ if(id===CL.id) $('cimg').src=img; };
 function clipSave(){
@@ -1478,7 +1489,7 @@ function cutNudge(which,d){ const el=$(which==='s'?'xs':'xe'); el.value=Math.max
 function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast('삭제 끝이 시작보다 뒤여야 해요'); return; }
   CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
 function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
-function cutList(){ $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
+function cutList(){ const cc=$('ccnt'); if(cc) cc.textContent=CL.cuts.length?`${CL.cuts.length}곳`:''; $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
 function clipClear(){ delete KK.clips[CL.id]; closeClip(); S.view==='vault'?vtRender():renderMedia(); }
 
 
