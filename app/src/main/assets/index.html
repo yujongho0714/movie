@@ -131,6 +131,10 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .mute{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:14px}
 .mute input{width:22px;height:22px;accent-color:var(--accent)}
 .clipv{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;border-radius:10px;display:block}
+/* 12/8 자르기 화면: 아래 삭제 칸을 움직일 때도 장면이 계속 보이게 위에 붙여 둠 */
+.clipwrap{position:sticky;top:-14px;z-index:5;padding-top:6px;background:inherit}
+.clipwrap .clipv{aspect-ratio:auto;height:min(36vh,300px)}
+.clipwrap span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
 .rng{margin-top:10px}
 .rng label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sub)}
 .rng label b{color:var(--ink);font-size:15px}
@@ -348,7 +352,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
   <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
-  <img id="cimg" class="clipv" alt="">
+  <div class="clipwrap"><img id="cimg" class="clipv" alt=""><span id="cimgt"></span></div>
   <div class="rng"><label>시작 <b id="cs-t">0:00</b></label><input type="range" id="cs" min="0" step="100" oninput="clipMove('s')"></div>
   <div class="nudge"><button class="btn" onclick="clipNudge('s',-1000)">−1초</button><button class="btn" onclick="clipNudge('s',-100)">−0.1</button><button class="btn" onclick="clipNudge('s',100)">+0.1</button><button class="btn" onclick="clipNudge('s',1000)">+1초</button></div>
   <div class="rng"><label>끝 <b id="ce-t">0:00</b></label><input type="range" id="ce" min="0" step="100" oninput="clipMove('e')"></div>
@@ -1447,6 +1451,7 @@ function clipMove(which){
   if(which==='s'&&s>e-300){ e=Math.min(CL.dur,s+300); $('ce').value=e; }
   if(which==='e'&&e<s+300){ s=Math.max(0,e-300); $('cs').value=s; }
   clipLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
+  $('cimgt').textContent=(which==='s'?'시작 ':'끝 ')+mmss(ms);
   CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
 }
 function clipNudge(which,d){ const el=$(which==='s'?'cs':'ce'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); clipMove(which); }
@@ -1466,6 +1471,7 @@ function cutMove(which){
   if(which==='s'&&s>e-100){ e=Math.min(CL.dur,s+100); $('xe').value=e; }
   if(which==='e'&&e<s+100){ s=Math.max(0,e-100); $('xs').value=s; }
   cutLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
+  $('cimgt').textContent=(which==='s'?'삭제 시작 ':'삭제 끝 ')+mmss(ms);
   CL.t=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },180);
 }
 function cutNudge(which,d){ const el=$(which==='s'?'xs':'xe'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); cutMove(which); }
