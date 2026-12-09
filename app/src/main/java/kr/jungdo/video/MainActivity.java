@@ -1055,8 +1055,8 @@ public class MainActivity extends Activity {
                 // 12/9 화면 크롭 (x,y,w,h: 0~1, 화면 기준) → 영상 좌표(-1~1)로
                 String cr = it.optString("crop", "");
                 if (!cr.isEmpty()) {
-                    String[] q = cr.split(",");
-                    float cx = Float.parseFloat(q[0]), cy = Float.parseFloat(q[1]), cw = Float.parseFloat(q[2]), chh = Float.parseFloat(q[3]);
+                    String[] cq = cr.split(",");
+                    float cx = Float.parseFloat(cq[0]), cy = Float.parseFloat(cq[1]), cw = Float.parseFloat(cq[2]), chh = Float.parseFloat(cq[3]);
                     vfx.add(new androidx.media3.effect.Crop(-1 + 2 * cx, -1 + 2 * (cx + cw), 1 - 2 * (cy + chh), 1 - 2 * cy));
                 }
                 if (!aps.isEmpty() || !vfx.isEmpty()) eb.setEffects(new Effects(aps, vfx));
