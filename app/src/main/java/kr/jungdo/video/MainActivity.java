@@ -827,6 +827,57 @@ public class MainActivity extends Activity {
             } catch (Throwable ex) { return String.valueOf(ex); }
         }
 
+        /** 12/9 비공개 자동 편집기(jungdo-edit)에 편집 맡기기. 성공이면 "" */
+        @JavascriptInterface
+        public String editDispatch(String ghToken, String job, String label) {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("ref", "main");
+                JSONObject inp = new JSONObject(); inp.put("job", job); inp.put("label", label == null ? "편집" : label);
+                body.put("inputs", inp);
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/yujongho0714/jungdo-edit/actions/workflows/edit.yml/dispatches").openConnection();
+                c.setRequestMethod("POST"); c.setDoOutput(true);
+                c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                c.setRequestProperty("Authorization", "Bearer " + ghToken.trim());
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes("UTF-8")); }
+                int code = c.getResponseCode();
+                if (code >= 200 && code < 300) return "";
+                InputStream es = c.getErrorStream(); String msg = "";
+                if (es != null) { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[2048]; int k; while ((k = es.read(b)) > 0 && bo.size() < 1000) bo.write(b, 0, k); msg = bo.toString("UTF-8"); }
+                return "HTTP " + code + (code == 401 ? " (편집기 연결 열쇠가 틀렸거나 기간이 끝났어요)" : code == 403 || code == 404 ? " (열쇠에 jungdo-edit 'Actions 쓰기' 권한이 없어요)" : "") + " " + msg.replaceAll("\\s+", " ").trim();
+            } catch (Exception e) { return String.valueOf(e); }
+        }
+
+        /** 12/9 편집 결과(주소)를 폰 갤러리 'Movies/정도 쇼츠'에 저장 → window.onEditSaved(ok, msg) */
+        @JavascriptInterface
+        public void editSave(final String url, final String fileName) {
+            io.execute(() -> {
+                String err = "";
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Video.Media.DISPLAY_NAME, fileName);
+                    v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/정도 쇼츠");
+                    v.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    ContentResolver cr = getContentResolver();
+                    Uri out = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                    if (out == null) throw new Exception("저장 위치를 못 만들었어요");
+                    try (InputStream in = c.getInputStream(); OutputStream os = cr.openOutputStream(out)) {
+                        byte[] buf = new byte[1024 * 256]; int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                    v.clear(); v.put(MediaStore.Video.Media.IS_PENDING, 0); cr.update(out, v, null, null);
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+                final String fe = err;
+                main.post(() -> web.evaluateJavascript("window.onEditSaved&&window.onEditSaved(" + fe.isEmpty() + "," + JSONObject.quote(fe) + ")", null));
+            });
+        }
+
         /** 앱 버전 (화면에서 확인용) */
         @JavascriptInterface
         public String appVersion() {

@@ -356,6 +356,8 @@ async function play(it) {
   if (V.music.length) { pa.src = V.music[Math.floor(Math.random() * V.music.length)]; pa.volume = 0.55; pa.currentTime = 0; }
   // 12/8 줄넘기는 촬영 때 음악이 들어가 있어서 원래 소리 그대로, 태권도·심사·수업은 원래 소리 끄고 배경음악
   setSound(it.kind === 'rope' ? 'orig' : (V.music.length ? 'bgm' : 'mute'));
+  // 12/9 도장 편집기로 꾸민 영상(이름 자막·음악이 이미 들어 있음)은 영상 소리 그대로
+  S.getMetadata(it.ref).then((m) => { if ((m.customMetadata || {}).decor === '1' && pv.src === url) setSound('orig'); }).catch(() => {});
   $('snd').style.display = 'none';
   const a = $('pdl'); a.href = url; a.setAttribute('download', fileName(it));
   if (it.until) { const d = new Date(it.until); toast(`이 영상은 ${d.getMonth() + 1}월 ${d.getDate()}일까지 볼 수 있어요`); }

@@ -338,6 +338,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <span class="info" id="vinfo">0개 선택</span>
   <button class="btn" id="vtrash" onclick="vtTrash()" style="flex:none;width:auto;padding:11px 12px">지우기</button>
   <button class="btn" id="vedit" onclick="vtEdit()" style="flex:none;width:auto;padding:11px 12px">✂️ 구간</button>
+  <button class="btn" id="vshorts" onclick="vtShorts()" style="flex:none;width:auto;padding:11px 12px">쇼츠</button>
   <button class="btn primary" id="vsend" onclick="vtSend()" style="background:#fee500;border-color:#fee500;color:#191919;flex:none;width:auto;padding:11px 14px">💬 보내기</button>
 </div></div>
 <div class="modal" id="kmodal" onclick="if(event.target===this)closeMedia()"><div class="sheet">
@@ -493,7 +494,7 @@ const exLabel=m=>`${+m.slice(5)}월 심사`;
 function exNext(m){ let [y,mo]=m.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} return y+'-'+String(mo).padStart(2,'0'); }
 function exPush(){ try{ if(window.Android&&Android.setExMon) Android.setExMon(exMon()); }catch(e){} }
 function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush();
-  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details></div>`; }
+  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details>${window.Android&&Android.editDispatch?`<div style="width:100%;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#333);padding-top:8px"><div class="sub" style="margin:0;flex:1">자동 편집기 ${edTok()?'연결됨 · 게시하는 심사 영상에 이름 자막과 음악을 넣어요':'연결 안 됨'}</div><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="edConnect()">${edTok()?'바꾸기':'연결하기'}</button></div>`:''}</div>`; }
 function exStart(){ const n=exNext(exMon()); if(!confirm(`${exLabel(n)}를 시작할까요?\n지금부터 찍는 영상은 ${exLabel(n)} 영상으로 저장되고 영상함에도 그 달로 올라가요.`)) return; S.exMon=n; umon=n; save(); renderExMon(); toast(`${exLabel(n)}를 시작했어요`); }
 function exSet(v){ if(!/^\d{4}-\d{2}$/.test(v)) return; S.exMon=v; umon=v; save(); renderExMon(); toast(`${exLabel(v)}로 바꿨어요`); }
 
@@ -1021,6 +1022,7 @@ async function vaultBacklog(manual){
       const token=await AT.user.getIdToken();
       const r=await new Promise(res=>{ VAULT_WAIT[x.id]=res; Android.vaultUpload(x.id,x.uri,bucket,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,token,`jungdo2_${x.month}_${k}_${x.stamp}.mp4`,o.nm,x.kind); });
       r.ok?ok++:fail++;
+      if(r.ok) edVault(o,x,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,bucket);
       // 12/7 학부모 영상함에 게시된 심사 영상 = 합격 → 태권도는 띠, 줄넘기는 급(숫자 하나 줄어듦) 한 단계 올림 (심사 한 번에 한 번)
       if(r.ok&&(x.kind==='태권도'||x.kind==='줄넘기')) passTkd(x.name,x.kind==='줄넘기'?'jump':'tkd',x.month);
     }catch(e){ fail++; }
@@ -1030,6 +1032,70 @@ async function vaultBacklog(manual){
   toast(`학부모 영상함에 지난 영상 ${ok}개 올렸어요`+(fail?` · ${fail}개 실패(다음에 다시 해요)`:''));
 }
 window.vaultBacklog=vaultBacklog;
+/* ---------- 12/9 비공개 자동 편집기 (jungdo-edit): 이름 자막 · 효과음 · 배경음악 ---------- */
+const edTok=()=>{ try{ return localStorage.getItem('jd_edit_tok')||''; }catch(e){ return ''; } };
+function edConnect(){
+  const v=prompt('자동 편집기 연결 열쇠(github_pat_로 시작)를 붙여 넣어 주세요. 지우려면 비워 두고 확인',edTok());
+  if(v===null) return; try{ v.trim()?localStorage.setItem('jd_edit_tok',v.trim()):localStorage.removeItem('jd_edit_tok'); }catch(e){}
+  renderExMon(); toast(v.trim()?'자동 편집기를 연결했어요':'자동 편집기 연결을 지웠어요');
+}
+window.edConnect=edConnect;
+const ED_LABEL={'태권도':'태권도 승급심사','줄넘기':'줄넘기 급수심사','심사':'승급심사','수업':'수업 영상'};
+async function edSend(job,label){
+  const t=edTok(); if(!t) return '자동 편집기가 연결 안 됐어요 (심사 상자 아래 [연결하기])';
+  job.token=await AT.user.getIdToken(); job.bucket=vaultBucket();
+  return Android.editDispatch(t,JSON.stringify(job),label)||'';
+}
+/* 영상함에 올린 심사 영상을 꾸민 영상으로 바꿔 넣기 (이미 꾸민 건 편집기가 건너뜀) */
+async function edVault(o,x,path,bucket){
+  if(!edTok()||!(window.Android&&Android.editDispatch)) return;
+  try{
+    const er=await edSend({kind:'vault',inplace:true,out:path,design:'cute',color:'yellow',color2:'coral',sound:x.kind==='줄넘기'?'orig':'bgm',
+      title:`${o.nm||x.name}\n${ED_LABEL[x.kind]||'영상'}`,clips:[{path}]},`영상함 ${o.nm||x.name} ${x.kind}`);
+    if(er) console.log('edit',er);
+  }catch(e){ console.log('edit',e); }
+}
+/* 홍보 쇼츠: 고른 영상들을 이어서 자막·효과음·음악 넣은 세로 영상으로 → 폰 'Movies/정도 쇼츠'에 저장 */
+async function vtShorts(){
+  const items=vtAll().filter(m=>VT.sel.has(m.id)&&m.dur>=1000);
+  if(!items.length) return toast('쇼츠에 넣을 영상을 골라 주세요');
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+  const title=prompt(`쇼츠 첫 장면 제목 (영상 ${items.length}개를 이어요 · 구간을 안 정한 영상은 4초씩)`,'용인대 정도 태권도 2관'); if(title===null) return;
+  const dz=prompt('분위기: 1 귀여운 · 2 감성적 · 3 미니멀','1'); if(dz===null) return;
+  const design=({'2':'emotional','3':'minimal'})[dz.trim()]||'cute', stamp=Date.now(), bucket=vaultBucket();
+  const paths=[]; let token=await AT.user.getIdToken();
+  for(let i=0;i<items.length;i++){
+    const x=items[i]; vaultBar(`쇼츠 재료 올리는 중 ${i+1}/${items.length} · ${Math.round(i/items.length*60)}%`);
+    const p=`videos/_edits/${stamp}/src${i}.mp4`;
+    const r=await new Promise(res=>{ VAULT_WAIT['edit_'+x.id]=res; Android.vaultUpload('edit_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`src${i}.mp4`,'',''); });
+    if(!r.ok){ vaultBar(''); return toast('재료를 못 올렸어요: '+r.msg); }
+    const c=KK.clips[x.id]; paths.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[]}:{})});
+  }
+  const out=`videos/_edits/${stamp}/shorts.mp4`;
+  const er=await edSend({kind:'shorts',out,design,color:'yellow',color2:'coral',sound:'bgm',title:title.trim().replace(/\s*\/\s*/g,'\n'),clips:paths},`쇼츠 ${title.trim().slice(0,20)}`);
+  if(er){ vaultBar(''); return toast('편집 맡기기 실패: '+er); }
+  edWait(out,`jungdo_shorts_${new Date(stamp).toISOString().slice(0,10)}_${stamp%100000}.mp4`);
+}
+window.vtShorts=vtShorts;
+/* 결과 기다리기 (보통 2~4분) → 끝나면 갤러리에 저장 */
+async function edWait(out,fileName){
+  const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket()), t0=Date.now();
+  const tick=async()=>{
+    const sec=Math.round((Date.now()-t0)/1000), pct=Math.min(95,60+Math.round(sec/240*35));
+    vaultBar(`자동 편집기가 쇼츠를 만드는 중 · ${pct}% (보통 2~4분, 앱을 써도 돼요)`);
+    try{
+      const u=await S.getDownloadURL(S.ref(st,out+'.json')); const j=await (await fetch(u)).json();
+      if(!j.ok){ vaultBar(''); return toast('쇼츠 만들기 실패: '+(j.msg||'')); }
+      vaultBar('쇼츠를 폰에 저장하는 중 · 98%');
+      Android.editSave(await S.getDownloadURL(S.ref(st,out)),fileName); return;
+    }catch(e){ if(!/not-found|object-not-found/.test(String(e.code||e))) console.log('edit wait',e); }
+    if(Date.now()-t0>25*60e3){ vaultBar(''); return toast('쇼츠가 25분 넘게 안 끝났어요. 나중에 다시 해 주세요'); }
+    setTimeout(tick,15000);
+  };
+  setTimeout(tick,60000);
+}
+window.onEditSaved=(ok,msg)=>{ vaultBar(''); toast(ok?'쇼츠를 갤러리 "정도 쇼츠" 앨범에 저장했어요':'쇼츠 저장 실패: '+msg); };
 /* 12/7 [영상 전체 게시]: 아직 안 올라간 최근 한 달 영상을 한꺼번에 학부모 영상함에 올려요 */
 async function vaultPublish(){
   if(!(window.Android&&Android.vaultScan)) return;
