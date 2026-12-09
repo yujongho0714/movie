@@ -56,7 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ClipEditActivity extends Activity {
 
-    static final String EX_NAV = "nav", EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
+    static final String EX_CROP = "crop", EX_NAV = "nav", EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
 
     private static final int BG = 0xFF141414, PANEL = 0xFF1E1E1E, LINE = 0xFFFF3355, ACCENT = 0xFFFEE500, SUB = 0xFF9A9A9A;
 
@@ -74,6 +74,12 @@ public class ClipEditActivity extends Activity {
     private List<long[]> segs = new ArrayList<>();
     private final List<List<long[]>> undo = new ArrayList<>(), redo = new ArrayList<>();
     private int sel = -1;
+    /** 12/9 화면 크롭 (영상 화면 기준 0~1: 왼쪽, 위, 너비, 높이) */
+    private final RectF crop = new RectF(0, 0, 1, 1);
+    private final RectF cropStart = new RectF();
+    private CropView cropView;
+    private LinearLayout cropBar;
+    private TextView hintText;
     private int vw = 0, vh = 0;
     private float density;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -130,6 +136,11 @@ public class ClipEditActivity extends Activity {
         if (e0 - cur >= 100) segs.add(new long[]{cur, e0});
         if (segs.isEmpty()) segs.add(new long[]{0, dur});
 
+        try {
+            String cs = in.getStringExtra(EX_CROP);
+            if (cs != null && !cs.isEmpty()) { String[] q = cs.split(","); float x = Float.parseFloat(q[0]), y = Float.parseFloat(q[1]), w = Float.parseFloat(q[2]), h = Float.parseFloat(q[3]); crop.set(x, y, x + w, y + h); }
+        } catch (Exception ignored) {}
+        cropStart.set(crop);
         buildUi(in.getBooleanExtra(EX_ALL, false), in.getStringExtra(EX_NAV));
         startPlayer();
         startThumbs();
@@ -215,6 +226,8 @@ public class ClipEditActivity extends Activity {
         videoBox.setBackgroundColor(Color.BLACK);
         surface = new SurfaceView(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
+        cropView = new CropView(this);
+        videoBox.addView(cropView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         videoBox.setOnClickListener(v -> togglePlay());
         root.addView(videoBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
@@ -241,8 +254,31 @@ public class ClipEditActivity extends Activity {
         tl = new TimelineView(this);
         root.addView(tl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(132)));
 
+        // 크롭 고르는 줄 (크롭 모드에서만 보임)
+        cropBar = new LinearLayout(this);
+        cropBar.setGravity(Gravity.CENTER_VERTICAL);
+        cropBar.setPadding((int) dp(10), (int) dp(4), (int) dp(10), (int) dp(4));
+        cropBar.setVisibility(View.GONE);
+        String[][] ratios = {{"자유", "0"}, {"9:16", "0.5625"}, {"1:1", "1"}, {"4:5", "0.8"}, {"16:9", "1.7778"}, {"원래대로", "-1"}};
+        for (String[] rt : ratios) {
+            TextView ch = pill(rt[0], 0xFF2C2C2C, Color.WHITE);
+            ch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            ch.setPadding((int) dp(10), (int) dp(7), (int) dp(10), (int) dp(7));
+            final float ar = Float.parseFloat(rt[1]);
+            ch.setOnClickListener(v -> cropView.setAspect(ar));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            cp.rightMargin = (int) dp(5);
+            cropBar.addView(ch, cp);
+        }
+        TextView cdone = pill("적용", ACCENT, 0xFF191919);
+        cdone.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        cdone.setOnClickListener(v -> setCropMode(false));
+        cropBar.addView(cdone);
+        root.addView(cropBar);
+
         TextView hint = label("빨간 선을 원하는 곳에 두고 분할 → 지울 조각을 눌러 고르고 삭제 · 두 손가락으로 벌리면 확대", 12, SUB, false);
         hint.setGravity(Gravity.CENTER);
+        hintText = hint;
         hint.setPadding((int) dp(14), (int) dp(2), (int) dp(14), (int) dp(6));
         root.addView(hint);
 
@@ -258,7 +294,9 @@ public class ClipEditActivity extends Activity {
         bFront.setOnClickListener(v -> trimHere(true));
         ToolButton bBack = new ToolButton(this, ToolButton.BACK, "뒷부분 지우기");
         bBack.setOnClickListener(v -> trimHere(false));
-        for (View t : new View[]{bSplit, bDel, bFront, bBack})
+        ToolButton bCrop = new ToolButton(this, ToolButton.CROP, "화면 크롭");
+        bCrop.setOnClickListener(v -> setCropMode(!cropView.editing));
+        for (View t : new View[]{bSplit, bDel, bFront, bBack, bCrop})
             tools.addView(t, new LinearLayout.LayoutParams(0, (int) dp(62), 1));
         root.addView(tools);
 
@@ -273,6 +311,7 @@ public class ClipEditActivity extends Activity {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surface.getLayoutParams();
         lp.width = Math.round(vw * r); lp.height = Math.round(vh * r); lp.gravity = Gravity.CENTER;
         surface.setLayoutParams(lp);
+        if (cropView != null) cropView.post(cropView::invalidate);
     }
 
     // ---------------------------------------------------------------- 재생기
@@ -475,12 +514,24 @@ public class ClipEditActivity extends Activity {
         }
         Intent r = new Intent();
         r.putExtra(EX_ID, id); r.putExtra(EX_S, s); r.putExtra(EX_E, e); r.putExtra(EX_CUTS, cuts.toString()); r.putExtra(EX_MODE, mode);
+        r.putExtra(EX_CROP, isFullCrop() ? "" : String.format(java.util.Locale.US, "%.4f,%.4f,%.4f,%.4f", crop.left, crop.top, crop.width(), crop.height()));
         setResult(RESULT_OK, r);
         finish();
     }
 
+    private boolean isFullCrop() { return crop.left <= 0.002f && crop.top <= 0.002f && crop.right >= 0.998f && crop.bottom >= 0.998f; }
+
+    private void setCropMode(boolean on) {
+        cropView.editing = on;
+        cropBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        hintText.setText(on ? "네 모서리를 끌어 남길 화면을 정하고, 가운데를 끌면 위치가 옮겨져요" : "빨간 선을 원하는 곳에 두고 분할 → 지울 조각을 눌러 고르고 삭제 · 두 손가락으로 벌리면 확대");
+        if (on && player != null) player.pause();
+        cropView.invalidate();
+    }
+
     @Override public void onBackPressed() {
-        if (undo.isEmpty()) { super.onBackPressed(); return; }
+        if (cropView != null && cropView.editing) { setCropMode(false); return; }
+        if (undo.isEmpty() && cropStart.equals(crop)) { super.onBackPressed(); return; }
         new AlertDialog.Builder(this).setMessage("자른 내용을 저장할까요?")
                 .setPositiveButton("저장", (d, w) -> done("one"))
                 .setNegativeButton("버리기", (d, w) -> { setResult(RESULT_CANCELED); finish(); })
@@ -796,6 +847,102 @@ public class ClipEditActivity extends Activity {
         loadSegments(tl.cur);
     }
 
+    // ================================================================ 화면 크롭 틀
+    class CropView extends View {
+        boolean editing = false;
+        float aspect = 0;          // 0 = 자유, 그 밖 = 너비/높이 (화면 픽셀 기준)
+        private int grab = 0;      // 1 왼위 2 오위 3 왼아래 4 오아래 5 옮기기
+        private float lx, ly;
+        private final Paint dim = new Paint(), line = new Paint(Paint.ANTI_ALIAS_FLAG), grid = new Paint(), corner = new Paint(Paint.ANTI_ALIAS_FLAG);
+        CropView(Context c) {
+            super(c);
+            dim.setColor(0x99000000);
+            line.setColor(Color.WHITE); line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(dp(1.5f));
+            grid.setColor(0x66FFFFFF); grid.setStrokeWidth(dp(1));
+            corner.setColor(Color.WHITE); corner.setStrokeWidth(dp(4)); corner.setStrokeCap(Paint.Cap.ROUND);
+        }
+        /** 영상이 실제로 보이는 칸 */
+        private RectF box() { return new RectF(surface.getLeft(), surface.getTop(), surface.getRight(), surface.getBottom()); }
+        private RectF scr() { RectF b = box(); return new RectF(b.left + crop.left * b.width(), b.top + crop.top * b.height(), b.left + crop.right * b.width(), b.top + crop.bottom * b.height()); }
+
+        void setAspect(float ar) {
+            if (ar < 0) { crop.set(0, 0, 1, 1); aspect = 0; invalidate(); return; }
+            aspect = ar;
+            if (ar > 0) {
+                // 가운데 기준으로 가장 크게 그 비율로
+                RectF b = box(); float W = b.width(), H = b.height();
+                float w = W, h = W / ar; if (h > H) { h = H; w = H * ar; }
+                float cx = crop.centerX() * W, cy = crop.centerY() * H;
+                float l = Math.max(0, Math.min(W - w, cx - w / 2)), t = Math.max(0, Math.min(H - h, cy - h / 2));
+                crop.set(l / W, t / H, (l + w) / W, (t + h) / H);
+            }
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            RectF b = box(); if (b.width() <= 1) return;
+            if (isFullCrop() && !editing) return;
+            RectF r = scr();
+            c.drawRect(b.left, b.top, b.right, r.top, dim); c.drawRect(b.left, r.bottom, b.right, b.bottom, dim);
+            c.drawRect(b.left, r.top, r.left, r.bottom, dim); c.drawRect(r.right, r.top, b.right, r.bottom, dim);
+            c.drawRect(r, line);
+            if (!editing) return;
+            for (int k = 1; k < 3; k++) {
+                c.drawLine(r.left + r.width() * k / 3, r.top, r.left + r.width() * k / 3, r.bottom, grid);
+                c.drawLine(r.left, r.top + r.height() * k / 3, r.right, r.top + r.height() * k / 3, grid);
+            }
+            float L = dp(16);
+            float[][] cs = {{r.left, r.top, 1, 1}, {r.right, r.top, -1, 1}, {r.left, r.bottom, 1, -1}, {r.right, r.bottom, -1, -1}};
+            for (float[] q : cs) { c.drawLine(q[0], q[1], q[0] + q[2] * L, q[1], corner); c.drawLine(q[0], q[1], q[0], q[1] + q[3] * L, corner); }
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (!editing) return false;
+            RectF b = box(), r = scr();
+            float x = e.getX(), y = e.getY(), sl = dp(30);
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    grab = 0;
+                    if (Math.hypot(x - r.left, y - r.top) < sl) grab = 1;
+                    else if (Math.hypot(x - r.right, y - r.top) < sl) grab = 2;
+                    else if (Math.hypot(x - r.left, y - r.bottom) < sl) grab = 3;
+                    else if (Math.hypot(x - r.right, y - r.bottom) < sl) grab = 4;
+                    else if (r.contains(x, y)) grab = 5;
+                    lx = x; ly = y;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    if (grab == 0) return true;
+                    float W = b.width(), H = b.height(), min = dp(60);
+                    float l = r.left - b.left, t = r.top - b.top, rr = r.right - b.left, bb = r.bottom - b.top;
+                    float dx = x - lx, dy = y - ly; lx = x; ly = y;
+                    if (grab == 5) {
+                        float w = rr - l, h = bb - t;
+                        l = Math.max(0, Math.min(W - w, l + dx)); t = Math.max(0, Math.min(H - h, t + dy)); rr = l + w; bb = t + h;
+                    } else {
+                        float px = x - b.left, py = y - b.top;
+                        boolean left = grab == 1 || grab == 3, top = grab == 1 || grab == 2;
+                        float ax = left ? rr : l, ay = top ? bb : t;           // 반대쪽 모서리는 고정
+                        float nw = Math.max(min, Math.abs(Math.max(0, Math.min(W, px)) - ax));
+                        float nh = Math.max(min, Math.abs(Math.max(0, Math.min(H, py)) - ay));
+                        if (aspect > 0) {
+                            if (nw / nh > aspect) nw = nh * aspect; else nh = nw / aspect;
+                            float maxW = left ? ax : W - ax, maxH = top ? ay : H - ay;
+                            if (nw > maxW) { nw = maxW; nh = nw / aspect; }
+                            if (nh > maxH) { nh = maxH; nw = nh * aspect; }
+                        } else {
+                            nw = Math.min(nw, left ? ax : W - ax); nh = Math.min(nh, top ? ay : H - ay);
+                        }
+                        l = left ? ax - nw : ax; rr = l + nw; t = top ? ay - nh : ay; bb = t + nh;
+                    }
+                    crop.set(l / W, t / H, rr / W, bb / H);
+                    invalidate();
+                    return true;
+                }
+                default: grab = 0; return true;
+            }
+        }
+    }
+
     // ================================================================ 버튼 그림
     static class PlayButton extends View {
         private boolean playing = false;
@@ -815,7 +962,7 @@ public class ClipEditActivity extends Activity {
     }
 
     static class ToolButton extends View {
-        static final int UNDO = 0, REDO = 1, SPLIT = 2, TRASH = 3, FRONT = 4, BACK = 5;
+        static final int UNDO = 0, REDO = 1, SPLIT = 2, TRASH = 3, FRONT = 4, BACK = 5, CROP = 6;
         private final int kind; private final String text;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         ToolButton(Context c, int kind, String text) {
@@ -852,6 +999,12 @@ public class ClipEditActivity extends Activity {
                     c.drawLine(cx - s * 0.35f, cy - s, cx + s * 0.35f, cy - s, p);
                     path.moveTo(cx - s * 0.75f, cy - s * 0.6f); path.lineTo(cx - s * 0.6f, cy + s); path.lineTo(cx + s * 0.6f, cy + s); path.lineTo(cx + s * 0.75f, cy - s * 0.6f);
                     c.drawPath(path, p);
+                    break;
+                case CROP:
+                    c.drawLine(cx - s * 0.6f, cy - s * 1.2f, cx - s * 0.6f, cy + s * 0.6f, p);
+                    c.drawLine(cx - s * 0.6f, cy + s * 0.6f, cx + s * 1.2f, cy + s * 0.6f, p);
+                    c.drawLine(cx - s * 1.2f, cy - s * 0.6f, cx + s * 0.6f, cy - s * 0.6f, p);
+                    c.drawLine(cx + s * 0.6f, cy - s * 0.6f, cx + s * 0.6f, cy + s * 1.2f, p);
                     break;
                 case FRONT: case BACK: {
                     float dir = kind == FRONT ? -1 : 1;

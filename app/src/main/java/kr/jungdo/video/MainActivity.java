@@ -810,7 +810,7 @@ public class MainActivity extends Activity {
         public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
         /** 12/8 편집 앱 방식 자르기 화면 열기 */
         @JavascriptInterface
-        public String openEditor(String id, long dur, long s, long e, String cuts, boolean all, String nav) {
+        public String openEditor(String id, long dur, long s, long e, String cuts, boolean all, String nav, String crop) {
             try {
                 Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
                 // 12/8 영상 번호는 'k277988' 처럼 앞에 글자가 붙어 있어서 → 실제 영상 주소로 넘김
@@ -828,6 +828,7 @@ public class MainActivity extends Activity {
                 i.putExtra(ClipEditActivity.EX_CUTS, cuts);
                 i.putExtra(ClipEditActivity.EX_ALL, all);
                 i.putExtra(ClipEditActivity.EX_NAV, nav == null ? "" : nav);
+                i.putExtra(ClipEditActivity.EX_CROP, crop == null ? "" : crop);
                 main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Throwable ex) { toast("자르기 화면 오류: " + ex); } });
                 return "";
             } catch (Throwable ex) { return String.valueOf(ex); }
@@ -1044,11 +1045,21 @@ public class MainActivity extends Activity {
                 }
                 // 음소거: 소리 트랙을 아예 빼면 카톡이 영상 처리에서 멈추는 경우가 있어서, 트랙은 두고 소리만 0으로 만듦
                 EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mb.build());
+                List<AudioProcessor> aps = new ArrayList<>();
+                List<androidx.media3.common.Effect> vfx = new ArrayList<>();
                 if (mute) {
                     ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
                     for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
-                    eb.setEffects(new Effects(Collections.<AudioProcessor>singletonList(silent), Collections.<androidx.media3.common.Effect>emptyList()));
+                    aps.add(silent);
                 }
+                // 12/9 화면 크롭 (x,y,w,h: 0~1, 화면 기준) → 영상 좌표(-1~1)로
+                String cr = it.optString("crop", "");
+                if (!cr.isEmpty()) {
+                    String[] q = cr.split(",");
+                    float cx = Float.parseFloat(q[0]), cy = Float.parseFloat(q[1]), cw = Float.parseFloat(q[2]), chh = Float.parseFloat(q[3]);
+                    vfx.add(new androidx.media3.effect.Crop(-1 + 2 * cx, -1 + 2 * (cx + cw), 1 - 2 * (cy + chh), 1 - 2 * cy));
+                }
+                if (!aps.isEmpty() || !vfx.isEmpty()) eb.setEffects(new Effects(aps, vfx));
                 pieces.add(eb.build());
             }
             String nm = it.optString("name", "video").replaceAll("[\\\\/:*?\"<>|]", "_");
@@ -1372,7 +1383,7 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null) {
                 String js = "window.onClipEdited&&window.onClipEdited(" + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_ID))) + ","
                         + data.getLongExtra(ClipEditActivity.EX_S, 0) + "," + data.getLongExtra(ClipEditActivity.EX_E, 0) + ","
-                        + data.getStringExtra(ClipEditActivity.EX_CUTS) + "," + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_MODE))) + ")";
+                        + data.getStringExtra(ClipEditActivity.EX_CUTS) + "," + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_MODE))) + "," + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_CROP) == null ? "" : data.getStringExtra(ClipEditActivity.EX_CROP))) + ")";
                 web.evaluateJavascript(js, null);
             }
             return;

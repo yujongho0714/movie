@@ -1070,7 +1070,7 @@ async function vtShorts(){
     const p=`videos/_edits/${stamp}/src${i}.mp4`;
     const r=await new Promise(res=>{ VAULT_WAIT['edit_'+x.id]=res; Android.vaultUpload('edit_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`src${i}.mp4`,'',''); });
     if(!r.ok){ vaultBar(''); return toast('재료를 못 올렸어요: '+r.msg); }
-    const c=KK.clips[x.id]; paths.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[]}:{})});
+    const c=KK.clips[x.id]; paths.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[],...(c.crop?{crop:c.crop}:{})}:{})});
   }
   const out=`videos/_edits/${stamp}/shorts.mp4`;
   const er=await edSend({kind:'shorts',out,design,color:'yellow',color2:'coral',sound:'bgm',title:title.trim().replace(/\s*\/\s*/g,'\n'),clips:paths},`쇼츠 ${title.trim().slice(0,20)}`);
@@ -1454,7 +1454,7 @@ function kSend(){
   if(!edited&&mb>300&&!confirm(`고른 영상이 ${Math.round(mb)}MB예요. 카톡에서 너무 크면 안 보내질 수 있어요. 그래도 보낼까요?`)) return;
   if(edited&&Kakao.shareKakaoEdited){
     // ✂️ 구간 · 🔇 음소거 → 새 영상을 만든 뒤 보냄 (원본은 그대로)
-    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],name:x.owner||KK.cur}; });
+    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',name:x.owner||KK.cur}; });
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,curMsg()):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ KK.busy=true; KK.sendCnt=list.length; $('ksend').disabled=true; $('ksend').textContent='영상 만드는 중…'; }
     return;
@@ -1530,7 +1530,7 @@ function openClip(id){
   /* 12/8 편집 앱 방식 자르기 화면 (폰 화면으로 열림). 안 열리면 예전 화면 */
   try{ if(window.Kakao&&Kakao.openEditor){ CL={id,dur,t:null,cuts:[]};
       const q=clipQueue(id), qi=q.indexOf(String(id)); CL.queue=q;
-      const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1),q.length>1&&qi>=0?(qi+1)+'/'+q.length:'');
+      const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1),q.length>1&&qi>=0?(qi+1)+'/'+q.length:'',c.crop||'');
       if(er) toast('편집 화면을 못 열었어요 ('+(Kakao.appVersion?Kakao.appVersion():'')+'): '+er);
       return; } }catch(e){ toast('편집 화면 오류: '+e.message); return; }
   CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
@@ -1614,13 +1614,14 @@ function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast(
   CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
 function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
 function cutList(){ const cc=$('ccnt'); if(cc) cc.textContent=CL.cuts.length?`${CL.cuts.length}곳`:''; $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
-window.onClipEdited=(id,s,e,cuts,mode)=>{
+window.onClipEdited=(id,s,e,cuts,mode,crop)=>{
   const m=(S.view==='vault'?vtAll():(KK.media||[])).find(x=>String(x.id)===String(id)), dur=(m&&m.dur)||CL.dur||e;
   if(mode==='all'&&S.view==='vault'){
     CL={id,dur,t:null,cuts:cuts||[]}; $('cs').max=$('ce').max=dur; $('cs').value=s; $('ce').value=e; clipApplyAll(); return; }
   cuts=(cuts||[]).filter(x=>x[1]-x[0]>=100);
-  const same=s<=0&&e>=dur-50&&!cuts.length, had=!!KK.clips[id], q=CL.queue||[];
-  if(same) delete KK.clips[id]; else KK.clips[id]={s,e,cuts};
+  crop=crop||'';
+  const same=s<=0&&e>=dur-50&&!cuts.length&&!crop, had=!!KK.clips[id], q=CL.queue||[];
+  if(same) delete KK.clips[id]; else KK.clips[id]={s,e,cuts,...(crop?{crop}:{})};
   if(!same||mode!=='next'){ KK.sel.add(id); if(S.view==='vault') VT.sel.add(id); }
   CL.id=null;
   S.view==='vault'?vtRender():renderMedia();
@@ -1730,7 +1731,7 @@ function vtNext(){
   const g=VT.q.shift(); $('vnext').innerHTML=''; if(!g){ vtRender(); return; }
   VT.cur=g; const mute=$('vmute').checked, names=[...new Set(g.map(x=>x.owner))];
   const text=TPL.useMsg===false?'':fillTpl(TPL.list[TPL.cur]||'',names.length>1?names:names[0]);
-  const list=g.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],name:x.owner}; });
+  const list=g.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',name:x.owner}; });
   if(mute||g.some(x=>KK.clips[x.id])){
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,text):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ VT.busy=true; vtRender(); } return;
