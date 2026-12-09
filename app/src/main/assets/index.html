@@ -1455,7 +1455,8 @@ function openClip(id){
   const c=KK.clips[id]||{s:0,e:dur};
   /* 12/8 편집 앱 방식 자르기 화면 (폰 화면으로 열림). 안 열리면 예전 화면 */
   try{ if(window.Kakao&&Kakao.openEditor){ CL={id,dur,t:null,cuts:[]};
-      if(!Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1))) toast('편집 화면을 못 열었어요: 영상 번호 '+id);
+      const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1));
+      if(er) toast('편집 화면을 못 열었어요 ('+(Kakao.appVersion?Kakao.appVersion():'')+'): '+er);
       return; } }catch(e){ toast('편집 화면 오류: '+e.message); return; }
   CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
   $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;

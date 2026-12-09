@@ -804,14 +804,14 @@ public class MainActivity extends Activity {
         public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
         /** 12/8 편집 앱 방식 자르기 화면 열기 */
         @JavascriptInterface
-        public boolean openEditor(String id, long dur, long s, long e, String cuts, boolean all) {
+        public String openEditor(String id, long dur, long s, long e, String cuts, boolean all) {
             try {
                 Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
                 // 12/8 영상 번호는 'k277988' 처럼 앞에 글자가 붙어 있어서 → 실제 영상 주소로 넘김
                 Uri u = shareUris.get(id);
                 if (u == null) {
                     String dg = id.replaceAll("[^0-9]", "");
-                    if (dg.isEmpty()) return false;
+                    if (dg.isEmpty()) return "영상 주소 없음 (" + id + ")";
                     u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(dg));
                 }
                 i.putExtra(ClipEditActivity.EX_ID, id);
@@ -821,9 +821,15 @@ public class MainActivity extends Activity {
                 i.putExtra(ClipEditActivity.EX_E, e);
                 i.putExtra(ClipEditActivity.EX_CUTS, cuts);
                 i.putExtra(ClipEditActivity.EX_ALL, all);
-                main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Exception ex) { toast("자르기 화면을 열 수 없어요"); } });
-                return true;
-            } catch (Exception ex) { return false; }
+                main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Throwable ex) { toast("자르기 화면 오류: " + ex); } });
+                return "";
+            } catch (Throwable ex) { return String.valueOf(ex); }
+        }
+
+        /** 앱 버전 (화면에서 확인용) */
+        @JavascriptInterface
+        public String appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ex) { return "?"; }
         }
 
         /** 12/8 자르기 화면 재생용: 갤러리 영상의 실제 파일 위치 */
