@@ -1449,13 +1449,22 @@ const mmss=ms=>{ const t=Math.max(0,Math.round(ms/100)/10), m=Math.floor(t/60), 
 
 /* ---------- ✂️ 구간 정하기 ---------- */
 let CL={id:null,dur:0,t:null,cuts:[]};
+/* 12/8 '다음 영상' 순서: 여러 개 골랐으면 고른 것들, 아니면 같은 아이 묶음 (화면 순서, 영상만) */
+function clipQueue(id){
+  const attr=S.view==='vault'?'data-vcut':'data-cut', sel=S.view==='vault'?VT.sel:KK.sel;
+  const all=[...document.querySelectorAll('['+attr+']')], ids=all.map(b=>b.getAttribute(attr));
+  if(sel.size>1&&sel.has(id)) return ids.filter(x=>sel.has(x));
+  const b=all.find(b=>b.getAttribute(attr)===String(id)), card=b&&b.closest('.kc'), grid=card&&card.parentElement;
+  return grid?[...grid.querySelectorAll('['+attr+']')].map(b=>b.getAttribute(attr)):[String(id)];
+}
 function openClip(id){
   const x=(KK.media||[]).find(m=>m.id===id); if(!x) return;
   const dur=x.dur||0; if(dur<500){ toast('영상 길이를 몰라서 자를 수 없어요'); return; }
   const c=KK.clips[id]||{s:0,e:dur};
   /* 12/8 편집 앱 방식 자르기 화면 (폰 화면으로 열림). 안 열리면 예전 화면 */
   try{ if(window.Kakao&&Kakao.openEditor){ CL={id,dur,t:null,cuts:[]};
-      const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1));
+      const q=clipQueue(id), qi=q.indexOf(String(id)); CL.queue=q;
+      const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1),q.length>1&&qi>=0?(qi+1)+'/'+q.length:'');
       if(er) toast('편집 화면을 못 열었어요 ('+(Kakao.appVersion?Kakao.appVersion():'')+'): '+er);
       return; } }catch(e){ toast('편집 화면 오류: '+e.message); return; }
   CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
@@ -1544,9 +1553,14 @@ window.onClipEdited=(id,s,e,cuts,mode)=>{
   if(mode==='all'&&S.view==='vault'){
     CL={id,dur,t:null,cuts:cuts||[]}; $('cs').max=$('ce').max=dur; $('cs').value=s; $('ce').value=e; clipApplyAll(); return; }
   cuts=(cuts||[]).filter(x=>x[1]-x[0]>=100);
-  if(s<=0&&e>=dur-50&&!cuts.length) delete KK.clips[id]; else KK.clips[id]={s,e,cuts};
-  KK.sel.add(id); if(S.view==='vault') VT.sel.add(id); CL.id=null;
-  S.view==='vault'?vtRender():renderMedia(); toast('자른 구간을 저장했어요');
+  const same=s<=0&&e>=dur-50&&!cuts.length, had=!!KK.clips[id], q=CL.queue||[];
+  if(same) delete KK.clips[id]; else KK.clips[id]={s,e,cuts};
+  if(!same||mode!=='next'){ KK.sel.add(id); if(S.view==='vault') VT.sel.add(id); }
+  CL.id=null;
+  S.view==='vault'?vtRender():renderMedia();
+  if(mode==='next'){ const nx=q[q.indexOf(String(id))+1];
+    if(nx){ toast(same&&!had?'다음 영상이에요':'저장하고 다음 영상이에요'); setTimeout(()=>S.view==='vault'?vtOpenClip(nx):openClip(nx),150); return; } }
+  toast(same?'바뀐 게 없어요':'자른 구간을 저장했어요');
 };
 function clipClear(){ delete KK.clips[CL.id]; closeClip(); S.view==='vault'?vtRender():renderMedia(); }
 

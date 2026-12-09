@@ -804,7 +804,7 @@ public class MainActivity extends Activity {
         public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
         /** 12/8 편집 앱 방식 자르기 화면 열기 */
         @JavascriptInterface
-        public String openEditor(String id, long dur, long s, long e, String cuts, boolean all) {
+        public String openEditor(String id, long dur, long s, long e, String cuts, boolean all, String nav) {
             try {
                 Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
                 // 12/8 영상 번호는 'k277988' 처럼 앞에 글자가 붙어 있어서 → 실제 영상 주소로 넘김
@@ -821,6 +821,7 @@ public class MainActivity extends Activity {
                 i.putExtra(ClipEditActivity.EX_E, e);
                 i.putExtra(ClipEditActivity.EX_CUTS, cuts);
                 i.putExtra(ClipEditActivity.EX_ALL, all);
+                i.putExtra(ClipEditActivity.EX_NAV, nav == null ? "" : nav);
                 main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Throwable ex) { toast("자르기 화면 오류: " + ex); } });
                 return "";
             } catch (Throwable ex) { return String.valueOf(ex); }

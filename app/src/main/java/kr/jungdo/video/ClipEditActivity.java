@@ -56,7 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ClipEditActivity extends Activity {
 
-    static final String EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
+    static final String EX_NAV = "nav", EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
 
     private static final int BG = 0xFF141414, PANEL = 0xFF1E1E1E, LINE = 0xFFFF3355, ACCENT = 0xFFFEE500, SUB = 0xFF9A9A9A;
 
@@ -130,7 +130,7 @@ public class ClipEditActivity extends Activity {
         if (e0 - cur >= 100) segs.add(new long[]{cur, e0});
         if (segs.isEmpty()) segs.add(new long[]{0, dur});
 
-        buildUi(in.getBooleanExtra(EX_ALL, false));
+        buildUi(in.getBooleanExtra(EX_ALL, false), in.getStringExtra(EX_NAV));
         startPlayer();
         startThumbs();
     }
@@ -168,7 +168,10 @@ public class ClipEditActivity extends Activity {
         return v;
     }
 
-    private void buildUi(boolean applyAll) {
+    private void buildUi(boolean applyAll, String nav) {
+        // nav: "2/5" = 5개 중 2번째 (마지막이 아니면 '다음' 버튼)
+        int navI = 0, navN = 0;
+        try { if (nav != null && nav.contains("/")) { navI = Integer.parseInt(nav.split("/")[0]); navN = Integer.parseInt(nav.split("/")[1]); } } catch (Exception ignored) {}
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -181,7 +184,7 @@ public class ClipEditActivity extends Activity {
         close.setPadding((int) dp(10), (int) dp(8), (int) dp(10), (int) dp(8));
         close.setOnClickListener(v -> onBackPressed());
         top.addView(close);
-        TextView title = label("영상 자르기", 16, Color.WHITE, true);
+        TextView title = label(navN > 1 ? ("영상 자르기  " + navI + " / " + navN) : "영상 자르기", 16, Color.WHITE, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         title.setGravity(Gravity.CENTER);
         top.addView(title, tp);
@@ -192,9 +195,17 @@ public class ClipEditActivity extends Activity {
             ap.rightMargin = (int) dp(8);
             top.addView(all, ap);
         }
-        TextView ok = pill("완료", ACCENT, 0xFF191919);
+        TextView ok = pill("완료", navN > 1 && navI < navN ? 0xFF3A3A3A : ACCENT, navN > 1 && navI < navN ? Color.WHITE : 0xFF191919);
         ok.setOnClickListener(v -> done("one"));
         top.addView(ok);
+        if (navN > 1 && navI < navN) {
+            // 저장하고 다음 영상 바로 열기
+            TextView nx = pill("다음 영상", ACCENT, 0xFF191919);
+            nx.setOnClickListener(v -> done("next"));
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            np.leftMargin = (int) dp(8);
+            top.addView(nx, np);
+        }
         root.addView(top);
 
         // 영상
