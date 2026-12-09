@@ -700,7 +700,13 @@ public class MainActivity extends Activity {
                 try {
                     JSONArray a = new JSONArray(idsJson);
                     List<Uri> us = new ArrayList<>();
-                    for (int k = 0; k < a.length(); k++) us.add(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(a.getString(k))));
+                    for (int k = 0; k < a.length(); k++) {
+                        // 12/9 영상 번호는 'k279849'처럼 앞에 글자가 붙어 있음 → 실제 영상 주소로
+                        String id = a.getString(k);
+                        Uri u = shareUris.get(id);
+                        if (u == null) { String dg = id.replaceAll("[^0-9]", ""); if (!dg.isEmpty()) u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(dg)); }
+                        if (u != null) us.add(u);
+                    }
                     if (us.isEmpty()) return;
                     if (Build.VERSION.SDK_INT >= 30) {
                         android.app.PendingIntent pi = MediaStore.createTrashRequest(getContentResolver(), us, true);
@@ -887,7 +893,7 @@ public class MainActivity extends Activity {
         /** 12/8 자르기 화면 재생용: 갤러리 영상의 실제 파일 위치 */
         @JavascriptInterface
         public String mediaPath(String id) {
-            try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id)),
+            try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id.replaceAll("[^0-9]", ""))),
                     new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
                 if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
             } catch (Exception ignored) {}
