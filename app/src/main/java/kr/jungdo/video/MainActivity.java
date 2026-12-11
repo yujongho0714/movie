@@ -1047,7 +1047,7 @@ public class MainActivity extends Activity {
                 EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mb.build());
                 List<AudioProcessor> aps = new ArrayList<>();
                 List<androidx.media3.common.Effect> vfx = new ArrayList<>();
-                if (mute) {
+                if (it.optBoolean("mute", mute)) {   // 12/11 영상마다 (줄넘기는 소리 그대로)
                     ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
                     for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
                     aps.add(silent);
@@ -1895,7 +1895,9 @@ public class MainActivity extends Activity {
                 String ro = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION); if (ro != null) rot = Integer.parseInt(ro);
             } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
             long bps = (size > 0 && dur > 0) ? size * 8000L / dur : 0;
-            if (bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
+            // 12/11 줄넘기 말고는 소리를 빼고 올림 (작아도 소리 빼려고 한 번 거침)
+            boolean keepSound = "줄넘기".equals(a[7]);
+            if (keepSound && bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
             final int dw = (rot % 180 == 0) ? w : h, dh = (rot % 180 == 0) ? h : w;
             main.post(() -> vaultShrink(a, src, dw, dh));
         });
@@ -1906,10 +1908,18 @@ public class MainActivity extends Activity {
             final File out = new File(dir, "vault_" + System.nanoTime() + ".mp4");
             EditedMediaItem.Builder eb = new EditedMediaItem.Builder(MediaItem.fromUri(src));
             int lng = Math.max(dw, dh);
+            List<AudioProcessor> aps = new ArrayList<>();
+            List<Effect> vfx = new ArrayList<>();
             if (lng > 1280 && dw > 0 && dh > 0) {   // 1280보다 크면 720p로 (폰 화면에서는 차이 거의 없음)
                 float k = 1280f / lng; int tw = Math.round(dw * k / 2f) * 2, th = Math.round(dh * k / 2f) * 2;
-                eb.setEffects(new Effects(Collections.<AudioProcessor>emptyList(), ImmutableList.<Effect>of(Presentation.createForWidthAndHeight(tw, th, Presentation.LAYOUT_SCALE_TO_FIT))));
+                vfx.add(Presentation.createForWidthAndHeight(tw, th, Presentation.LAYOUT_SCALE_TO_FIT));
             }
+            if (!"줄넘기".equals(a[7])) {   // 12/11 줄넘기 말고는 소리 0 (트랙은 둠)
+                ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
+                for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
+                aps.add(silent);
+            }
+            if (!aps.isEmpty() || !vfx.isEmpty()) eb.setEffects(new Effects(aps, vfx));
             Transformer t = new Transformer.Builder(this)
                     .setVideoMimeType(MimeTypes.VIDEO_H264)
                     .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(VAULT_BPS).build()).build())

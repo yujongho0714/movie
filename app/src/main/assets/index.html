@@ -171,6 +171,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .vrow{display:flex;align-items:center;gap:8px}
 .vrow .chev{color:var(--sub);font-size:13px}
 .vbadge{font-size:11.5px;font-weight:800;color:#141414;background:var(--accent);border-radius:999px;padding:2px 8px}
+.vdone{font-size:11.5px;font-weight:800;color:#fff;background:#2f6f3e;border-radius:999px;padding:2px 8px;margin-right:6px}.vdone.fresh{background:#c2410c}
 #vnext{position:sticky;top:0;z-index:5}
 </style>
 </head>
@@ -287,7 +288,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="tabs" id="vfil"></div>
     <div class="box" style="margin:8px 0">
       <div style="display:flex;gap:6px"><button class="btn" style="margin:0;padding:9px" onclick="vtPickAll()">보이는 영상 모두 선택</button><button class="btn" style="margin:0;padding:9px" onclick="vtClear()">선택 해제</button></div>
-      <label class="mute" style="display:block;margin-top:8px"><input type="checkbox" id="vmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기</label>
+      <label class="mute" style="display:block;margin-top:8px"><input type="checkbox" id="vmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
       <label class="mute" style="display:block;margin-top:4px"><input type="checkbox" id="vsep" checked> 👤 아이별로 따로 보내기 (형제는 같이 묶어서)</label>
       <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('태권도')">🥋 태권도로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('줄넘기')">🪢 줄넘기로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('')">해제</button></div>
     </div>
@@ -354,7 +355,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="saveTpl()">이 문구로 저장 (<span id="tplname"></span>)</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="newTpl()">+ 새 문구</button></div>
     <div class="sub" style="margin:6px 0 0;font-size:11.5px">문구 안의 <b>{이름이}</b>는 아이 이름으로 바뀌어요 (오름 → 오름이, 시우 → 시우가). {이름} {성명}도 돼요.</div>
   </div>
-  <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기</label>
+  <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
   <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">💬 카톡으로 보내기</button>
 </div></div>
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
@@ -1449,12 +1450,12 @@ function kSelect(w){ const m=KK.media||[], now=Date.now();
 function kSend(){
   if(!KK.sel.size||!KK.cur||KK.busy) return;
   const items=(KK.media||[]).filter(x=>KK.sel.has(x.id));
-  const mute=$('kmute').checked, edited=mute||items.some(x=>KK.clips[x.id]);
+  const mute=$('kmute').checked, edited=(mute&&items.some(x=>!isRope(x)))||items.some(x=>KK.clips[x.id]);
   const mb=items.reduce((a,x)=>a+(x.mb||0),0);
   if(!edited&&mb>300&&!confirm(`고른 영상이 ${Math.round(mb)}MB예요. 카톡에서 너무 크면 안 보내질 수 있어요. 그래도 보낼까요?`)) return;
   if(edited&&Kakao.shareKakaoEdited){
     // ✂️ 구간 · 🔇 음소거 → 새 영상을 만든 뒤 보냄 (원본은 그대로)
-    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',name:x.owner||KK.cur}; });
+    const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',mute:mute&&!isRope(x),name:x.owner||KK.cur}; });
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,curMsg()):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ KK.busy=true; KK.sendCnt=list.length; $('ksend').disabled=true; $('ksend').textContent='영상 만드는 중…'; }
     return;
@@ -1638,6 +1639,8 @@ const vtAll=()=>Object.values(VT.cache).flat();
 const vtById=id=>vtAll().find(m=>m.id===id);
 const vtLastIds=list=>{ const l=(list||[]).slice().sort((a,b)=>b.ms-a.ms); if(!l.length) return []; return l.filter(m=>sameDay(m.ms,l[0].ms)).map(m=>m.id); };
 const vtMon=ms=>(new Date(ms).getMonth()+1)+'월';
+/* 12/11 줄넘기 영상인지 (줄넘기는 촬영 때 음악이 들어가 있어서 소리 그대로) */
+const isRope=x=>((VT.tag||{})[x.id]||x.kind||'')==='줄넘기'||/줄넘기/.test(x.folder||'');
 const vtFil=l=>(l||[]).filter(m=>(VT.mon==='전체'||vtMon(m.ms)===VT.mon)&&(VT.tp==='전체'||(VT.tag[m.id]||'미지정')===VT.tp));
 const sibKey=n=>{ const i=(SIB||[]).findIndex(g=>g.includes(n)); return i<0?n:'S'+i; };
 function vtSetTag(t){ if(!VT.sel.size){ toast('영상을 먼저 골라 주세요'); return; } VT.sel.forEach(id=>{ if(t) VT.tag[id]=t; else delete VT.tag[id]; }); try{localStorage.setItem('jd2_vtag_v1',JSON.stringify(VT.tag));}catch(e){} vtRender(); toast(t?`${VT.sel.size}개를 ${t}로 지정했어요`:'지정을 해제했어요'); }
@@ -1651,11 +1654,27 @@ function vtGot(n,arr){
 function vtKids(){
   const now=Date.now(), F={'오늘':k=>sameDay(k.last,now),'이번 주':k=>now-k.last<7*864e5,'전체':()=>true};
   const q=$('vsearch').value.trim();
-  return {F,arr:KK.kids.filter(F[VT.f]||F['전체']).filter(k=>kMatch(k.n,q)).filter(k=>{ if(VT.mon==='전체'&&VT.tp==='전체') return true; const l=VT.cache[k.n]; return !l||vtFil(l).length; }).sort((a,b)=>VT.f==='전체'?byRoster(a.n,b.n):b.last-a.last)};
+  return {F,arr:KK.kids.filter(F[VT.f]||F['전체']).filter(k=>kMatch(k.n,q)).filter(k=>{ if(VT.mon==='전체'&&VT.tp==='전체') return true; const l=VT.cache[k.n]; return !l||vtFil(l).length; }).sort((a,b)=>{ const da=vtDone(a), db=vtDone(b), ra=da&&!da.fresh?1:0, rb=db&&!db.fresh?1:0; return (ra-rb)||(VT.f==='전체'?byRoster(a.n,b.n):b.last-a.last); })};
 }
 function vtCard(x){
   const on=VT.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'', cl=KK.clips[x.id];
   return `<div class="kc ${on?'on':''}" data-vid="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">🎬</div>`}<span class="ck">${on?'✓':''}</span><button class="pl" data-vplay="${x.id}">▶</button><button class="cut" data-vcut="${x.id}">✂️</button>${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${VT.tag[x.id]?esc(VT.tag[x.id])+' · ':''}${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}</div></div>`;
+}
+/* 12/11 아이별 '수정 완료' 표시: 다 보고 고친 아이는 흐리게 + 아래로, 그 뒤 새로 찍은 영상이 생기면 '새 영상 N' */
+function vtDone(k){
+  const d=(S.vdone||{})[k.n]; if(!d) return null;
+  const list=VT.cache[k.n];
+  const fresh=list?list.filter(m=>!d.ids.includes(m.id)).length:Math.max(0,(k.cnt||0)-(d.n||0));
+  return {at:d.at,fresh};
+}
+function vtToggleDone(n){
+  S.vdone=S.vdone||{};
+  if(S.vdone[n]){ delete S.vdone[n]; save(); vtRender(); return toast(`${n} 수정완료를 취소했어요`); }
+  const list=VT.cache[n]||[], k=(KK.kids||[]).find(x=>x.n===n);
+  S.vdone[n]={at:Date.now(),ids:list.map(m=>m.id),n:k?k.cnt:list.length};
+  list.forEach(m=>VT.sel.delete(m.id));
+  if(VT.open===n) VT.open=null;
+  save(); vtRender(); toast(`${n} 수정 완료 · 새 영상이 생기면 다시 알려 드려요`);
 }
 function vtRender(){
   if(S.view!=='vault') return;
@@ -1668,8 +1687,9 @@ function vtRender(){
   if(!KK.loaded){ $('vlist').innerHTML='<div class="empty">폴더에서 영상을 찾는 중…</div>'; }
   else $('vlist').innerHTML=arr.length?arr.map(k=>{
     const open=VT.open===k.n, list=VT.cache[k.n], fl=vtFil(list), ns=fl.filter(m=>VT.sel.has(m.id)).length;
-    let h=`<div class="row" data-vk="${enc(k.n)}"><span class="nm vrow">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))} · 영상 ${list?fl.length:k.cnt}개 · 마지막 ${k.last?hm(k.last):'-'}</span></span>${ns?`<span class="vbadge">✓ ${ns}</span>`:''}<span class="chev">${open?'▲':'▼'}</span></div>`;
-    if(open) h+=`<div class="names" style="padding:6px 0 10px">`+(list?`<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vlast="${enc(k.n)}">최근 날 것 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vall="${enc(k.n)}">이 아이 전체 선택</button></div><div class="kgrid">${fl.map(vtCard).join('')}</div>`:'<div class="empty">영상 불러오는 중…</div>')+`</div>`;
+    const dn=vtDone(k), dz=dn&&!dn.fresh;
+    let h=`<div class="row" data-vk="${enc(k.n)}" style="${dz?'opacity:.55':''}"><span class="nm vrow">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))} · 영상 ${list?fl.length:k.cnt}개 · 마지막 ${k.last?hm(k.last):'-'}</span></span>${dn?`<span class="vdone${dn.fresh?' fresh':''}">${dn.fresh?'새 영상 '+dn.fresh:'수정완료'}</span>`:''}${ns?`<span class="vbadge">✓ ${ns}</span>`:''}<span class="chev">${open?'▲':'▼'}</span></div>`;
+    if(open) h+=`<div class="names" style="padding:6px 0 10px">`+(list?`<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vlast="${enc(k.n)}">최근 날 것 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vall="${enc(k.n)}">이 아이 전체 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px;${dn?'':'background:#2f6f3e;border-color:#2f6f3e;color:#fff'}" data-vdone="${enc(k.n)}">${dn?'수정완료 취소':'수정 완료'}</button></div><div class="kgrid">${fl.map(vtCard).join('')}</div>`:'<div class="empty">영상 불러오는 중…</div>')+`</div>`;
     return h; }).join(''):'<div class="empty">영상이 있는 아이가 없어요. 위에서 [이번 주]나 [전체]를 눌러 보세요.</div>';
   const n=VT.sel.size, owners=new Set(vtAll().filter(m=>VT.sel.has(m.id)).map(m=>m.owner));
   $('vinfo').textContent=VT.busy?'영상 만드는 중…':((VT.auto.size||VT.wait.size)?`불러오는 중… (${VT.auto.size||VT.wait.size}명 남음)`:`${n}개 · ${owners.size}명`);
@@ -1678,6 +1698,7 @@ function vtRender(){
 $('vlist').addEventListener('click',e=>{
   const pl=e.target.closest('[data-vplay]'); if(pl){ Kakao.playMedia(pl.dataset.vplay); return; }
   const cu=e.target.closest('[data-vcut]'); if(cu){ vtOpenClip(cu.dataset.vcut); return; }
+  const dd=e.target.closest('[data-vdone]'); if(dd){ vtToggleDone(dec(dd.dataset.vdone)); return; }
   const la=e.target.closest('[data-vlast]'); if(la){ vtLastIds(vtFil(VT.cache[dec(la.dataset.vlast)])).forEach(id=>VT.sel.add(id)); vtRender(); return; }
   const al=e.target.closest('[data-vall]'); if(al){ vtFil(VT.cache[dec(al.dataset.vall)]).forEach(m=>VT.sel.add(m.id)); vtRender(); return; }
   const c=e.target.closest('[data-vid]'); if(c){ const id=c.dataset.vid; VT.sel.has(id)?VT.sel.delete(id):VT.sel.add(id); vtRender(); return; }
@@ -1731,8 +1752,8 @@ function vtNext(){
   const g=VT.q.shift(); $('vnext').innerHTML=''; if(!g){ vtRender(); return; }
   VT.cur=g; const mute=$('vmute').checked, names=[...new Set(g.map(x=>x.owner))];
   const text=TPL.useMsg===false?'':fillTpl(TPL.list[TPL.cur]||'',names.length>1?names:names[0]);
-  const list=g.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',name:x.owner}; });
-  if(mute||g.some(x=>KK.clips[x.id])){
+  const list=g.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',mute:mute&&!isRope(x),name:x.owner}; });
+  if((mute&&g.some(x=>!isRope(x)))||g.some(x=>KK.clips[x.id])){
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,text):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ VT.busy=true; vtRender(); } return;
   }
