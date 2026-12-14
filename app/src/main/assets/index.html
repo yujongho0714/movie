@@ -1341,7 +1341,14 @@ const LOG_KEY='jd2_sentlog_v1';
 let SLOG=[]; try{ SLOG=JSON.parse(localStorage.getItem(LOG_KEY))||[]; }catch(e){}
 const saveSent=()=>{ const lim=Date.now()-90*864e5; SLOG=SLOG.filter(x=>x.ms>lim); try{ localStorage.setItem(SENT_KEY,JSON.stringify(SENT)); localStorage.setItem(LOG_KEY,JSON.stringify(SLOG)); }catch(e){} };
 const sentToday=n=>SENT[n]&&sameDay(SENT[n],Date.now());
-let KK={kids:[],loaded:false,f:'오늘',cur:null,media:[],sel:new Set(),done:null,clips:{},busy:false};
+/* 12/14 편집한 내용(구간·삭제·크롭)은 앱을 껐다 켜도 남게 폰에 저장 */
+const CLIP_KEY='jd2_clips';
+function clipStore(){
+  let o={}; try{ o=JSON.parse(localStorage.getItem(CLIP_KEY)||'{}')||{}; }catch(e){}
+  let t=null; const flush=()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ localStorage.setItem(CLIP_KEY,JSON.stringify(o)); }catch(e){} },300); };
+  return new Proxy(o,{ set(x,k,v){ x[k]=v; flush(); return true; }, deleteProperty(x,k){ delete x[k]; flush(); return true; } });
+}
+let KK={kids:[],loaded:false,f:'오늘',cur:null,media:[],sel:new Set(),done:null,clips:clipStore(),busy:false};
 function sameDay(a,b){ if(!a||!b) return false; const x=new Date(a),y=new Date(b); return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate(); }
 const hm=ms=>{ const d=new Date(ms),p=x=>String(x).padStart(2,'0'); return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 function kMatch(n,q){ q=q.replace(/\s/g,''); if(!q) return true; if(/^[ㄱ-ㅎ]+$/.test(q)){ const c=cho(n); return c.startsWith(q)||c.slice(1).startsWith(q); } return n.includes(q); }
@@ -1394,7 +1401,7 @@ function permBox(){ if(!window.Kakao||!Kakao.hasMediaPerm||Kakao.hasMediaPerm())
 document.addEventListener('visibilitychange',()=>{ if(document.hidden||!window.Kakao||!Kakao.hasMediaPerm) return; const ok=Kakao.hasMediaPerm(); if(ok&&window.__permWas===false){ toast('갤러리 권한이 허용됐어요'); loadKids(); } window.__permWas=ok; });
 function openMedia(n){
   if(!window.Kakao){ toast('앱에서만 돼요'); return; }
-  KK.cur=n; KK.media=null; KK.sel=new Set(); KK.done=null; KK.clips={}; KK.busy=false;
+  KK.cur=n; KK.media=null; KK.sel=new Set(); KK.done=null; KK.busy=false;
   KK.names=[n,...sibsOf(n)]; KK.mediaBy={}; KK.wait=new Set(KK.names); KK.missing=[]; KK.msgNames=[n];
   $('kmute').checked=getMute(); renderTpl();
   $('ktitle').textContent='💬 '+KK.names.join(' · '); $('ksub').textContent=KK.names.length>1?'형제 영상까지 찾는 중…':'영상을 불러오는 중…'; $('kmedia').innerHTML=''; updKSend();
