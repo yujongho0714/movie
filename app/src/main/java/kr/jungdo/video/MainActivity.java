@@ -458,8 +458,9 @@ public class MainActivity extends Activity {
     private class Bridge {
         /* 12/7 학부모 영상함(Firebase Storage)에 영상 올리기 — 끝나면 window.onVaultDone(id, ok, msg) */
         @JavascriptInterface
-        public void vaultUpload(final String id, final String uri, final String bucket, final String path, final String token, final String fileName, final String kidName, final String kind) {
-            vaultEnqueue(new String[]{id, uri, bucket, path, token, fileName, kidName, kind});
+        public void vaultUpload(final String id, final String uri, final String bucket, final String path, final String token, final String fileName, final String kidName, final String kind, final String edit) {
+            // 12/14 edit = 편집 화면에서 정한 것 {s,e,cuts,crop} (없으면 "") → 그대로 잘라서 올림
+            vaultEnqueue(new String[]{id, uri, bucket, path, token, fileName, kidName, kind, edit == null ? "" : edit});
         }
         /* 12/7 지금 진행 중인 심사 달 (yyyy-MM) */
         @JavascriptInterface
@@ -1897,7 +1898,8 @@ public class MainActivity extends Activity {
             long bps = (size > 0 && dur > 0) ? size * 8000L / dur : 0;
             // 12/11 줄넘기 말고는 소리를 빼고 올림 (작아도 소리 빼려고 한 번 거침)
             boolean keepSound = "줄넘기".equals(a[7]);
-            if (keepSound && bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
+            boolean edited = a.length > 8 && a[8] != null && a[8].length() > 2;
+            if (keepSound && !edited && bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
             final int dw = (rot % 180 == 0) ? w : h, dh = (rot % 180 == 0) ? h : w;
             main.post(() -> vaultShrink(a, src, dw, dh));
         });
@@ -1906,12 +1908,19 @@ public class MainActivity extends Activity {
         try {
             File dir = new File(getCacheDir(), "videos"); if (!dir.exists()) dir.mkdirs();
             final File out = new File(dir, "vault_" + System.nanoTime() + ".mp4");
-            EditedMediaItem.Builder eb = new EditedMediaItem.Builder(MediaItem.fromUri(src));
-            int lng = Math.max(dw, dh);
+            // 12/14 편집 화면에서 정한 시작·끝·지운 구간·화면 크롭
+            JSONObject ed = null;
+            try { if (a.length > 8 && a[8] != null && a[8].length() > 2) ed = new JSONObject(a[8]); } catch (Exception ignored) {}
+            float cx = 0, cy = 0, cw = 1, chh = 1;
+            String cr = ed == null ? "" : ed.optString("crop", "");
+            if (!cr.isEmpty()) { String[] cq = cr.split(","); cx = Float.parseFloat(cq[0]); cy = Float.parseFloat(cq[1]); cw = Float.parseFloat(cq[2]); chh = Float.parseFloat(cq[3]); }
+            int ow = Math.round(dw * cw), oh = Math.round(dh * chh);
+            int lng = Math.max(ow, oh);
             List<AudioProcessor> aps = new ArrayList<>();
             List<Effect> vfx = new ArrayList<>();
-            if (lng > 1280 && dw > 0 && dh > 0) {   // 1280보다 크면 720p로 (폰 화면에서는 차이 거의 없음)
-                float k = 1280f / lng; int tw = Math.round(dw * k / 2f) * 2, th = Math.round(dh * k / 2f) * 2;
+            if (!cr.isEmpty()) vfx.add(new androidx.media3.effect.Crop(-1 + 2 * cx, -1 + 2 * (cx + cw), 1 - 2 * (cy + chh), 1 - 2 * cy));
+            if (lng > 1280 && ow > 0 && oh > 0) {   // 1280보다 크면 720p로 (폰 화면에서는 차이 거의 없음)
+                float k = 1280f / lng; int tw = Math.round(ow * k / 2f) * 2, th = Math.round(oh * k / 2f) * 2;
                 vfx.add(Presentation.createForWidthAndHeight(tw, th, Presentation.LAYOUT_SCALE_TO_FIT));
             }
             if (!"줄넘기".equals(a[7])) {   // 12/11 줄넘기 말고는 소리 0 (트랙은 둠)
@@ -1919,7 +1928,37 @@ public class MainActivity extends Activity {
                 for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
                 aps.add(silent);
             }
-            if (!aps.isEmpty() || !vfx.isEmpty()) eb.setEffects(new Effects(aps, vfx));
+            // 남길 조각들
+            ArrayList<long[]> segs = new ArrayList<>();
+            if (ed != null) {
+                long sMs = ed.optLong("s", 0), eMs = ed.optLong("e", 0), cur = Math.max(0, sMs);
+                JSONArray cj = ed.optJSONArray("cuts");
+                if (cj != null) for (int ci = 0; ci < cj.length(); ci++) {
+                    JSONArray cc = cj.getJSONArray(ci); long ca = cc.getLong(0), cz = cc.getLong(1);
+                    if (ca - cur >= 100) segs.add(new long[]{cur, ca});
+                    cur = Math.max(cur, cz);
+                }
+                if (eMs == 0 || eMs - cur >= 100) segs.add(new long[]{cur, eMs > cur ? eMs : 0});
+            }
+            if (segs.isEmpty()) segs.add(new long[]{0, 0});
+            ArrayList<EditedMediaItem> pieces = new ArrayList<>();
+            for (long[] sg : segs) {
+                MediaItem.Builder mb = new MediaItem.Builder().setUri(src);
+                if (sg[0] > 0 || sg[1] > 0) {
+                    MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(Math.max(0, sg[0]));
+                    if (sg[1] > sg[0]) cb.setEndPositionMs(sg[1]);
+                    mb.setClippingConfiguration(cb.build());
+                }
+                EditedMediaItem.Builder pb = new EditedMediaItem.Builder(mb.build());
+                List<AudioProcessor> pa = new ArrayList<>();
+                if (!aps.isEmpty()) {   // 조각마다 따로 (소리 처리기는 같이 쓰면 안 됨)
+                    ChannelMixingAudioProcessor sil = new ChannelMixingAudioProcessor();
+                    for (int ch = 1; ch <= 8; ch++) sil.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
+                    pa.add(sil);
+                }
+                if (!pa.isEmpty() || !vfx.isEmpty()) pb.setEffects(new Effects(pa, new ArrayList<>(vfx)));
+                pieces.add(pb.build());
+            }
             Transformer t = new Transformer.Builder(this)
                     .setVideoMimeType(MimeTypes.VIDEO_H264)
                     .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(VAULT_BPS).build()).build())
@@ -1927,7 +1966,8 @@ public class MainActivity extends Activity {
                         @Override public void onCompleted(Composition composition, ExportResult exportResult) { io.execute(() -> vaultSend(a, Uri.fromFile(out), out)); }
                         @Override public void onError(Composition composition, ExportResult exportResult, ExportException e) { out.delete(); io.execute(() -> vaultSend(a, src, null)); }   // 못 줄이면 원본 그대로
                     }).build();
-            t.start(eb.build(), out.getAbsolutePath());
+            if (pieces.size() == 1) t.start(pieces.get(0), out.getAbsolutePath());
+            else t.start(new Composition.Builder(new EditedMediaItemSequence(ImmutableList.copyOf(pieces), false)).build(), out.getAbsolutePath());
         } catch (Exception e) { io.execute(() -> vaultSend(a, src, null)); }
     }
     private void vaultSend(String[] a, Uri src, File tmp) {

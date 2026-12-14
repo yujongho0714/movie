@@ -100,7 +100,7 @@ button{cursor:pointer}
       <div class="brand big"><img src="mark.png" alt="용인대 정도 태권도 마크"><span>용인대 정도 태권도 2관</span></div>
       <h1>심사 영상 저장소</h1>
       <p style="margin:0;font-size:14px;line-height:1.6;color:#DCE3F8">아이 이름과 어머님 또는 아버님 휴대폰 뒷번호 4자리를 넣으면, 우리 아이 수업과 심사 영상을 볼 수 있어요.</p>
-      <p class="keep">보관 기간: 영상은 올라온 날부터 <b>한 달 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 오래 간직하실 영상은 기간 안에 저장해 주세요.</p>
+      <p class="keep">보관 기간: 영상은 올라온 날부터 <b>일주일 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 오래 간직하실 영상은 기간 안에 저장해 주세요.</p>
       <div class="belt" aria-hidden="true"><i style="background:#141414"></i><i style="background:#C62B2B"></i></div>
     </div>
     <div class="login-body">
@@ -125,7 +125,7 @@ button{cursor:pointer}
       <div class="belt" id="belt" aria-hidden="true"></div>
     </div>
     <nav class="months" id="months" aria-label="달 고르기"></nav>
-    <p style="margin:12px 22px 0;font-size:13px;color:var(--sub);line-height:1.6">영상은 올라온 날부터 <b style="color:var(--ink)">한 달 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 간직하고 싶은 영상은 <b style="color:var(--ink)">폰에 저장</b>해 두세요.</p>
+    <p style="margin:12px 22px 0;font-size:13px;color:var(--sub);line-height:1.6">영상은 올라온 날부터 <b style="color:var(--ink)">일주일 동안</b> 볼 수 있고, 그다음엔 자동으로 지워져요. 간직하고 싶은 영상은 <b style="color:var(--ink)">폰에 저장</b>해 두세요.</p>
     <div id="quota" style="display:none;margin:12px 22px 0;padding:12px 14px;border-radius:12px;background:#FFF6DF;color:#5A4410;font-size:14px;line-height:1.6"></div>
     <div class="kinds" id="kinds"></div>
     <div class="list" id="list"></div>
@@ -346,7 +346,7 @@ async function play(it) {
   $('ptitle').textContent = `${V.name} ${KINDS[it.kind]} ${it.at}`;
   $('player').classList.add('on');
   if (!COUNTED.has(it.ref.fullPath)) {
-    let size = 20 * 1024 ** 2; try { const md = await S.getMetadata(it.ref); size = md.size || size; it.until = Date.parse(md.timeCreated) + 31 * 864e5; } catch (e) {}
+    let size = 20 * 1024 ** 2; try { const md = await S.getMetadata(it.ref); size = md.size || size; it.until = Date.parse(md.timeCreated) + 7 * 864e5; } catch (e) {}
     if (!await useQuota(size)) { $('player').classList.remove('on'); return; }
     COUNTED.add(it.ref.fullPath); it.size = size;
   }
