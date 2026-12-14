@@ -572,7 +572,7 @@ async function rosterSync(){
       // 퇴관: 그 달까지만 보이고 다음 달부터 빠져요
       if(x.status==='LEFT'&&String(x.leftMonth||'')<mk) return;
       if(x.staff===true||nm==='유종호'||/^(관장|부관장|사범|코치)$/.test(String(x.grade||'').trim())) return;   // 관장 · 사범은 수련생 아님
-      L.push({id:d.id,nm,g:gradeOfS(x),belt:normBelt(x.belt),jump:String(x.jumpGrade||''),vidKey:String(x.vidKey||'')}) });
+      L.push({id:d.id,nm,g:gradeOfS(x),belt:normBelt(x.belt),jump:String(x.jumpGrade||''),vidKey:String(x.vidKey||''),exams:x.exams||{}}) });
     const cnt={};L.forEach(o=>cnt[o.nm]=(cnt[o.nm]||0)+1);
     const nd={};GRADES.forEach(g=>nd[g]=[]);SID={};INFO={};
     L.forEach(o=>{ const key=cnt[o.nm]>1?`${o.nm}(${o.g})`:o.nm; (nd[o.g]=nd[o.g]||[]).push(key); SID[key]=o.id; INFO[key]=o; });
@@ -629,7 +629,9 @@ function passTkd(n,mode,ex){ mode=mode||'tkd'; ex=ex||exMon();
    · 태권도는 매달 다 올라가니 기본 전체 체크, 줄넘기는 기본 해제(전체 체크 버튼 있음) · 이미 이번 회차에 합격한 아이는 빠짐
    · 합격 처리 = 출결 원생 정보 띠·급 올림 + 심사 기록 → 통합관리 띠 체크 · 심사발표 · 급수증 준비에 바로 반영 */
 let PM={mode:'tkd',sel:{tkd:new Set(),jump:new Set()},init:{}};
-const pmDone=(n,md)=>{ const p=PASS[n], mk=exMon(); return p&&p.mode===md&&(p.ex||monOf(p.day))===mk&&!/처리 중|필요|미지정/.test(p.res||''); };
+/* 이번 회차에 이미 합격(또는 그대로) 처리됐는지: 출결 원생 정보의 심사 기록 기준 (어디서 취소해도 바로 풀려요) */
+const pmRec=(n,md)=>{ const o=INFO[n]; return o&&((o.exams||{})[exMon()]||{})[md]; };
+const pmDone=(n,md)=>{ const r=pmRec(n,md); return !!r&&(r.res==='합격'||r.res==='그대로'); };
 function pmNames(md){
   const mk=exMon(), seen=((S.exSeen||{})[mk]||{})[md]||[];
   const base=$('pm-every')&&$('pm-every').checked?allNames():seen.filter(n=>allNames().includes(n));
@@ -650,15 +652,47 @@ function pmMode(m){ PM.mode=m; pmRender(); }
 function pmAll(on){ const L=pmNames(PM.mode).filter(n=>!pmDone(n,PM.mode)); PM.sel[PM.mode]=new Set(on?L:[]); pmRender(); }
 function pmRender(){
   const md=PM.mode, mk=exMon(), L=pmNames(md), sel=PM.sel[md];
-  $('pm-title').textContent=`${exLabel(mk)} 합격 처리`;
+  $('pm-title').textContent=`${exLabel(mk)} 합격 처리 · 취소`;
   $('pm-sub').innerHTML=$('pm-every').checked?'출결 원생 전체예요.':`이번 회차 촬영 명단에 들어갔던 아이 ${L.length}명이에요. 빠진 아이는 [원생 전체 보기]로 찾아요.`;
   $('pm-mode').innerHTML=['tkd','jump'].map(m=>`<button class="${md===m?'on':''}" onclick="pmMode('${m}')">${m==='tkd'?'태권도':'줄넘기'} <small>${PM.sel[m].size}명</small></button>`).join('');
   $('pm-list').innerHTML=L.length?L.map(n=>{ const d=pmDone(n,md), nx=pmNext(n,md);
-    return `<label class="row" style="gap:10px;${d?'opacity:.5':''}"><input type="checkbox" style="width:22px;height:22px" data-pm="${enc(n)}" ${d?'disabled':''} ${sel.has(n)?'checked':''}><span class="nm" style="flex:1">${esc(n)}<br><span style="color:var(--sub);font-weight:600;font-size:12px">${d?'이미 합격 처리됨 · '+esc(PASS[n].res||''):esc(nx.t)}</span></span></label>`; }).join('')
+    const rc=pmRec(n,md);
+    return `<label class="row" style="gap:10px"><input type="checkbox" style="width:22px;height:22px" data-pm="${enc(n)}" ${d?'disabled':''} ${sel.has(n)?'checked':''}><span class="nm" style="flex:1;${d?'opacity:.6':''}">${esc(n)}<br><span style="color:var(--sub);font-weight:600;font-size:12px">${d?`합격 처리됨 · ${esc(rc.from||'')} → ${esc(rc.to||'')}`:esc(nx.t)}</span></span>${d?`<button class="btn" style="width:auto;margin:0;padding:8px 12px" data-pmx="${enc(n)}">취소</button>`:''}</label>`; }).join('')
     :'<div class="empty">이번 회차 촬영 명단이 아직 없어요. [원생 전체 보기]를 눌러 주세요.</div>';
+  $('pm-list').querySelectorAll('[data-pmx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); pmCancel(dec(b.dataset.pmx),md); });
   $('pm-list').querySelectorAll('[data-pm]').forEach(c=>c.onchange=()=>{ const n=dec(c.dataset.pm); c.checked?sel.add(n):sel.delete(n); pmRender(); });
   const k=[...sel].filter(n=>!pmDone(n,md)).length;
   $('pm-go').textContent=k?`${md==='tkd'?'태권도':'줄넘기'} ${k}명 합격 처리`:'체크한 아이가 없어요'; $('pm-go').disabled=!k;
+}
+/* 합격 취소: 띠·급을 합격 전으로 되돌리고 심사 기록은 '취소'로 남김 (다른 곳에서 그 뒤에 또 바꿨으면 띠는 안 건드림) */
+async function pmCancel(n,md){
+  const sid=SID[n], mk=exMon(), r=pmRec(n,md); if(!sid||!r) return;
+  if(!confirm(`${n} ${md==='tkd'?'태권도':'줄넘기'} 합격을 취소할까요?\n${r.to||''} → ${r.from||''} 로 되돌려요.`)) return;
+  try{ if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+    const ref=AT.fs.doc(AT.db,'students',sid), d=await AT.fs.getDoc(ref); if(!d.exists()) return; const v=d.data(), del=AT.fs.deleteField();
+    const up={exams:{[mk]:{[md]:{...r,res:'취소',was:r.res,cancelAt:Date.now(),cancelSrc:'무비앱'}}}};
+    if(r.res==='합격'&&r.from){
+      if(md==='jump'){ if(String(v.jumpGrade||'').trim()===r.to){ up.jumpGrade=r.from; up.jumpAt=Date.now(); } else toast(`${n} 줄넘기 급이 그사이 ${v.jumpGrade}(으)로 바뀌어서 급은 그대로 뒀어요`); }
+      else{ if(normBelt(v.belt)===r.to){ up.belt=r.from; up.beltManual=true; up.beltAt=Date.now(); } else toast(`${n} 띠가 그사이 ${v.belt}(으)로 바뀌어서 띠는 그대로 뒀어요`); }
+    }
+    if(((v.vidPass||{})[md])===mk) up.vidPass={[md]:del};
+    const lp=v.lastPass||{}; if(lp.at&&(lp.ex===mk||!lp.ex)&&(md==='jump')===/줄넘기/.test(lp.kind||'')) up.lastPass=del;
+    await AT.fs.setDoc(ref,up,{merge:true});
+    if(PASS[n]&&PASS[n].mode===md) delete PASS[n]; atSet('jd2_pass_v1',PASS);
+    PROMO=PROMO.filter(p=>!(p.n===n&&p.mode===md&&p.ex===mk)); atSet('jd2_promo_v1',PROMO);
+    toast(`${n} 합격을 취소했어요`); setTimeout(pmRender,600);
+  }catch(e){ toast('취소 실패: '+(e.code||e.message)); }
+}
+/* 12/14 태권도: 명단에 넣고 [촬영 시작]을 누르면 그 아이들은 바로 합격 처리 (안 될 아이는 나중에 취소) */
+async function autoPassOnShoot(){
+  if(S.mode!=='tkd') return;
+  const mk=exMon(), L=S.checked.filter(n=>SID[n]&&!pmRec(n,'tkd')&&!PROMO.some(p=>p.n===n&&p.mode==='tkd'&&p.ex===mk&&!p.ok));
+  if(!L.length) return;
+  if(!await atReady()){ toast('출결 앱 연결이 안 돼서 합격 처리는 못 했어요 (체크 화면 아래에서 연결)'); return; }
+  L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:'tkd',ex:mk}; PROMO.push({n,mode:'tkd',ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
+  atSet('jd2_pass_v1',PASS); atSet('jd2_promo_v1',PROMO);
+  await runPromo(false);
+  toast(`${exLabel(mk)} 태권도 ${L.length}명 합격 처리했어요 · 취소는 [명단으로 합격 처리]에서`);
 }
 async function pmGo(){
   const md=PM.mode, mk=exMon(), L=[...PM.sel[md]].filter(n=>!pmDone(n,md)); if(!L.length) return;
@@ -882,6 +916,7 @@ function startShoot(){
   if(window.Android&&Android.setMode) Android.setMode(S.mode);
   S.done=S.done.filter(n=>S.checked.includes(n));
   S.view='shoot'; save(); render(); window.scrollTo(0,0);
+  autoPassOnShoot();
 }
 
 /* ---------- ② 촬영 ---------- */

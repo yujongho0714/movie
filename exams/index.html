@@ -116,17 +116,17 @@ const mkOf = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
 /* 그 달에 다니던 아이: 퇴관했어도 퇴관한 달까지는 명단에 있어요 */
 const activeIn = (s, mk) => !s.left || !s.leftMonth || s.leftMonth >= mk;
 function rowsOf(mk, k) {
-  const done = [], keep = [], abs = [], none = [];
+  const done = [], keep = [], abs = [], none = [], cancel = [];
   let any = false;
   ST.forEach((s) => { if (((s.exams[mk] || {})[k])) any = true; });
   ST.forEach((s) => {
     const r = (s.exams[mk] || {})[k];
     if (r) {
       const o = { s, r };
-      if (r.res === '합격') done.push(o); else if (r.res === '미응심') abs.push(o); else keep.push(o);
+      if (r.res === '합격') done.push(o); else if (r.res === '미응심') abs.push(o); else if (r.res === '취소') cancel.push(o); else keep.push(o);
     } else if (any && activeIn(s, mk) && mk <= ymNow) none.push({ s });
   });
-  return { done, keep, abs, none, any };
+  return { done, keep, abs, none, any, cancel };
 }
 const day = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
@@ -152,7 +152,8 @@ function render() {
     </div>
     ${(() => { const g = {}; R.done.forEach((o) => { const t = o.r.to || '?'; g[t] = (g[t] || 0) + 1; }); const ks = Object.keys(g); return ks.length ? `<div class="box" style="padding:10px 12px"><p class="sub" style="color:var(--tx)"><b>${kind === 'tkd' ? '띠 준비' : '급수증 준비'} ${R.done.length}개</b> · ${ks.map((k) => `${esc(k)} ${g[k]}`).join(' · ')}</p></div>` : ''; })()}
     <h2>합격 <i>${month}월 ${kn}</i></h2>
-    ${table(R.done, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['바뀐 ' + (kind === 'tkd' ? '띠' : '급'), fromTo], ['날짜', (o) => day(o.r.day ? Date.parse(o.r.day + 'T12:00:00') : o.r.at)], ['어디서', (o) => esc(o.r.src || '')]])}
+    ${table(R.done, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['바뀐 ' + (kind === 'tkd' ? '띠' : '급'), fromTo], ['날짜', (o) => day(o.r.day ? Date.parse(o.r.day + 'T12:00:00') : o.r.at)], ['어디서', (o) => esc(o.r.src || '')], ['', (o) => `<button class="ghost" style="height:32px" data-cx="${o.s.id}">취소</button>`]])}
+    ${R.cancel.length ? `<h2>취소한 합격 <i>되돌린 아이</i></h2>${table(R.cancel, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['취소 전', fromTo], ['취소한 곳', (o) => esc(o.r.cancelSrc || '')], ['', (o) => `<button class="ghost" style="height:32px" data-rx="${o.s.id}">다시 합격</button>`]])}` : ''}
     <h2>그대로 <i>${kind === 'tkd' ? '빨검띠 · 품 (국기원 심사)' : '1급 · 주니어 · 무급'}</i></h2>
     ${table(R.keep, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['지금', (o) => esc(o.r.to || o.r.from || '')], ['메모', (o) => esc(o.r.note || '')], ['어디서', (o) => esc(o.r.src || '')]])}
     <h2>미응심 <i>완료 처리 때 합격 체크 안 한 아이</i></h2>
@@ -160,6 +161,27 @@ function render() {
     <h2>심사 안 봄 <i>그 달 다니던 아이 중 기록이 없는 아이</i></h2>
     ${table(R.none, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['상태', (o) => o.s.left ? '퇴관 (' + esc(o.s.leftMonth) + ')' : '다니는 중']])}`;
 }
+
+/* 합격 취소 · 다시 합격: 띠·급은 그사이 다른 곳에서 안 바꿨을 때만 되돌려요 */
+const normB = (b) => String(b || '').trim().replace(/노란띠/, '노랑띠').replace(/빨간띠/, '빨강띠').replace(/파란띠/, '파랑띠').replace(/\s+/g, ' ');
+async function flip(id, undo) {
+  const st = ST.find((x) => x.id === id); if (!st) return;
+  const mk = mkOf(year, month), r = (st.exams[mk] || {})[kind]; if (!r) return;
+  const kn = kind === 'tkd' ? '띠' : '줄넘기 급';
+  if (!confirm(undo ? `${st.name} 합격을 취소할까요?\n${kn} ${r.to} → ${r.from} 로 되돌려요.` : `${st.name} 다시 합격 처리할까요?\n${kn} ${r.from} → ${r.to}`)) return;
+  const ref = F.doc(db, 'students', id), d = await F.getDoc(ref); if (!d.exists()) return;
+  const v = d.data(), now = Date.now(), up = {};
+  const cur = kind === 'tkd' ? normB(v.belt) : String(v.jumpGrade || '').trim();
+  const want = undo ? r.to : r.from, next = undo ? r.from : r.to;
+  if (r.from && r.to && (r.was || r.res) === '합격' || (!undo && r.was === '합격')) {
+    if (normB(cur) === normB(want)) { if (kind === 'tkd') Object.assign(up, { belt: next, beltManual: true, beltAt: now }); else Object.assign(up, { jumpGrade: next, jumpAt: now }); }
+    else alert(`${st.name} ${kn}이 그사이 ${cur || '없음'}(으)로 바뀌어서 ${kn}은 그대로 두고 기록만 바꿔요.`);
+  }
+  if (undo) { up.exams = { [mk]: { [kind]: { ...r, res: '취소', was: r.res, cancelAt: now, cancelSrc: '심사 기록' } } }; if (((v.vidPass || {})[kind]) === mk) up.vidPass = { [kind]: F.deleteField() }; }
+  else up.exams = { [mk]: { [kind]: { ...r, res: r.was || '합격', was: F.deleteField(), cancelAt: F.deleteField(), cancelSrc: F.deleteField(), at: now } } };
+  try { await F.setDoc(ref, up, { merge: true }); } catch (e) { alert('저장 실패: ' + (e.code || e.message)); }
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-cx]'); if (a) flip(a.dataset.cx, true); const b = e.target.closest('[data-rx]'); if (b) flip(b.dataset.rx, false); });
 
 function downloadYear() {
   const head = ['심사 달', '종목', '이름', '학년', '결과', '전', '후', '날짜', '어디서', '메모'];
