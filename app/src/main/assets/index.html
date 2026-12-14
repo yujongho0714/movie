@@ -441,7 +441,7 @@ function render(){ pushRoster();
 }
 
 /* ---------- ① 체크 ---------- */
-function renderCheck(){
+function renderCheck(){ exSeenAdd();
   renderMode(); try{ renderAtt(); }catch(e){}
   const total=allNames().length;
   $('tabs').innerHTML=['전체',...GRADES].map(g=>{
@@ -640,7 +640,9 @@ function pmNext(n,md){ const o=INFO[n]||{};
   const b=normBelt(o.belt); if(!b) return {t:'띠 없음'}; if(KEEP(b)) return {t:b+' 그대로 (국기원)',keep:1}; const i=BELTS.indexOf(b); return {t:i>=0?`${b} → ${BELTS[Math.min(BELTS.length-1,i+1)]}`:b}; }
 function pmOpen(){
   const mk=exMon();
-  ['tkd','jump'].forEach(md=>{ if(PM.init[md]===mk) return; PM.init[md]=mk; PM.sel[md]=new Set(md==='tkd'?pmNames(md).filter(n=>!pmDone(n,md)):[]); });
+  ['tkd','jump'].forEach(md=>{ if(PM.init[md]!==mk){ PM.init[md]=mk; PM.sel[md]=new Set(); PM.seen=PM.seen||{}; PM.seen[md]=new Set(); }
+    // 태권도: 촬영 명단에 새로 들어온 아이는 기본 체크 (뺄 아이만 끄면 돼요)
+    if(md==='tkd'){ PM.seen=PM.seen||{}; PM.seen[md]=PM.seen[md]||new Set(); pmNames(md).forEach(n=>{ if(!PM.seen[md].has(n)){ PM.seen[md].add(n); if(!pmDone(n,md)) PM.sel[md].add(n); } }); } });
   PM.mode=S.mode==='jump'?'jump':'tkd'; $('passm').classList.add('on'); pmRender();
 }
 function pmClose(){ $('passm').classList.remove('on'); }
@@ -883,11 +885,14 @@ function startShoot(){
 }
 
 /* ---------- ② 촬영 ---------- */
-function renderShoot(){
-  renderSongs();
-  // 12/14 이번 심사 회차에 촬영 명단에 들어갔던 아이 (합격 처리 명단)
+/* 12/14 이번 심사 회차에 촬영 명단에 넣은 아이 (찍었든 안 찍었든) → '명단으로 합격 처리'에 기본 체크로 나와요 */
+function exSeenAdd(){
   try{ const mk=exMon(), md=S.mode==='jump'?'jump':'tkd'; S.exSeen=S.exSeen||{}; const o=S.exSeen[mk]=S.exSeen[mk]||{tkd:[],jump:[]}; let ch=false;
     S.checked.forEach(n=>{ if(!o[md].includes(n)){ o[md].push(n); ch=true; } }); if(ch) save(); }catch(e){}
+}
+function renderShoot(){
+  renderSongs();
+  exSeenAdd();
   const list=S.checked.filter(n=>allNames().includes(n));
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
