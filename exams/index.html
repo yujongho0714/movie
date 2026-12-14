@@ -95,7 +95,13 @@ A.onAuthStateChanged(auth, (u) => {
     snap.forEach((d) => {
       const x = d.data(), nm = String(x.name || '').trim();
       if (!nm || x.demo || x.staff === true || nm === '유종호' || /^(관장|부관장|사범|코치)$/.test(String(x.grade || '').trim())) return;
-      ST.push({ id: d.id, name: nm, grade: String(x.grade || ''), left: x.status === 'LEFT', leftMonth: String(x.leftMonth || ''), joined: x.createdAt?.toMillis ? x.createdAt.toMillis() : 0, exams: x.exams || {} });
+      // v95 전에 한 영상 심사·줄넘기 명단 합격은 lastPass(마지막 합격)에만 남아 있어서 그걸로 채워요
+      const ex = JSON.parse(JSON.stringify(x.exams || {})), lp = x.lastPass;
+      if (lp && lp.at) {
+        const mk = lp.ex || `${new Date(lp.at).getFullYear()}-${String(new Date(lp.at).getMonth() + 1).padStart(2, '0')}`, k = /줄넘기/.test(lp.kind || '') ? 'jump' : 'tkd';
+        ex[mk] = ex[mk] || {}; if (!ex[mk][k]) ex[mk][k] = { res: '합격', from: lp.from === '없음' ? '' : lp.from, to: lp.to, at: lp.at, src: (lp.kind || '').replace('영상심사', '영상 심사') };
+      }
+      ST.push({ id: d.id, name: nm, grade: String(x.grade || ''), left: x.status === 'LEFT', leftMonth: String(x.leftMonth || ''), joined: x.createdAt?.toMillis ? x.createdAt.toMillis() : 0, exams: ex });
     });
     ST.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     render();
