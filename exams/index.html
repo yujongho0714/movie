@@ -152,7 +152,7 @@ function render() {
     </div>
     ${(() => { const g = {}; R.done.forEach((o) => { const t = o.r.to || '?'; g[t] = (g[t] || 0) + 1; }); const ks = Object.keys(g); return ks.length ? `<div class="box" style="padding:10px 12px"><p class="sub" style="color:var(--tx)"><b>${kind === 'tkd' ? '띠 준비' : '급수증 준비'} ${R.done.length}개</b> · ${ks.map((k) => `${esc(k)} ${g[k]}`).join(' · ')}</p></div>` : ''; })()}
     <h2>합격 <i>${month}월 ${kn}</i></h2>
-    ${table(R.done, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['바뀐 ' + (kind === 'tkd' ? '띠' : '급'), fromTo], ['날짜', (o) => day(o.r.at)], ['어디서', (o) => esc(o.r.src || '')]])}
+    ${table(R.done, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['바뀐 ' + (kind === 'tkd' ? '띠' : '급'), fromTo], ['날짜', (o) => day(o.r.day ? Date.parse(o.r.day + 'T12:00:00') : o.r.at)], ['어디서', (o) => esc(o.r.src || '')]])}
     <h2>그대로 <i>${kind === 'tkd' ? '빨검띠 · 품 (국기원 심사)' : '1급 · 주니어 · 무급'}</i></h2>
     ${table(R.keep, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['지금', (o) => esc(o.r.to || o.r.from || '')], ['메모', (o) => esc(o.r.note || '')], ['어디서', (o) => esc(o.r.src || '')]])}
     <h2>미응심 <i>완료 처리 때 합격 체크 안 한 아이</i></h2>
