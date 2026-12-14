@@ -358,6 +358,14 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
   <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">💬 카톡으로 보내기</button>
 </div></div>
+<div class="modal" id="passm" style="z-index:240" onclick="if(event.target===this)pmClose()"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px" id="pm-title">합격 처리</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="pmClose()">닫기</button></div>
+  <div class="sub" id="pm-sub" style="margin:6px 0"></div>
+  <div class="seg" id="pm-mode"></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0" onclick="pmAll(true)">전체 체크</button><button class="btn" style="margin:0" onclick="pmAll(false)">전체 해제</button><label class="mute" style="margin:0;flex:1.3;justify-content:center"><input type="checkbox" id="pm-every" onchange="pmRender()"> 원생 전체 보기</label></div>
+  <div class="names" id="pm-list"></div>
+  <button class="btn primary" id="pm-go" style="margin-top:10px" onclick="pmGo()">합격 처리</button>
+</div></div>
 <div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
   <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
@@ -495,7 +503,7 @@ const exLabel=m=>`${+m.slice(5)}월 심사`;
 function exNext(m){ let [y,mo]=m.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} return y+'-'+String(mo).padStart(2,'0'); }
 function exPush(){ try{ if(window.Android&&Android.setExMon) Android.setExMon(exMon()); }catch(e){} }
 function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush();
-  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details><a class="btn" style="width:100%;margin:0;text-align:center;text-decoration:none;display:block" href="https://yujongho0714.github.io/movie/exams/">심사 기록 보기 (달별 합격 · 그대로 · 안 본 아이)</a>${window.Android&&Android.editDispatch?`<div style="width:100%;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#333);padding-top:8px"><div class="sub" style="margin:0;flex:1">자동 편집기 ${edTok()?'연결됨 · 게시하는 심사 영상에 이름 자막과 음악을 넣어요':'연결 안 됨'}</div><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="edConnect()">${edTok()?'바꾸기':'연결하기'}</button></div>`:''}</div>`; }
+  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details><button class="btn primary" style="width:100%;margin:0" onclick="pmOpen()">명단으로 합격 처리 (띠 · 급수증 준비용)</button><a class="btn" style="width:100%;margin:0;text-align:center;text-decoration:none;display:block" href="https://yujongho0714.github.io/movie/exams/">심사 기록 보기 (달별 합격 · 그대로 · 안 본 아이)</a>${window.Android&&Android.editDispatch?`<div style="width:100%;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#333);padding-top:8px"><div class="sub" style="margin:0;flex:1">자동 편집기 ${edTok()?'연결됨 · 게시하는 심사 영상에 이름 자막과 음악을 넣어요':'연결 안 됨'}</div><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="edConnect()">${edTok()?'바꾸기':'연결하기'}</button></div>`:''}</div>`; }
 function exStart(){ const n=exNext(exMon()); if(!confirm(`${exLabel(n)}를 시작할까요?\n지금부터 찍는 영상은 ${exLabel(n)} 영상으로 저장되고 영상함에도 그 달로 올라가요.`)) return; S.exMon=n; umon=n; save(); renderExMon(); toast(`${exLabel(n)}를 시작했어요`); }
 function exSet(v){ if(!/^\d{4}-\d{2}$/.test(v)) return; S.exMon=v; umon=v; save(); renderExMon(); toast(`${exLabel(v)}로 바꿨어요`); }
 
@@ -615,6 +623,54 @@ function passTkd(n,mode,ex){ mode=mode||'tkd'; ex=ex||exMon();
   if(PASS[n]&&PASS[n].mode===mode&&(PASS[n].ex||monOf(PASS[n].day))===ex){ toast(`${n}은(는) ${exLabel(ex)}에서 이미 ${mode==='jump'?'줄넘기':'태권도'} 승급 처리했어요 (심사 한 번에 한 번)`); return; }
   PASS[n]={day:todayK(),res:'합격 처리 중',mode,ex}; atSet('jd2_pass_v1',PASS);
   PROMO.push({n,mode,ex,sid:SID[n]||'',at:Date.now(),ok:false}); atSet('jd2_promo_v1',PROMO); runPromo();
+}
+/* ---------- 12/14 명단으로 합격 처리 ----------
+   영상은 여러 번 다시 찍어도, 띠·급수증 주는 날은 정해져 있어서: 이번 회차 촬영 명단에 있던 아이를 체크해서 한 번에 합격 처리
+   · 태권도는 매달 다 올라가니 기본 전체 체크, 줄넘기는 기본 해제(전체 체크 버튼 있음) · 이미 이번 회차에 합격한 아이는 빠짐
+   · 합격 처리 = 출결 원생 정보 띠·급 올림 + 심사 기록 → 통합관리 띠 체크 · 심사발표 · 급수증 준비에 바로 반영 */
+let PM={mode:'tkd',sel:{tkd:new Set(),jump:new Set()},init:{}};
+const pmDone=(n,md)=>{ const p=PASS[n], mk=exMon(); return p&&p.mode===md&&(p.ex||monOf(p.day))===mk&&!/처리 중|필요|미지정/.test(p.res||''); };
+function pmNames(md){
+  const mk=exMon(), seen=((S.exSeen||{})[mk]||{})[md]||[];
+  const base=$('pm-every')&&$('pm-every').checked?allNames():seen.filter(n=>allNames().includes(n));
+  return [...new Set(base)].sort(byRoster);
+}
+function pmNext(n,md){ const o=INFO[n]||{};
+  if(md==='jump'){ const c=String(o.jump||'').trim(); if(!c) return {t:'급 없음'}; if(c==='무급') return {t:'무급 그대로',keep:1}; if(c==='1급'||/주니어/.test(c)) return {t:c+' 그대로 (주니어 심사)',keep:1}; const i=JUMPS.indexOf(c); return {t:i>=0?`${c} → ${JUMPS[i+1]}`:c}; }
+  const b=normBelt(o.belt); if(!b) return {t:'띠 없음'}; if(KEEP(b)) return {t:b+' 그대로 (국기원)',keep:1}; const i=BELTS.indexOf(b); return {t:i>=0?`${b} → ${BELTS[Math.min(BELTS.length-1,i+1)]}`:b}; }
+function pmOpen(){
+  const mk=exMon();
+  ['tkd','jump'].forEach(md=>{ if(PM.init[md]===mk) return; PM.init[md]=mk; PM.sel[md]=new Set(md==='tkd'?pmNames(md).filter(n=>!pmDone(n,md)):[]); });
+  PM.mode=S.mode==='jump'?'jump':'tkd'; $('passm').classList.add('on'); pmRender();
+}
+function pmClose(){ $('passm').classList.remove('on'); }
+function pmMode(m){ PM.mode=m; pmRender(); }
+function pmAll(on){ const L=pmNames(PM.mode).filter(n=>!pmDone(n,PM.mode)); PM.sel[PM.mode]=new Set(on?L:[]); pmRender(); }
+function pmRender(){
+  const md=PM.mode, mk=exMon(), L=pmNames(md), sel=PM.sel[md];
+  $('pm-title').textContent=`${exLabel(mk)} 합격 처리`;
+  $('pm-sub').innerHTML=$('pm-every').checked?'출결 원생 전체예요.':`이번 회차 촬영 명단에 들어갔던 아이 ${L.length}명이에요. 빠진 아이는 [원생 전체 보기]로 찾아요.`;
+  $('pm-mode').innerHTML=['tkd','jump'].map(m=>`<button class="${md===m?'on':''}" onclick="pmMode('${m}')">${m==='tkd'?'태권도':'줄넘기'} <small>${PM.sel[m].size}명</small></button>`).join('');
+  $('pm-list').innerHTML=L.length?L.map(n=>{ const d=pmDone(n,md), nx=pmNext(n,md);
+    return `<label class="row" style="gap:10px;${d?'opacity:.5':''}"><input type="checkbox" style="width:22px;height:22px" data-pm="${enc(n)}" ${d?'disabled':''} ${sel.has(n)?'checked':''}><span class="nm" style="flex:1">${esc(n)}<br><span style="color:var(--sub);font-weight:600;font-size:12px">${d?'이미 합격 처리됨 · '+esc(PASS[n].res||''):esc(nx.t)}</span></span></label>`; }).join('')
+    :'<div class="empty">이번 회차 촬영 명단이 아직 없어요. [원생 전체 보기]를 눌러 주세요.</div>';
+  $('pm-list').querySelectorAll('[data-pm]').forEach(c=>c.onchange=()=>{ const n=dec(c.dataset.pm); c.checked?sel.add(n):sel.delete(n); pmRender(); });
+  const k=[...sel].filter(n=>!pmDone(n,md)).length;
+  $('pm-go').textContent=k?`${md==='tkd'?'태권도':'줄넘기'} ${k}명 합격 처리`:'체크한 아이가 없어요'; $('pm-go').disabled=!k;
+}
+async function pmGo(){
+  const md=PM.mode, mk=exMon(), L=[...PM.sel[md]].filter(n=>!pmDone(n,md)); if(!L.length) return;
+  if(!confirm(`${exLabel(mk)} ${md==='tkd'?'태권도':'줄넘기'} ${L.length}명을 합격 처리할까요?\n${md==='tkd'?'띠':'줄넘기 급'}이 한 단계씩 올라가고(국기원·주니어 대상은 그대로), 통합관리 띠 체크 · 심사 기록 · 심사발표에 바로 반영돼요.\n나중에 영상을 올려도 이번 회차에는 다시 올라가지 않아요.`)) return;
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (체크 화면 아래)');
+  L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:md,ex:mk}; PROMO.push({n,mode:md,ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
+  atSet('jd2_pass_v1',PASS); atSet('jd2_promo_v1',PROMO);
+  $('pm-go').disabled=true; $('pm-go').textContent='저장 중…';
+  await runPromo(true);
+  L.forEach(n=>{ const q=PROMO.find(p=>p.n===n&&p.ex===mk&&p.mode===md); if(q&&q.ok&&PASS[n]) PASS[n].ex=mk; }); atSet('jd2_pass_v1',PASS);
+  PM.sel[md]=new Set(); pmRender();
+  const ok=L.filter(n=>pmDone(n,md)).length, bad=L.filter(n=>!pmDone(n,md));
+  toast(`${ok}명 합격 처리했어요`+(bad.length?` · 확인 필요 ${bad.length}명`:''));
+  if(bad.length) alert('확인이 필요한 아이 (촬영 화면 위 칸에서 급·띠를 넣어 주세요)\n'+bad.map(n=>n+' · '+((PROMO.find(p=>p.n===n&&!p.ok)||{}).why||'')).join('\n'));
 }
 /* 급 · 띠가 비어 있던 아이: 원장님이 넣은 값 그대로 */
 function renderPend(){
@@ -829,6 +885,9 @@ function startShoot(){
 /* ---------- ② 촬영 ---------- */
 function renderShoot(){
   renderSongs();
+  // 12/14 이번 심사 회차에 촬영 명단에 들어갔던 아이 (합격 처리 명단)
+  try{ const mk=exMon(), md=S.mode==='jump'?'jump':'tkd'; S.exSeen=S.exSeen||{}; const o=S.exSeen[mk]=S.exSeen[mk]||{tkd:[],jump:[]}; let ch=false;
+    S.checked.forEach(n=>{ if(!o[md].includes(n)){ o[md].push(n); ch=true; } }); if(ch) save(); }catch(e){}
   const list=S.checked.filter(n=>allNames().includes(n));
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
