@@ -198,19 +198,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        // 12/8 화면 안에서 폰 영상 바로 재생(자르기 화면): https://jdmedia.local/v/<미디어번호> → 갤러리 영상 (앞뒤로 넘기기 지원)
-        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        web.getSettings().setAllowFileAccess(true);
-        web.getSettings().setAllowContentAccess(true);
-        try { web.getSettings().setAllowFileAccessFromFileURLs(true); } catch (Exception ignored) {}
         web.setWebViewClient(new android.webkit.WebViewClient() {
-            @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
-                Uri u = req.getUrl();
-                if (!"jdmedia.local".equals(u.getHost())) return null;
-                try { return mediaResponse(Long.parseLong(u.getLastPathSegment()), req.getRequestHeaders()); }
-                catch (Exception e) { return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null); }
-            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest req) {
                 String url = req.getUrl().toString();
@@ -807,8 +795,6 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface
-        public void frameAt(String id, long ms) { frameAtImpl(id, ms); }
         /** 12/8 편집 앱 방식 자르기 화면 열기 */
         @JavascriptInterface
         public String openEditor(String id, long dur, long s, long e, String cuts, boolean all, String nav, String crop) {
@@ -892,15 +878,6 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ex) { return "?"; }
         }
 
-        /** 12/8 자르기 화면 재생용: 갤러리 영상의 실제 파일 위치 */
-        @JavascriptInterface
-        public String mediaPath(String id) {
-            try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id.replaceAll("[^0-9]", ""))),
-                    new String[]{MediaStore.MediaColumns.DATA}, null, null, null)) {
-                if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
-            } catch (Exception ignored) {}
-            return "";
-        }
 
         /** 구간 자르기·음소거 해서 보내기 (완료되면 window.onKakaoExportDone) */
         @JavascriptInterface
@@ -961,34 +938,6 @@ public class MainActivity extends Activity {
     }
 
     /* ---------- ✂️ 구간 자르기 + 🔇 음소거 해서 보내기 ---------- */
-
-    private MediaMetadataRetriever frameR; private String frameRid; private int frameRot, frameW, frameH;
-
-    /** 구간 고를 때 미리보기 그림: 그 시각(ms)의 화면 → window.onKakaoFrame(id, ms, 그림) */
-    private void frameAtImpl(final String id, final long ms) {
-        lister.execute(new Runnable() {
-            @Override public void run() {
-                try {
-                    Uri u = shareUris.get(id);
-                    if (u == null) return;
-                    if (!id.equals(frameRid)) {
-                        if (frameR != null) try { frameR.release(); } catch (Exception ignored) {}
-                        frameR = new MediaMetadataRetriever();
-                        frameR.setDataSource(MainActivity.this, u);
-                        frameRid = id;
-                        frameRot = parseInt(frameR.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
-                        frameW = parseInt(frameR.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 0);
-                        frameH = parseInt(frameR.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 0);
-                    }
-                    Bitmap fr = frameR.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST, 640, 640);
-                    if (fr == null) fr = frameR.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 640);
-                    if (fr == null) return;
-                    fr = upright(fr, frameRot, frameW, frameH);
-                    js("window.onKakaoFrame(" + JSONObject.quote(id) + "," + ms + "," + JSONObject.quote(b64(fr)) + ")");
-                } catch (Exception ignored) {}
-            }
-        });
-    }
 
     /**
      * items = [{id, s(시작 ms), e(끝 ms, 0이면 끝까지)}], mute = 소리 빼기
@@ -1981,41 +1930,6 @@ public class MainActivity extends Activity {
         main.post(this::vaultNext);
     }
 
-    /** 12/8 갤러리 영상을 화면 안 <video>로 (Range 요청 지원 → 막대로 앞뒤 이동이 부드러움) */
-    private android.webkit.WebResourceResponse mediaResponse(long id, java.util.Map<String, String> hd) throws Exception {
-        Uri src = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
-        long size = -1;
-        try (Cursor c = getContentResolver().query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); }
-        String mime = "video/mp4";
-        try { String t = getContentResolver().getType(src); if (t != null) mime = t; } catch (Exception ignored) {}
-        InputStream in = getContentResolver().openInputStream(src);
-        java.util.Map<String, String> out = new java.util.HashMap<>();
-        out.put("Accept-Ranges", "bytes");
-        out.put("Access-Control-Allow-Origin", "*");
-        String range = null;
-        if (hd != null) for (java.util.Map.Entry<String, String> e : hd.entrySet()) if ("range".equalsIgnoreCase(e.getKey())) range = e.getValue();
-        if (range != null && size > 0) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("bytes=(\\d*)-(\\d*)").matcher(range);
-            if (m.find()) {
-                long st = m.group(1).isEmpty() ? 0 : Long.parseLong(m.group(1));
-                long en = m.group(2).isEmpty() ? size - 1 : Math.min(size - 1, Long.parseLong(m.group(2)));
-                long skip = st; while (skip > 0) { long k = in.skip(skip); if (k <= 0) break; skip -= k; }
-                final long len = en - st + 1;
-                final InputStream base = in;
-                InputStream lim = new InputStream() {
-                    long left = len;
-                    @Override public int read() throws java.io.IOException { if (left <= 0) return -1; int b = base.read(); if (b >= 0) left--; return b; }
-                    @Override public int read(byte[] b, int off, int n) throws java.io.IOException { if (left <= 0) return -1; int r = base.read(b, off, (int) Math.min(n, left)); if (r > 0) left -= r; return r; }
-                    @Override public void close() throws java.io.IOException { base.close(); }
-                };
-                out.put("Content-Range", "bytes " + st + "-" + en + "/" + size);
-                out.put("Content-Length", String.valueOf(len));
-                return new android.webkit.WebResourceResponse(mime, null, 206, "Partial Content", out, lim);
-            }
-        }
-        if (size > 0) out.put("Content-Length", String.valueOf(size));
-        return new android.webkit.WebResourceResponse(mime, null, 200, "OK", out, in);
-    }
 
     /** 12/7 영상함에 올린(또는 이미 있던) 영상 기억 — "m:미디어번호:아이번호" 형태 id */
     private void vaultMark(String id) {

@@ -130,23 +130,8 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .kc .cb span{background:#ff7a00;color:#fff;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 7px}
 .mute{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:14px}
 .mute input{width:22px;height:22px;accent-color:var(--accent)}
-.clipv{width:100%;aspect-ratio:16/10;object-fit:contain;background:#000;border-radius:10px;display:block}
 /* 12/8 자르기 화면: 아래 삭제 칸을 움직일 때도 장면이 계속 보이게 위에 붙여 둠 */
-.clipwrap{position:sticky;top:-14px;z-index:5;padding-top:6px;background:inherit}
-/* 12/8 화면 안 재생 · 확대 재생막대 */
-.cview{position:relative}
-.cview video,.cview img{width:100%;height:min(34vh,280px);object-fit:contain;background:#000;border-radius:10px;display:block}
-.cview span{position:absolute;left:10px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
-.cctl{display:flex;align-items:center;gap:6px;margin-top:8px}.cctl .btn{margin:0;padding:9px 10px;flex:none;width:auto}.cctl input{flex:1;accent-color:#fee500}.cctl b{min-width:58px;text-align:right;font-size:14px}
-.czoom{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--sub)}.czoom .btn{margin:0;padding:6px 10px;flex:none;width:auto;font-size:12.5px}.czoom .btn.on{background:#fee500;border-color:#fee500;color:#191919}
-.chere{display:flex;gap:6px;margin:8px 0}.chere .btn{margin:0;padding:10px 6px;font-size:13.5px}
-.ctabs{display:flex;gap:6px;margin-top:8px}.ctabs .btn{margin:0;padding:10px 8px;font-size:14px}.ctabs .btn.on{background:#fee500;border-color:#fee500;color:#191919}
 
-.rng{margin-top:10px}
-.rng label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sub)}
-.rng label b{color:var(--ink);font-size:15px}
-.rng input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
-.cutrow{display:flex;align-items:center;gap:8px;margin-top:6px}.cutrow span{flex:1;font-weight:800}.cutrow .btn{width:auto;margin:0;padding:6px 10px}.clen{text-align:center;font-weight:800;font-size:15px;margin-top:6px}
 .nudge{display:flex;gap:6px;margin-top:2px}
 .nudge .btn{margin:0;padding:7px 4px;font-size:12.5px}
 #kmodal .sheet{overflow:auto}
@@ -187,7 +172,6 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div id="pendbox2"></div>
     <div id="unshot-entry"></div>
     <div id="missed-banner"></div>
-    <div id="sort-entry"></div>
     <div id="kakao-entry"></div>
     <div id="vault-entry"></div>
     <input type="search" id="search" placeholder="🔍 이름 검색" oninput="renderCheck()">
@@ -216,16 +200,6 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
         <div id="promo-left"></div>
       </div>
     </details>
-    <details id="jpbox">
-      <summary>🪢 줄넘기 심사 합격 처리 (명단으로 한 번에) <span id="jpst"></span></summary>
-      <div class="box msgbox">
-        <div class="sub" style="margin-bottom:8px">심사 본 <b>지금 급</b>과 이름을 한 줄씩 적어요. 예: <b>8급 박윤</b> · <b>송소은 이태양 3급</b>. 합격하면 한 급씩 올라가요 (9급 → 8급 … 2급 → 1급). <b>1급</b>은 주니어 심사에 체크해야 주니어3급이 되고, <b>무급</b>은 바뀌지 않아요. 저장하면 출결 앱 원생 정보에 들어가서 출결 · 통합관리 등 같은 명단을 쓰는 앱에 다 같이 바뀌어요.</div>
-        <textarea id="jp-text" placeholder="8급 박윤&#10;송소은 이태양 3급"></textarea>
-        <button class="btn primary" onclick="jpPreview()">명단 확인하기</button>
-        <div id="jp-prev"></div>
-        <div id="jp-log"></div>
-      </div>
-    </details>
     <details id="sibbox">
       <summary>👨‍👩‍👧 형제 묶음 <span id="sibcnt"></span></summary>
       <div class="box">
@@ -251,21 +225,6 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="list" id="shoot-list"></div>
   </section>
 
-  <!-- ③ 영상 분류 -->
-  <section id="v-sort">
-    <h1>📂 영상 분류</h1>
-    <div class="sub">가져온 영상마다 <b>얼굴</b>을 찾아 보여줘요. 영상마다 오른쪽에 <b>이름</b>을 입력(또는 추천 이름 누르기)하고 아래 <b>일괄 저장</b>을 누르면 <b>정도태권도2관 › 월 › 수업 › 이름</b> 폴더에 한 번에 저장돼요. 원본은 그대로 두고, 날짜 표시 없이 <b>원본 그대로</b> 복사해서 저장해요.</div>
-    <button class="btn primary" onclick="sortPick()">＋ 영상 가져오기 (여러 개 선택)</button>
-    <div class="box" style="margin-top:10px"><b>카메라 폴더에서 날짜로 한꺼번에 불러오기</b>기본 카메라로 찍혀서 아이 폴더로 못 들어간 영상(DCIM/Camera)을 찍은 날짜로 한 번에 불러와요. 불러온 뒤 영상마다 이름만 넣고 일괄 저장하면 돼요. 찍은 날짜는 그대로 남아요.
-      <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="date" id="camFrom" style="flex:1"><span>~</span><input type="date" id="camTo" style="flex:1"></div>
-      <button class="btn primary" onclick="camLoad()">이 날짜 영상 모두 불러오기</button>
-      <button class="btn primary" onclick="faceAuto()">얼굴로 이름 자동으로 넣기</button>
-      <div class="sub" id="autoInfo" style="margin:6px 0 0">아이 폴더에 이미 저장된 예전 영상 얼굴과 비교해서 이름을 넣어요. 확실하면 그냥 들어가고, 헷갈리면 노란색, 모르면 빈칸이에요. 노란색·빈칸만 확인하면 돼요.</div>
-      <button class="btn" onclick="autoNames()" style="font-size:12px;padding:8px">(참고) 심사 명단 순서대로 넣기</button></div>
-    <div id="sort-stat" class="sub" style="margin-top:8px"></div>
-    <div style="display:flex;gap:6px"><button class="btn" onclick="sortHideSaved()" id="hide-btn">저장한 영상 숨기기</button><button class="btn" onclick="sortClearAll()">목록 비우기</button></div>
-    <div class="srows" id="sort-grid"></div>
-  </section>
 
   <!-- 카톡 보내기 -->
   <section id="v-kakao">
@@ -321,11 +280,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <button class="btn" onclick="backToCheck()" style="flex:none;width:auto;padding:11px 14px">← 체크 수정</button>
   <button class="btn primary" onclick="nextSlot()">다음 타임 준비 ▶</button>
 </div></div>
-<div class="bar" id="bar-sort"><div class="in">
-  <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
-  <span class="info" id="sort-info">0개 입력</span>
-  <button class="btn primary" id="sort-name-btn" onclick="bulkSave()" disabled>일괄 저장 ▶</button>
-</div></div>
+
 <div class="bar" id="bar-unshot"><div class="in">
   <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
   <button class="btn primary" onclick="unshotToCheck()">안 찍은 아이들만 체크 ▶</button>
@@ -366,37 +321,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <div class="names" id="pm-list"></div>
   <button class="btn primary" id="pm-go" style="margin-top:10px" onclick="pmGo()">합격 처리</button>
 </div></div>
-<div class="modal" id="kclip" style="z-index:250" onclick="if(event.target===this)closeClip()"><div class="sheet" style="overflow:auto">
-  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">✂️ 영상 자르기 · 중간 삭제</b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeClip()">닫기</button></div>
-  <div class="sub" style="margin:6px 0 8px">막대를 움직이면 그 장면이 보여요. 앞뒤 <b>시작·끝</b>을 정하고, 중간에 뺄 부분은 아래에서 따로 정한 뒤 <b>이 구간으로</b>를 누르세요.</div>
-  <div class="clipwrap"><div class="cview"><video id="cvid" playsinline preload="auto"></video><img id="cimg" alt="" style="display:none"><span id="cimgt"></span></div>
-    <div class="cctl"><button class="btn" id="cplay" onclick="cvToggle()">재생</button><button class="btn" onclick="cvStep(-100)">−0.1</button><input type="range" id="cscrub" min="0" max="1000" step="10" oninput="cvScrub()" aria-label="영상 위치"><button class="btn" onclick="cvStep(100)">+0.1</button><b id="ctime">0:00</b></div>
-    <div class="czoom" id="czoom">막대 확대 <button class="btn on" data-z="1">1배</button><button class="btn" data-z="4">4배</button><button class="btn" data-z="10">10배</button><button class="btn" data-z="30">30배</button></div>
-    <div class="ctabs"><button class="btn on" id="ctab-se-b" onclick="clipTab('se')">시작 · 끝 정하기</button><button class="btn" id="ctab-cut-b" onclick="clipTab('cut')">중간 삭제 <span id="ccnt"></span></button></div></div>
-  <div id="ctab-se">
-  <div class="chere"><button class="btn" onclick="cvHere('cs')">지금 장면을 시작으로</button><button class="btn" onclick="cvHere('ce')">지금 장면을 끝으로</button></div>
-  <div class="rng"><label>시작 <b id="cs-t">0:00</b></label><input type="range" id="cs" min="0" step="100" oninput="clipMove('s')"></div>
-  <div class="nudge"><button class="btn" onclick="clipNudge('s',-1000)">−1초</button><button class="btn" onclick="clipNudge('s',-100)">−0.1</button><button class="btn" onclick="clipNudge('s',100)">+0.1</button><button class="btn" onclick="clipNudge('s',1000)">+1초</button></div>
-  <div class="rng"><label>끝 <b id="ce-t">0:00</b></label><input type="range" id="ce" min="0" step="100" oninput="clipMove('e')"></div>
-  <div class="nudge"><button class="btn" onclick="clipNudge('e',-1000)">−1초</button><button class="btn" onclick="clipNudge('e',-100)">−0.1</button><button class="btn" onclick="clipNudge('e',100)">+0.1</button><button class="btn" onclick="clipNudge('e',1000)">+1초</button></div>
-  </div>
-  <div id="ctab-cut" style="display:none">
-  <div class="chere"><button class="btn" onclick="cvHere('xs')">지금 장면을 삭제 시작으로</button><button class="btn" onclick="cvHere('xe')">지금 장면을 삭제 끝으로</button></div>
-  <div class="box" style="margin:10px 0 8px">
-    <b style="margin:0">🗑️ 중간에 빼고 싶은 부분 (삭제)</b>
-    <div class="sub" style="margin:4px 0 6px">빼고 싶은 곳의 <b style="display:inline;margin:0;font-size:inherit">삭제 시작</b>과 <b style="display:inline;margin:0;font-size:inherit">삭제 끝</b>을 정하고 <b style="display:inline;margin:0;font-size:inherit">[＋ 삭제 목록에 넣기]</b>를 누르세요. 여러 군데도 돼요. 나머지 부분이 이어 붙어서 한 영상으로 만들어져요.</div>
-    <div class="rng"><label>삭제 시작 <b id="xs-t">0:00</b></label><input type="range" id="xs" min="0" step="100" oninput="cutMove('s')"></div>
-    <div class="nudge"><button class="btn" onclick="cutNudge('s',-1000)">−1초</button><button class="btn" onclick="cutNudge('s',-100)">−0.1</button><button class="btn" onclick="cutNudge('s',100)">+0.1</button><button class="btn" onclick="cutNudge('s',1000)">+1초</button></div>
-    <div class="rng"><label>삭제 끝 <b id="xe-t">0:00</b></label><input type="range" id="xe" min="0" step="100" oninput="cutMove('e')"></div>
-    <div class="nudge"><button class="btn" onclick="cutNudge('e',-1000)">−1초</button><button class="btn" onclick="cutNudge('e',-100)">−0.1</button><button class="btn" onclick="cutNudge('e',100)">+0.1</button><button class="btn" onclick="cutNudge('e',1000)">+1초</button></div>
-    <button class="btn" onclick="cutAdd()">＋ 삭제 목록에 넣기</button>
-    <div id="clist"></div>
-  </div>
-  </div>
-  <div class="clen" id="clen"></div>
-  <div style="display:flex;gap:6px"><button class="btn" onclick="clipClear()">구간 없애기 (전체)</button><button class="btn primary" onclick="clipSave()">이 구간으로 ✓</button></div>
-  <button class="btn primary" id="capply" style="display:none;background:#8b55e0;border-color:#8b55e0;color:#fff" onclick="clipApplyAll()">✂️ 선택한 영상 모두에 같은 구간 적용</button>
-</div></div>
+
 <div class="bar" id="bar-missed"><div class="in">
   <button class="btn" onclick="go('check')">← 돌아가기</button>
 </div></div>
@@ -421,7 +346,7 @@ try{ counts = JSON.parse(localStorage.getItem(CNT_KEY)) || {}; }catch(e){}
 try{ Object.assign(S, JSON.parse(localStorage.getItem(ST_KEY)) || {}); }catch(e){}
 if(!S.exMon) S.exMon='2026-11';
 umon=S.exMon;
-if(S.view==='missed'||S.view==='sort'||S.view==='unshot'||S.view==='kakao'||S.view==='vault') S.view='check';
+if(S.view==='missed'||S.view==='unshot'||S.view==='kakao'||S.view==='vault') S.view='check';
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(data)); localStorage.setItem(CNT_KEY,JSON.stringify(counts)); localStorage.setItem(ST_KEY,JSON.stringify(S)); localStorage.setItem(MON_KEY,JSON.stringify(MON)); }catch(e){} };
 
 let tab='전체', cur='', dirHandle=null, pressT=null, longFired=false;
@@ -436,8 +361,8 @@ const isMissed=n=>S.missed.some(m=>m.n===n);
 function go(v){ S.view=v; save(); render(); window.scrollTo(0,0); }
 let ROSTER_SENT='';function pushRoster(){ try{ const j=JSON.stringify(allNames()); if(j!==ROSTER_SENT&&window.Android&&Android.roster){ Android.roster(j); ROSTER_SENT=j; } }catch(e){} }
 function render(){ pushRoster();
-  ['check','shoot','missed','sort','unshot','kakao','vault'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
-  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='sort') renderSort(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else renderMissed();
+  ['check','shoot','missed','unshot','kakao','vault'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
+  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else renderMissed();
 }
 
 /* ---------- ① 체크 ---------- */
@@ -461,7 +386,6 @@ function renderCheck(){ exSeenAdd();
   $('chk-info').textContent=S.checked.length+'명';
   $('start-btn').disabled=S.checked.length===0||!S.mode;
   $('start-btn').textContent=S.mode?`${MODE_N[S.mode]} 심사 시작 ▶`:'심사 종류를 먼저 골라요';
-  $('sort-entry').innerHTML='';   // 12/7 영상 분류는 안 써서 뺐어요 (기능 코드는 남겨 둠)
   $('kakao-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">💬 찍은 영상 카톡 보내기</b><span style="color:var(--sub)">이름 누르고 영상 골라서 학부모님께 바로 전송</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openKakao()">열기</button></div>`:'';
   $('vault-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">🗄️ 영상 보관함</b><span style="color:var(--sub)">아이들 영상 모아 보기 · 같은 구간 자르기 · 일괄 보내기</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openVault()">열기</button></div>`:'';
   const um=unshotList().length;
@@ -495,7 +419,7 @@ function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 �
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'게시하면 합격 · 띠 올라감':'게시하면 합격 · 급 올라감'}</small></button>`).join(''); }
+function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'촬영 시작하면 합격 · 띠 올라감':'합격은 명단으로 처리'}</small></button>`).join(''); }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
 /* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
 function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
@@ -770,145 +694,7 @@ async function runPromo(manual){
   finally{ PROMO=PROMO.filter(p=>!p.ok||Date.now()-p.at<864e5*3);try{renderPend()}catch(e){} atSet('jd2_promo_v1',PROMO); atSet('jd2_pass_v1',PASS); promoBusy=false; try{ renderAtt(); if(S.view==='shoot') renderShoot(); }catch(e){} }
 }
 
-/* ---------- 줄넘기 심사: 명단으로 한 번에 합격 처리 ----------
-   · 적은 급 = 심사 보기 전 지금 급 → 합격하면 한 급 올림 (1급은 주니어 심사 체크 시 주니어3급, 무급은 그대로)
-   · 저장 직전에 출결 앱 원생 정보를 다시 읽어서, 확인한 뒤 누가 급을 바꿨으면 덮어쓰지 않고 건너뜀
-   · 줄넘기 급 칸만 바꿈 (merge) · 바꾼 기록은 이 폰에 남겨서 되돌리기 가능 */
-const JP_DEF=`8급 박윤
-9급 김서율
-7급 유다현
-6급 박건 조예준
-5급 허윤 이동율
-1급 김나연 김정현 신서우
-정연아 김한보리 김도아 김오름 김시우 무급
-6급 김해솔
-7급 박하윤
-6급 이유빈
-6급 이도훈
-9급 김서진
-3급 배찬우
-8급 조예린
-5급 김주훈
-4급 김유찬
-6급 서재윤
-1급 김지운
-2급 최다온
-송소은 이태양 오하진 곽소이 3급
-박서준 김시우 2급
-홍시우 유준혁 1급`;
-const JR=['9급','8급','7급','6급','5급','4급','3급','2급','1급','주니어3급','주니어2급','주니어1급'];
-function jpNorm(t){ t=String(t||'').replace(/\s+/g,''); if(!t) return ''; if(/^무급/.test(t)) return '무급';
-  let m=t.match(/^주니어(\d)급?/); if(m) return '주니어'+m[1]+'급'; m=t.match(/^(\d)급$/); if(m&&+m[1]>=1&&+m[1]<=9) return m[1]+'급'; return ''; }
-function jpNext(g,jr){
-  if(g==='무급') return {to:'무급',keep:1,note:'무급 · 바뀌는 것 없음'};
-  if(g==='1급'||/주니어/.test(g)){ if(!jr) return {to:g,keep:1,note:g+' 그대로 (주니어 심사 체크하면 올라감)'}; if(g==='주니어1급') return {to:g,keep:1,note:'주니어1급 (가장 높은 급)'}; }
-  const i=JR.indexOf(g); return i<0?{to:g,keep:1,note:'급을 모르겠어요'}:{to:JR[i+1]}; }
-function jpParse(txt){ const out=[];
-  String(txt||'').split(/\n/).forEach(line=>{ const t=line.replace(/[,，·.\/()]/g,' ').split(/\s+/).filter(Boolean); let g=''; const ns=[];
-    for(let i=0;i<t.length;i++){ let w=t[i]; if(w==='주니어'&&t[i+1]) w='주니어'+t[++i];
-      const n=jpNorm(w); if(n){ if(!g) g=n; continue; }
-      if(/급|합격|없음|해도|심사|명단/.test(w)) continue; if(/^[가-힣]{2,5}$/.test(w)) ns.push(w); }
-    if(g) ns.forEach(n=>out.push({n,g})); });
-  return out; }
-let JP=[];
-const jpLabel=x=>`${gradeOfS(x)} · 줄넘기 ${String(x.jumpGrade||'').trim()||'급 없음'}`;
-async function jpLoadAll(){ const all=[]; const snap=await AT.fs.getDocs(AT.fs.collection(AT.db,'students'));
-  const mk=monKey(); snap.forEach(d=>{ const x=d.data(); if(x.demo||!String(x.name||'').trim()) return; if(x.status==='LEFT'&&String(x.leftMonth||'')<mk) return; all.push({id:d.id,...x}); }); return all; }
-async function jpPreview(){
-  const box=$('jp-prev'); try{ localStorage.setItem('jd2_jp_text',$('jp-text').value); }catch(e){}
-  const L=jpParse($('jp-text').value);
-  if(!L.length){ box.innerHTML='<div class="sub">급(예: 8급)과 이름을 적어 주세요</div>'; return; }
-  box.innerHTML='<div class="sub">출결 명단과 맞춰 보는 중…</div>';
-  let all; try{ if(!await atReady()) throw 0; all=await jpLoadAll(); }
-  catch(e){ box.innerHTML='<div class="sub" style="color:#b45309">먼저 위의 <b>출결 앱 연결</b>을 해 주세요. 줄넘기 급은 출결 앱 원생 정보에 저장돼야 다른 앱에도 같이 바뀌어요.</div>'; return; }
-  const mk=exMon(), used={}, seen={};
-  JP=L.map(o=>{ const k=o.n+'|'+o.g; if(seen[k]) return null; seen[k]=1;
-    let c=all.filter(x=>String(x.name||'').trim()===o.n);
-    const r={n:o.n,g:o.g,jr:false,on:true,cands:c.map(x=>({id:x.id,lab:jpLabel(x),cur:String(x.jumpGrade||'').trim(),vp:(x.vidPass||{}).jump||''})),sid:''};
-    if(c.length===1) r.sid=c[0].id;
-    return r; }).filter(Boolean);
-  // 같은 이름이 여러 명: 출결 앱 급이 적은 급과 같은 아이 → 남은 아이 순서로 자동 연결 (헷갈리면 직접 고르기)
-  JP.forEach(r=>{ if(r.sid) used[r.sid]=1; });
-  JP.forEach(r=>{ if(r.sid||r.cands.length<2) return; const same=r.cands.filter(x=>!used[x.id]&&jpNorm(x.cur)===r.g); if(same.length===1){ r.sid=same[0].id; used[r.sid]=1; } });
-  JP.forEach(r=>{ if(r.sid||r.cands.length<2) return; const free=r.cands.filter(x=>!used[x.id]); if(free.length===1){ r.sid=free[0].id; used[r.sid]=1; } });
-  JP.forEach(r=>{ const c=r.cands.find(x=>x.id===r.sid); if(c&&c.vp===mk&&!jpNext(r.g,false).keep) r.on=false; });
-  jpRender();
-}
-function jpRender(){
-  const mk=exMon(); let n=0;
-  const rows=JP.map((r,i)=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr);
-    let info='';
-    if(!r.cands.length) info='<span style="color:#b91c1c">출결 앱 명단에 없는 이름이에요 (이름 확인)</span>';
-    else if(!c) info=`<select onchange="JP[${i}].sid=this.value;jpRender()" style="margin:4px 0 0;padding:6px"><option value="">같은 이름 ${r.cands.length}명 · 누구인지 골라 주세요</option>${r.cands.map(x=>`<option value="${x.id}">${esc(x.lab)}</option>`).join('')}</select>`;
-    else { info=`<span>${r.cands.length>1?'<b>'+esc(c.lab.split(' · ')[0])+'</b> · ':''}출결 앱 지금: ${esc(c.cur||'급 없음')}${jpNorm(c.cur)!==r.g?` <b style="color:#b45309">(적은 급 ${r.g} 기준으로 처리)</b>`:''}</span>`;
-      if(c.vp===mk&&!jpNext(r.g,false).keep) info+=' <b style="color:#b45309">· 이번 심사에서 이미 승급함</b>'; }
-    const can=!!c&&!(nx.keep&&(jpNorm(c.cur)===r.g||r.g==='무급'));
-    if(can&&r.on) n++;
-    return `<div style="border-top:1px solid var(--line);padding:7px 0;display:flex;gap:8px;align-items:flex-start">
-      <input type="checkbox" ${r.on&&can?'checked':''} ${can?'':'disabled'} onchange="JP[${i}].on=this.checked;jpRender()" style="width:20px;height:20px;margin-top:2px">
-      <div style="flex:1"><b>${esc(r.n)}</b> <span style="color:var(--sub)">${r.g} →</span> <b style="color:var(--accent)">${nx.keep?esc(nx.note):nx.to}</b>
-      ${(r.g==='1급'||/주니어/.test(r.g))?`<label style="display:block;font-size:12.5px;margin-top:3px"><input type="checkbox" ${r.jr?'checked':''} onchange="JP[${i}].jr=this.checked;jpRender()"> 주니어 심사 합격</label>`:''}
-      <div class="sub" style="margin:2px 0 0">${info}</div></div></div>`; }).join('');
-  const amb=JP.filter(r=>r.cands.length>1&&!r.sid).length, miss=JP.filter(r=>!r.cands.length).length;
-  $('jp-prev').innerHTML=`<div class="box" style="margin-top:8px"><b style="margin:0">확인 ${JP.length}명</b><div class="sub" style="margin:3px 0 4px">체크된 아이만 저장돼요. 1급(주니어 심사 안 봄) · 무급은 급이 그대로라 저장할 게 없어요${amb?` · <b style="color:#b45309">같은 이름 ${amb}명 골라 주세요</b>`:''}${miss?` · <b style="color:#b91c1c">명단에 없는 이름 ${miss}명</b>`:''}</div>${rows}
-    <button class="btn primary" onclick="jpApply()" ${n?'':'disabled'}>합격 처리 · 출결 앱에 저장 (${n}명)</button></div>`;
-}
-let jpBusy=false;
-async function jpApply(){
-  if(jpBusy) return; const todo=JP.filter(r=>{ const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr); return r.on&&c&&!(nx.keep&&(jpNorm(c.cur)===r.g||r.g==='무급')); });
-  if(!todo.length) return; if(!confirm(`줄넘기 ${todo.length}명을 저장할까요?\n(잘못 넣었으면 아래 '되돌리기'로 원래 급으로 돌릴 수 있어요)`)) return;
-  jpBusy=true; const mk=exMon(), at=Date.now(), log={at,items:[]}; let ok=0; const skip=[];
-  try{
-    if(!await atReady()) throw new Error('출결 앱 연결 필요');
-    for(const r of todo){
-      const c=r.cands.find(x=>x.id===r.sid); const nx=jpNext(r.g,r.jr);
-      $('jpst').textContent=`· 저장 중 ${Math.round((ok+skip.length)/todo.length*100)}%`;
-      const ref=AT.fs.doc(AT.db,'students',r.sid);
-      try{
-        // 저장 직전 다시 읽기: 확인한 뒤 다른 곳에서 급이 바뀌었으면 덮어쓰지 않음
-        const d=await AT.fs.getDoc(ref); if(!d.exists()){ skip.push(r.n+' (원생 정보 없음)'); continue; }
-        const now=String(d.data().jumpGrade||'').trim();
-        if(now!==c.cur){ skip.push(`${r.n} (방금 다른 곳에서 ${c.cur||'없음'} → ${now||'없음'}으로 바뀜, 다시 확인해 주세요)`); continue; }
-        const to=nx.keep?r.g:nx.to;   // 급 그대로인 아이는 적은 급으로 맞추기만
-        const up={...(nx.keep?{jumpGrade:to,jumpAt:at}:{jumpGrade:to,jumpAt:at,vidPass:{jump:mk},lastPass:{kind:'줄넘기 심사(명단)',at,from:r.g,to}}),...exRec(mk,'jump',{res:nx.keep?'그대로':'합격',from:r.g,to,at,src:'줄넘기 명단'})};
-        await AT.fs.setDoc(ref,up,{merge:true});
-        log.items.push({sid:r.sid,n:r.n,prev:now,to}); ok++;
-        const key=Object.keys(SID).find(k=>SID[k]===r.sid)||r.n;
-        PASS[key]={day:todayK(),res:nx.keep?`줄넘기 ${to}`:`줄넘기 합격 ${r.g} → ${to}`,keep:nx.keep?1:0,mode:'jump'};
-        c.cur=to; c.vp=nx.keep?c.vp:mk; r.on=false;
-      }catch(e){ skip.push(r.n+' ('+(e.code||e.message)+')'); }
-    }
-  }catch(e){ toast('저장 실패: '+(e.code||e.message)); }
-  finally{
-    jpBusy=false; atSet('jd2_pass_v1',PASS);
-    if(log.items.length){ const H=atGet('jd2_jp_log',[]); H.unshift(log); atSet('jd2_jp_log',H.slice(0,20)); }
-    $('jpst').textContent=ok?`· ${ok}명 저장됨`:'';
-    toast(`줄넘기 ${ok}명 저장${skip.length?' · 못 한 아이 '+skip.length+'명':''}`);
-    if(skip.length) alert('저장 못 한 아이\n'+skip.join('\n'));
-    jpRender(); jpRenderLog();
-  }
-}
-function jpRenderLog(){ const H=atGet('jd2_jp_log',[]); const el=$('jp-log'); if(!el) return;
-  el.innerHTML=H.length?`<details style="margin-top:8px"><summary style="font-size:12.5px">저장한 기록 · 되돌리기 (${H.length})</summary>${H.map((h,i)=>{ const d=new Date(h.at);
-    return `<div class="box" style="margin-top:6px"><b style="margin:0">${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} · ${h.items.length}명${h.undone?' · 되돌림':''}</b><div class="sub" style="margin:3px 0">${h.items.map(x=>esc(x.n)+' '+(esc(x.prev)||'없음')+'→'+esc(x.to)).join(', ')}</div>${h.undone?'':`<button class="btn" onclick="jpUndo(${i})">이 저장 되돌리기</button>`}</div>`; }).join('')}</details>`:''; }
-async function jpUndo(i){
-  const H=atGet('jd2_jp_log',[]), h=H[i]; if(!h||h.undone) return;
-  if(!confirm(`${h.items.length}명의 줄넘기 급을 저장 전으로 되돌릴까요?\n(그 뒤에 다른 곳에서 또 바꾼 아이는 건드리지 않아요)`)) return;
-  try{ if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
-    let ok=0; const skip=[];
-    for(const x of h.items){ const ref=AT.fs.doc(AT.db,'students',x.sid); const d=await AT.fs.getDoc(ref); if(!d.exists()) continue;
-      const v=d.data(); if(String(v.jumpGrade||'').trim()!==x.to){ skip.push(x.n); continue; }
-      const up={jumpGrade:x.prev,jumpAt:Date.now()}; const lp=v.lastPass||{};
-      if(lp.kind==='줄넘기 심사(명단)'&&lp.at===h.at){ up.lastPass=AT.fs.deleteField(); up.vidPass={jump:AT.fs.deleteField()}; }
-      const em=Object.keys(v.exams||{}).find(m=>((v.exams[m]||{}).jump||{}).at===h.at); if(em) up.exams={[em]:{jump:AT.fs.deleteField()}};
-      await AT.fs.setDoc(ref,up,{merge:true}); ok++;
-      const key=Object.keys(SID).find(k=>SID[k]===x.sid); if(key&&PASS[key]&&PASS[key].mode==='jump') delete PASS[key]; }
-    h.undone=true; atSet('jd2_jp_log',H); atSet('jd2_pass_v1',PASS);
-    toast(`${ok}명 되돌렸어요`); if(skip.length) alert('그 뒤에 다른 곳에서 바뀌어서 안 건드린 아이: '+skip.join(', '));
-    jpRenderLog();
-  }catch(e){ toast('되돌리기 실패: '+(e.code||e.message)); }
-}
-(function jpInit(){ try{ const t=$('jp-text'); if(t){ t.value=localStorage.getItem('jd2_jp_text')||JP_DEF; t.addEventListener('input',()=>{ try{ localStorage.setItem('jd2_jp_text',t.value) }catch(e){} }); } jpRenderLog(); }catch(e){} })();
+
 
 function startShoot(){
   if(!S.checked.length) return;
@@ -932,7 +718,7 @@ function renderShoot(){
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
   $('shoot-sub').innerHTML=window.Android
-    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (영상 전체 게시 = 합격, 띠 한 단계 올라감)':S.mode==='jump'?' (영상 전체 게시 = 합격, 줄넘기 급 한 단계 올라감)':''}. 중간에 취소하면 저장 안 돼요.`
+    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (명단 아이들은 촬영 시작 때 합격 처리됐어요 · 안 될 아이는 [명단으로 합격 처리]에서 취소)':S.mode==='jump'?' (줄넘기 합격은 [명단으로 합격 처리]에서)':''}. 중간에 취소하면 저장 안 돼요.`
     :'이름을 누르면 카메라가 열려요. 촬영 후 확인을 누르면 <b>이름_날짜시각.mp4</b>로 저장돼요.';
   $('prog-text').textContent=`촬영 ${done.length} / ${list.length}명 완료`;
   $('prog-bar').style.width=(list.length?done.length/list.length*100:0)+'%';
@@ -1130,8 +916,7 @@ async function vaultBacklog(manual){
       const r=await new Promise(res=>{ VAULT_WAIT[x.id]=res; Android.vaultUpload(x.id,x.uri,bucket,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,token,`jungdo2_${x.month}_${k}_${x.stamp}.mp4`,o.nm,x.kind,vaultEditOf(x)); });
       r.ok?ok++:fail++;
       if(r.ok) edVault(o,x,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,bucket);
-      // 12/7 학부모 영상함에 게시된 심사 영상 = 합격 → 태권도는 띠, 줄넘기는 급(숫자 하나 줄어듦) 한 단계 올림 (심사 한 번에 한 번)
-      if(r.ok&&(x.kind==='태권도'||x.kind==='줄넘기')) passTkd(x.name,x.kind==='줄넘기'?'jump':'tkd',x.month);
+      // 12/14 합격은 영상 게시 때가 아니라 [촬영 시작] · [명단으로 합격 처리]에서 해요 (취소한 아이가 다시 올라가지 않게)
     }catch(e){ fail++; }
     if(!Android.onWifi()&&!manual){ vaultBar(''); toast(`와이파이가 끊겨서 멈췄어요 (${ok}개 올림). 와이파이에서 앱을 열면 이어서 해요`); vaultBackRun=false; return; }
   }
@@ -1212,7 +997,7 @@ async function vaultPublish(){
   const ok=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
   if(!ok.length) return vaultBacklog(true);
   const kids=new Set(ok.map(x=>x.name)).size, wifi=Android.onWifi();
-  if(!confirm(`아직 게시 안 된 영상 ${ok.length}개 (${kids}명)를 학부모 영상함에 올릴까요?\n용량을 줄여서 올려요 · 폰 원본은 그대로예요.\n게시된 태권도 영상은 띠, 줄넘기 영상은 급이 한 단계 올라가요 (심사 한 번에 한 번).${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  if(!confirm(`아직 게시 안 된 영상 ${ok.length}개 (${kids}명)를 학부모 영상함에 올릴까요?\n용량을 줄여서 올려요 · 폰 원본은 그대로예요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
   vaultBacklog(true);
 }
 window.vaultPublish=vaultPublish;
@@ -1236,157 +1021,8 @@ if(window.showDirectoryPicker && !window.Android){
 }
 async function pickDir(){ try{ dirHandle=await showDirectoryPicker({mode:'readwrite'}); $('dirname').textContent='선택됨: '+dirHandle.name; }catch(e){} }
 /* ---------- ③ 영상 분류 ---------- */
-let SV={}, SORDER=[], SSEL=[], SWAIT=0, hideSaved=false, ntab='전체', saving=0;
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
-function sortPick(){ if(window.Android) Android.pickVideos(); }
-/* 12/4 명단 순서대로 이름 자동 넣기: 타임 기록(S.missed 의 「11/30 15:20 타임」)마다 그 타임에 찍은 영상을 시간 순서대로, 명단을 화면 순서(byRoster)대로 짝지어요 */
-function autoNames(){
-  const T={}; (S.missed||[]).forEach(m=>{ const x=String(m.label||'').match(/^(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})/); if(!x) return; const k=x.slice(1).join('|'); (T[k]=T[k]||[]).push(m.n); });
-  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].ms); if(!ids.length){ toast('먼저 위에서 그날 영상을 불러와 주세요'); return; }
-  // 아직 「다음 타임 준비」를 안 누른 지금 명단도 (마지막으로 찍은 날의 마지막 타임으로)
-  const pend=(S.checked||[]).filter(n=>!(S.done||[]).includes(n));
-  if(pend.length){ const last=new Date(Math.max(...ids.map(i=>SV[i].ms))); const k=[last.getMonth()+1,last.getDate(),23,59].join('|'); T[k]=(T[k]||[]).concat(pend); }
-  const keys=Object.keys(T); if(!keys.length){ toast('타임 기록이 없어요 (못 찍은 아이들 명단이 비어 있어요)'); return; }
-  const yr=new Date(SV[ids[0]].ms).getFullYear(), out=[];
-  // 날짜별로 타임을 끝난 시간 순서로
-  const ses=keys.map(k=>{ const [mo,d,h,mi]=k.split('|').map(Number); return { end:new Date(yr,mo-1,d,h,mi,59).getTime(), day:`${mo}/${d}`, names:[...new Set(T[k])].filter(n=>allNames().includes(n)).sort(byRoster) }; }).sort((a,b)=>a.end-b.end);
-  let filled=0;
-  ses.forEach((x,si)=>{ const dayStart=new Date(yr,+x.day.split('/')[0]-1,+x.day.split('/')[1]).getTime(), prev=si&&ses[si-1].day===x.day?ses[si-1].end:dayStart;
-    const vids=ids.filter(i=>SV[i].ms>prev&&SV[i].ms<=x.end).sort((a,b)=>SV[a].ms-SV[b].ms);
-    if(!vids.length) return;
-    vids.forEach((i,k)=>{ if(k<x.names.length&&!SV[i].nm){ SV[i].nm=x.names[k]; filled++; } });
-    out.push(`${x.day} ~${new Date(x.end).toTimeString().slice(0,5)} 타임: 영상 ${vids.length}개 · 명단 ${x.names.length}명${vids.length===x.names.length?' (딱 맞음)':' (개수가 달라요 · 확인 필요)'}`); });
-  save(); renderSort();
-  $('autoInfo').innerHTML=out.length?out.map(esc).join('<br>')+`<br><b>${filled}개에 이름을 넣었어요.</b> 얼굴 사진을 보고 틀린 것만 고친 뒤 일괄 저장하세요.`:'불러온 영상 시간과 맞는 타임 기록이 없어요. 날짜를 확인해 주세요.';
-  toast(filled?filled+'개에 이름을 넣었어요':'맞는 타임이 없어요');
-}
-/* 12/4 얼굴로 이름 자동 넣기: 아이 폴더에 이미 있는 영상 얼굴과 비교 (face-api · 폰 안에서만, 사진을 밖으로 안 보내요) */
-const FA_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js', FA_MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
-let FA_READY=null, REF={}, REF_WAIT=0, FA_RUN=false;
-try{ REF=JSON.parse(localStorage.getItem('jd2_refdesc_v1')||'{}'); }catch(e){ REF={}; }
-function faLoad(){ if(FA_READY) return FA_READY; FA_READY=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=FA_URL; sc.onload=async()=>{ try{ try{ await faceapi.tf.setBackend('webgl'); }catch(e){} await faceapi.tf.ready(); await faceapi.nets.faceRecognitionNet.loadFromUri(FA_MODEL); ok(); }catch(e){ no(e); } }; sc.onerror=()=>no(new Error('인터넷 연결을 확인해 주세요')); document.head.appendChild(sc); }); FA_READY.catch(()=>{ FA_READY=null; }); return FA_READY; }
-// 얼굴 → 숫자 128개. 폰 그래픽(webgl)에서 숫자가 깨지면(NaN) CPU로 바꿔서 다시 (느리지만 정확)
-const FST={kids:0,face:0,desc:0,bad:0,err:''};
-async function faDesc(b64){ const img=new Image(); img.src=String(b64).startsWith('data:')?b64:'data:image/jpeg;base64,'+b64; await img.decode();
-  for(let k=0;k<2;k++){ try{ const d=Array.from(await faceapi.computeFaceDescriptor(img)); const nrm=Math.sqrt(d.reduce((a,x)=>a+x*x,0));
-      if(d.length===128&&d.every(Number.isFinite)&&nrm>0.1){ FST.desc++; return d.map(x=>Math.round(x*1e4)/1e4); }
-      FST.bad++; }catch(e){ FST.err=String(e.message||e).slice(0,80); }
-    if(faceapi.tf.getBackend()!=='cpu'){ try{ await faceapi.tf.setBackend('cpu'); await faceapi.tf.ready(); }catch(e){} } else break; }
-  throw new Error('desc'); }
-const faDist=(a,b)=>{ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); };
-function faInfo(h){ const el=$('autoInfo'); if(el) el.innerHTML=h; }
-window.onRefFace=async(n,faces)=>{ FST.kids++; FST.face+=(faces||[]).length; try{ await faLoad(); const ds=[]; for(const f of faces||[]){ try{ ds.push(await faDesc(f)); }catch(e){} } REF[n]={ds,at:Date.now()}; try{ localStorage.setItem('jd2_refdesc_v1',JSON.stringify(REF)); }catch(e){} }catch(e){}
-  REF_WAIT=Math.max(0,REF_WAIT-1); if(FA_RUN) faInfo(`얼굴 비교 준비 중… ${Math.round((1-REF_WAIT/Math.max(1,faceNames.length))*100)}% (아이 폴더 영상에서 얼굴 찾는 중)`); if(!REF_WAIT&&FA_RUN) faMatch(); };
-let faceNames=[];
-async function faceAuto(){
-  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending); if(!ids.length){ toast('먼저 위에서 영상을 불러와 주세요'); return; }
-  if(SWAIT){ toast(`영상 얼굴 찾기가 ${SWAIT}개 남았어요 · 끝난 영상부터 넣고, 나머지는 끝나면 한 번 더 눌러 주세요`); }
-  if(!window.Android||!Android.refFaces){ toast('앱을 업데이트해 주세요'); return; }
-  FA_RUN=true; faInfo('얼굴 비교 도구 불러오는 중… (처음 한 번만 조금 걸려요)');
-  try{ await faLoad(); }catch(e){ FA_RUN=false; faInfo('얼굴 비교 도구를 못 불러왔어요: '+esc(e.message||e)); return; }
-  // 후보: 그날 심사 명단(타임 기록 · 지금 명단)에 있던 아이 → 없으면 전체
-  const days=new Set(ids.map(i=>{ const d=new Date(SV[i].ms||0); return `${d.getMonth()+1}/${d.getDate()}`; }));
-  const c=new Set(); (S.missed||[]).forEach(m=>{ const x=String(m.label||'').match(/^(\d{1,2}\/\d{1,2}) /); if(x&&days.has(x[1])) c.add(m.n); }); (S.checked||[]).forEach(n=>c.add(n));
-  faceNames=[...(c.size>=3?c:new Set(allNames()))].filter(n=>allNames().includes(n));
-  FST.kids=0;FST.face=0;FST.desc=0;FST.bad=0;FST.err='';
-  const need=faceNames.filter(n=>!REF[n]||!REF[n].ds||!REF[n].ds.length||Date.now()-REF[n].at>30*864e5);
-  if(need.length){ REF_WAIT=need.length; faInfo(`얼굴 비교 준비 중… 0% (아이 ${need.length}명 폴더에서 얼굴 찾는 중)`); pushRoster(); Android.refFaces(JSON.stringify(need)); } else faMatch();
-}
-async function faMatch(){
-  const ids=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].faces&&SV[i].faces.length); let done=0, sure=0, maybe=0, none=0;
-  const cands=faceNames.filter(n=>REF[n]&&REF[n].ds&&REF[n].ds.length);
-  const why=`(확인한 아이 ${FST.kids}명 · 예전 영상에서 찾은 얼굴 ${FST.face}장 · 숫자로 바꾼 얼굴 ${FST.desc}개 · 깨진 것 ${FST.bad}개${FST.err?' · 오류: '+esc(FST.err):''} · 방식 ${esc(faceapi.tf.getBackend())})`;
-  if(!cands.length){ FA_RUN=false; faInfo(FST.face?'예전 영상 얼굴을 숫자로 못 바꿨어요. 이 화면을 캡처해서 보내 주세요<br>'+why:'아이 폴더에 예전 영상이 없거나 얼굴이 안 보여요<br>'+why); return; }
-  for(const i of ids){ const o=SV[i]; done++;
-    if(o.nm&&!o.auto) continue;   // 직접 넣은 이름은 그대로
-    if(!o.desc){ o.desc=[]; for(const f of o.faces){ try{ o.desc.push(await faDesc(f)); }catch(e){} } }
-    // 점수 = 얼굴끼리 거리 중 가까운 2개 평균 (같은 아이 ≈ 0.25~0.35, 다른 아이 ≈ 0.42 이상)
-    const sc=cands.map(n=>{ const ds=[]; o.desc.forEach(a=>REF[n].ds.forEach(b=>ds.push(faDist(a,b)))); ds.sort((x,y)=>x-y); return [n, ds.length?(ds[0]+(ds[1]??ds[0]))/2:9]; }).sort((a,b)=>a[1]-b[1]);
-    const [b1,b2]=[sc[0],sc[1]||['',9]], gap=b2[1]-b1[1];
-    if(b1&&b1[1]<0.36&&gap>0.05){ o.nm=b1[0]; o.auto='sure'; sure++; }
-    else if(b1&&b1[1]<0.45&&gap>0.03){ o.nm=b1[0]; o.auto='maybe'; maybe++; }
-    else { none++; if(o.auto) o.nm=''; o.auto=''; o.cand=sc.slice(0,3).map(x=>x[0]); }
-    if(done%5===0) faInfo(`얼굴 비교 중… ${Math.round(done/ids.length*100)}%`); }
-  FA_RUN=false; save(); renderSort();
-  faInfo(`얼굴 비교 끝 · 확실 ${sure}개 · 아마도 ${maybe}개(노란색) · 못 찾음 ${none}개(빈칸 · 후보 3명 표시)<br>노란색과 빈칸만 확인해서 고친 뒤 <b>일괄 저장</b>을 누르세요.<br><small>${why}</small>`);
-}
-function camLoad(){ const a=$('camFrom').value, b=$('camTo').value||a; if(!a) return toast('날짜를 골라 주세요'); if(!window.Android||!Android.loadCamera) return toast('앱을 업데이트해 주세요'); toast('카메라 폴더에서 찾는 중…'); Android.loadCamera(a,b); }
-(function(){ const d=new Date(); const p=new Date(d.getFullYear(),d.getMonth()-1,1), e=new Date(d.getFullYear(),d.getMonth(),0); const f=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-  const set=()=>{ if($('camFrom')&&!$('camFrom').value){ $('camFrom').value=f(p); $('camTo').value=f(e); } }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set(); })();
-window.onSortPicked=n=>{ SWAIT+=n; renderSortStat(); toast(n+'개 영상에서 얼굴을 찾는 중이에요'); };
-window.onSortInfo=o=>{ SWAIT=Math.max(0,SWAIT-1); if(!SV[o.id]){ SV[o.id]=o; SORDER.push(o.id); SORDER.sort((a,b)=>(SV[a].ms||0)-(SV[b].ms||0)); } renderSort(); };
-window.onSortSaved=(id,ok,left)=>{ saving=left; if(SV[id]){ if(ok){ SV[id].saved=SV[id].pending; logShotAt(SV[id].saved,SV[id].ms); delete SV[id].nm; save(); } delete SV[id].pending; } renderSort(); if(!left) toast('저장을 마쳤어요'); };
-function renderSortStat(){
-  const n=SORDER.length, sv=SORDER.filter(i=>SV[i].saved).length;
-  $('sort-stat').innerHTML=(SWAIT?`🔎 얼굴 찾는 중… ${SWAIT}개 남음<br>`:'')+(saving?`💾 저장 중… ${saving}개 남음<br>`:'')+(n?`영상 ${n}개 · 저장 완료 ${sv}개 · 찍은 시간 순서예요`:'아직 가져온 영상이 없어요');
-}
-let sdirty=false;
-function renderSort(){
-  if(S.view!=='sort') return;
-  renderSortStat();
-  const ae=document.activeElement;
-  if(ae&&ae.classList&&ae.classList.contains('nmin')){ sdirty=true; updSortBar(); return; }
-  sdirty=false;
-  const ids=SORDER.filter(i=>!(hideSaved&&SV[i].saved));
-  $('sort-grid').innerHTML=ids.map(i=>{ const o=SV[i];
-    const pics=o.faces&&o.faces.length?`<div class="fc">${o.faces.map(f=>`<img src="${f}">`).join('')}</div>`:`<div class="nf">${o.thumb?`<img src="${o.thumb}">`:(o.err?'열 수 없는 영상':'얼굴을 못 찾았어요')}</div>`;
-    const sec=o.dur?Math.round(o.dur/1000)+'초':'';
-    const nm=o.nm||'', valid=allNames().includes(nm), amb=o.auto==='maybe';
-    const right=o.saved?`<div class="sv">✓ ${esc(o.saved)} 저장됨</div><button class="btn" data-play="${i}" style="margin:0;padding:8px">▶ 보기</button>`
-      :o.pending?`<div class="sv">저장 중… (${esc(o.pending)})</div>`
-      :`<input type="text" class="nmin ${nm?(valid?'ok':'bad'):''}" data-id="${i}" value="${esc(nm)}" placeholder="${o.cand&&o.cand.length?esc('후보: '+o.cand.join(' · ')):'이름 입력'}" ${amb?'style="border-color:#eab308;background:rgba(234,179,8,.15)"':''} enterkeyhint="next" autocomplete="off"><div class="sg" data-sg="${i}"></div><div class="acts"><button class="btn" data-play="${i}">▶ 보기</button><button class="btn" data-same="${i}">↑ 위와 같음</button></div>`;
-    return `<div class="srow ${o.saved?'saved':''}" data-id="${i}"><div class="sl">${pics}<div class="meta"><b>${esc(o.date||'')}</b> ${sec}<br>${esc((o.file||'').slice(0,22))}</div></div><div class="sr">${right}</div></div>`; }).join('');
-  updSortBar();
-  $('hide-btn').textContent=hideSaved?'저장한 영상도 보기':'저장한 영상 숨기기';
-}
-const sortTodo=()=>SORDER.filter(i=>!SV[i].saved&&!SV[i].pending&&SV[i].nm&&allNames().includes(SV[i].nm));
-function updSortBar(){ const n=sortTodo().length; $('sort-info').textContent=n+'개 입력'; $('sort-name-btn').disabled=!n; }
-function showSg(id){
-  const el=document.querySelector(`[data-sg="${id}"]`); if(!el) return;
-  const raw=(SV[id].nm||'').trim().replace(/\s/g,'');
-  if(!raw||allNames().includes(raw)){ el.innerHTML=''; return; }
-  const hit=n=>n.includes(raw)||cho(n).startsWith(cho(raw))&&/^[ㄱ-ㅎ]+$/.test(raw);
-  const arr=allNames().filter(hit).sort(byRoster).slice(0,6);
-  el.innerHTML=arr.map(n=>`<button data-fill="${enc(n)}" data-id="${id}">${esc(n)}</button>`).join('');
-}
-$('sort-grid').addEventListener('input',e=>{
-  const t=e.target; if(!t.classList.contains('nmin')) return; const id=t.dataset.id;
-  SV[id].nm=t.value; SV[id].auto=''; t.style.borderColor=''; t.style.background=''; const v=t.value.trim(); t.classList.toggle('ok',!!v&&allNames().includes(v)); t.classList.toggle('bad',!!v&&!allNames().includes(v));
-  showSg(id); updSortBar();
-});
-$('sort-grid').addEventListener('keydown',e=>{
-  if(e.key!=='Enter'||!e.target.classList.contains('nmin')) return; e.preventDefault();
-  const all=[...document.querySelectorAll('#sort-grid .nmin')], k=all.indexOf(e.target);
-  if(all[k+1]) all[k+1].focus(); else e.target.blur();
-});
-$('sort-grid').addEventListener('focusin',e=>{ if(e.target.classList.contains('nmin')) showSg(e.target.dataset.id); });
-$('sort-grid').addEventListener('focusout',e=>{ if(sdirty) setTimeout(()=>{ const a=document.activeElement; if(!(a&&a.classList&&a.classList.contains('nmin'))) renderSort(); },120); });
-$('sort-grid').addEventListener('pointerdown',e=>{ if(e.target.closest('[data-fill]')) e.preventDefault(); });
-$('sort-grid').addEventListener('click',e=>{
-  const f=e.target.closest('[data-fill]');
-  if(f){ const id=f.dataset.id; SV[id].nm=dec(f.dataset.fill); const inp=document.querySelector(`.nmin[data-id="${id}"]`); if(inp){ inp.value=SV[id].nm; inp.classList.add('ok'); inp.classList.remove('bad'); } showSg(id); updSortBar();
-    const all=[...document.querySelectorAll('#sort-grid .nmin')], k=all.indexOf(inp); if(all[k+1]) all[k+1].focus(); return; }
-  const s=e.target.closest('[data-same]');
-  if(s){ const id=s.dataset.same, vis=[...document.querySelectorAll('#sort-grid .srow')].map(r=>r.dataset.id), k=vis.indexOf(id);
-    let prev=''; for(let x=k-1;x>=0;x--){ const o=SV[vis[x]]; const n=o.nm||o.saved||o.pending; if(n){ prev=n; break; } }
-    if(!prev){ toast('위에 입력된 이름이 없어요'); return; }
-    SV[id].nm=prev; const inp=document.querySelector(`.nmin[data-id="${id}"]`); if(inp){ inp.value=prev; inp.className='nmin '+(allNames().includes(prev)?'ok':'bad'); } showSg(id); updSortBar(); return; }
-  const pb=e.target.closest('[data-play]'); if(pb){ Android.play(pb.dataset.play); }
-});
-function sortHideSaved(){ hideSaved=!hideSaved; sdirty=false; renderSort(); }
-function sortClearAll(){ if(!SORDER.length||!confirm('가져온 영상 목록을 비울까요? (원본 영상은 그대로예요)')) return; SV={}; SORDER=[]; renderSort(); }
-function bulkSave(){
-  const ids=sortTodo(); if(!ids.length) return;
-  const skip=SORDER.filter(i=>!SV[i].saved&&!SV[i].pending).length-ids.length;
-  const groups={}; ids.forEach(i=>{ (groups[SV[i].nm]=groups[SV[i].nm]||[]).push(i); });
-  const names=Object.keys(groups);
-  if(!confirm(`영상 ${ids.length}개를 ${names.length}명 앨범에 일괄 저장할까요?${skip>0?`\n\n(이름이 비었거나 명단에 없는 ${skip}개는 건너뛰어요)`:''}\n(원본은 그대로 두고, 날짜 표시 없이 복사본을 저장해요)`)) return;
-  names.forEach(n=>{ groups[n].forEach(i=>{ SV[i].pending=n; }); Android.saveTo(JSON.stringify(groups[n]),n); });
-  saving+=ids.length; sdirty=false; renderSort(); toast(`${ids.length}개 저장을 시작했어요`);
-}
-
-
 /* ---------- 👨‍👩‍👧 형제 묶음 (엑셀로 수시로 바꿈) ---------- */
 const SIB_KEY='jd2_sib_v1';
 const SIB_DEFAULT=[["장윤우","장연우"],["정연아","정연우"],["김동현","김동준"],["이상효","이상훈"],["김온유","김한보리"],["오하람","오하율"],["박건","박윤"],["육지훈","육지호"],["표재영","표재원"],["곽시연","곽리온","곽아인"],["이상민","이상호"],["양하온","양하준"],["류승우","류시우"],["이동율","이동윤"]];
@@ -1647,91 +1283,17 @@ function openClip(id){
       const er=Kakao.openEditor(String(id),Math.round(dur),Math.round(c.s||0),Math.round(c.e||dur),JSON.stringify(c.cuts||[]),!!(S.view==='vault'&&VT.sel.size>1),q.length>1&&qi>=0?(qi+1)+'/'+q.length:'',c.crop||'');
       if(er) toast('편집 화면을 못 열었어요 ('+(Kakao.appVersion?Kakao.appVersion():'')+'): '+er);
       return; } }catch(e){ toast('편집 화면 오류: '+e.message); return; }
-  CL={id,dur,t:null,cuts:(c.cuts||[]).map(x=>[x[0],x[1]])};
-  $('cs').max=dur; $('ce').max=dur; $('cs').value=c.s; $('ce').value=c.e;
-  $('xs').max=dur; $('xe').max=dur; $('xs').value=Math.round(dur/3); $('xe').value=Math.min(dur,Math.round(dur/3)+1000); cutLabels(); cutList();
-  $('ctab-se').style.display=''; $('ctab-cut').style.display='none'; $('ctab-se-b').classList.add('on'); $('ctab-cut-b').classList.remove('on'); $('cimgt').textContent='';
-  $('cimg').src=x.thumb||''; clipLabels(); $('kclip').classList.add('on');
-  cvSetup(id,c.s);
+  toast('편집 화면은 무비앱 v80 이상에서 열려요');
 }
-function closeClip(){ const v=$('cvid'); try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} $('kclip').classList.remove('on'); CL.id=null; $('capply').style.display='none'; }
-function keptMs(s,e,cuts){ return (e-s)-cutsIn(s,e,cuts).reduce((a,x)=>a+x[1]-x[0],0); }
-function clipLabels(){ const s=+$('cs').value, e=+$('ce').value; $('cs-t').textContent=mmss(s); $('ce-t').textContent=mmss(e); const cs=cutsIn(s,e,CL.cuts); $('clen').textContent=e>s?`보낼 길이 ${mmss(keptMs(s,e,CL.cuts))}`+(cs.length?` (삭제 ${cs.length}군데 뺀 길이)`:''):'끝이 시작보다 뒤여야 해요'; }
-function clipMove(which){
-  let s=+$('cs').value, e=+$('ce').value;
-  if(which==='s'&&s>e-300){ e=Math.min(CL.dur,s+300); $('ce').value=e; }
-  if(which==='e'&&e<s+300){ s=Math.max(0,e-300); $('cs').value=s; }
-  clipLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
-  $('cimgt').textContent=(which==='s'?'시작 ':'끝 ')+mmss(ms);
-  CL.t=setTimeout(()=>cvSeek(ms),CV.ok?0:180);
-}
-/* 12/8 자르기 화면 탭: [시작·끝 정하기] / [중간 삭제] — 한 번에 하나만 보여서 미리보기와 막대가 같이 보여요 */
-/* ---------- 12/8 화면 안 재생 · 재생/정지 · 확대 재생막대 ---------- */
-let CV={ok:false,z:1,w0:0,w1:1000,raf:0};
-const cvMs=()=>CV.ok?Math.round((($('cvid').currentTime)||0)*1000):(+$('cscrub').value||0);
-function cvWin(center){ const d=CL.dur||1, w=d/CV.z; let a=Math.max(0,center-w/2), b=Math.min(d,a+w); a=Math.max(0,b-w); CV.w0=a; CV.w1=b; const sc=$('cscrub'); sc.min=Math.floor(a); sc.max=Math.ceil(b); }
-function cvSync(){ if(CV.ok&&CL.dur<=0) CL.dur=Math.round(($('cvid').duration||0)*1000); const ms=cvMs(); if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); }
-function cvLoop(){ cvSync(); if(!$('cvid').paused) CV.raf=requestAnimationFrame(cvLoop); }
-function cvSeek(ms){ ms=Math.max(0,Math.min(CL.dur||ms,ms)); if(CV.ok){ const v=$('cvid'); if(!v.paused) v.pause(); v.currentTime=ms/1000; cvSync(); } else { if(ms<CV.w0||ms>CV.w1) cvWin(ms); $('cscrub').value=ms; $('ctime').textContent=mmss(ms); clearTimeout(CV.ft); CV.ft=setTimeout(()=>{ if(CL.id) Kakao.frameAt(CL.id,ms); },120); } }
-function cvToggle(){ const v=$('cvid'); if(!CV.ok) return toast('이 영상은 화면에서 재생이 안 돼요 (막대로 장면만 볼 수 있어요)'); if(v.paused) v.play().catch(()=>{}); else v.pause(); }
-function cvScrub(){ const ms=+$('cscrub').value; $('cimgt').textContent=mmss(ms); cvSeek(ms); }
-function cvStep(d){ cvSeek(cvMs()+d); $('cimgt').textContent=mmss(cvMs()); }
-function cvHere(k){ const ms=cvMs(); $(k).value=ms; (k==='cs'||k==='ce')?clipMove(k==='cs'?'s':'e'):cutMove(k==='xs'?'s':'e'); toast(({cs:'시작',ce:'끝',xs:'삭제 시작',xe:'삭제 끝'})[k]+'을 '+mmss(ms)+'로 정했어요'); }
-function cvSetup(id,startMs){
-  const v=$('cvid'), im=$('cimg'); CV.ok=false; CV.z=1; $('czoom').querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',b.dataset.z==='1'));
-  v.style.display=''; im.style.display='none'; $('cplay').textContent='재생';
-  cvWin(startMs||0); $('cscrub').value=startMs||0; $('ctime').textContent=mmss(startMs||0);
-  let path=''; try{ path=Kakao.mediaPath(String(id))||''; }catch(e){}
-  const srcs=['content://media/external/video/media/'+id];
-  if(path) srcs.push('file://'+path.split('/').map(encodeURIComponent).join('/'));
-  srcs.push('https://jdmedia.local/v/'+id);
-  let i=0; const tok=CV.tok=(CV.tok||0)+1;
-  const next=()=>{ if(tok!==CV.tok) return;
-    if(i>=srcs.length){ CV.ok=false; v.removeAttribute('src'); v.style.display='none'; im.style.display=''; if(CL.id) Kakao.frameAt(CL.id,startMs||0); toast('이 영상은 화면 재생이 안 돼서 장면 보기로 바꿨어요'); return; }
-    v.src=srcs[i++]; v.load(); clearTimeout(CV.lt); CV.lt=setTimeout(()=>{ if(tok===CV.tok&&!CV.ok) next(); },4000); };
-  v.onloadedmetadata=()=>{ if(tok!==CV.tok) return; clearTimeout(CV.lt);
-    let sk=0; try{ sk=v.seekable.length?v.seekable.end(0):0; }catch(e){}
-    if(!(sk>0.5) || !isFinite(v.duration)){ next(); return; }   /* 열리긴 해도 앞뒤 이동이 안 되는 방식이면 다음 방법으로 */
-    CV.ok=true; cvWin(startMs||0); v.currentTime=(startMs||0)/1000; cvSync(); };
-  v.onerror=()=>{ clearTimeout(CV.lt); next(); };
-  v.onplay=()=>{ $('cplay').textContent='정지'; cancelAnimationFrame(CV.raf); CV.raf=requestAnimationFrame(cvLoop); };
-  v.onpause=()=>{ $('cplay').textContent='재생'; cvSync(); };
-  v.onseeked=()=>{ if(v.paused) cvSync(); };
-  next();
-}
-document.addEventListener('click',e=>{ const b=e.target.closest('#czoom [data-z]'); if(!b) return; CV.z=+b.dataset.z; $('czoom').querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('on',x===b)); cvWin(CV.ok?cvMs():+$('cscrub').value); cvSync(); });
-function clipTab(t){ $('ctab-se').style.display=t==='se'?'':'none'; $('ctab-cut').style.display=t==='cut'?'':'none';
-  $('ctab-se-b').classList.toggle('on',t==='se'); $('ctab-cut-b').classList.toggle('on',t==='cut');
-  const ms=t==='se'?+$('cs').value:+$('xs').value; $('cimgt').textContent=(t==='se'?'시작 ':'삭제 시작 ')+mmss(ms); cvSeek(ms); }
-function clipNudge(which,d){ const el=$(which==='s'?'cs':'ce'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); clipMove(which); }
-window.onKakaoFrame=(id,ms,img)=>{ if(id===CL.id) $('cimg').src=img; };
-function clipSave(){
-  const s=+$('cs').value, e=+$('ce').value; if(e<=s){ toast('끝이 시작보다 뒤여야 해요'); return; }
-  const cuts=cutsIn(s,e,CL.cuts); if(keptMs(s,e,cuts)<300){ toast('남는 부분이 너무 짧아요 (삭제할 부분을 줄여 주세요)'); return; }
-  if(s<=0&&e>=CL.dur&&!cuts.length) delete KK.clips[CL.id]; else KK.clips[CL.id]={s,e,cuts};
-  KK.sel.add(CL.id); if(S.view==='vault') VT.sel.add(CL.id); closeClip(); S.view==='vault'?vtRender():renderMedia();
-}
-/* ---------- 🗑️ 중간 구간 삭제 ---------- */
-function mergeCuts(c){ const a=c.map(x=>[Math.max(0,Math.round(x[0])),Math.min(CL.dur||1e12,Math.round(x[1]))]).filter(x=>x[1]-x[0]>=100).sort((p,q)=>p[0]-q[0]); const out=[]; a.forEach(x=>{ const l=out[out.length-1]; if(l&&x[0]<=l[1]) l[1]=Math.max(l[1],x[1]); else out.push([x[0],x[1]]); }); return out; }
+function closeClip(){ CL.id=null; }
+/* 겹치는 삭제 구간 합치기 · 시작~끝 안으로 자르기 · 남는 길이 */
+function mergeCuts(c,dur){ const a=c.map(x=>[Math.max(0,Math.round(x[0])),Math.min(dur||1e12,Math.round(x[1]))]).filter(x=>x[1]-x[0]>=100).sort((p,q)=>p[0]-q[0]); const o=[]; a.forEach(x=>{ const l=o[o.length-1]; if(l&&x[0]<=l[1]) l[1]=Math.max(l[1],x[1]); else o.push(x); }); return o; }
 function cutsIn(s,e,cuts){ return mergeCuts(cuts||[]).map(x=>[Math.max(x[0],s),Math.min(x[1],e)]).filter(x=>x[1]-x[0]>=100); }
-function cutLabels(){ $('xs-t').textContent=mmss(+$('xs').value); $('xe-t').textContent=mmss(+$('xe').value); }
-function cutMove(which){
-  let s=+$('xs').value, e=+$('xe').value;
-  if(which==='s'&&s>e-100){ e=Math.min(CL.dur,s+100); $('xe').value=e; }
-  if(which==='e'&&e<s+100){ s=Math.max(0,e-100); $('xs').value=s; }
-  cutLabels(); clearTimeout(CL.t); const ms=which==='s'?s:e;
-  $('cimgt').textContent=(which==='s'?'삭제 시작 ':'삭제 끝 ')+mmss(ms);
-  CL.t=setTimeout(()=>cvSeek(ms),CV.ok?0:180);
-}
-function cutNudge(which,d){ const el=$(which==='s'?'xs':'xe'); el.value=Math.max(0,Math.min(CL.dur,+el.value+d)); cutMove(which); }
-function cutAdd(){ const s=+$('xs').value, e=+$('xe').value; if(e-s<100){ toast('삭제 끝이 시작보다 뒤여야 해요'); return; }
-  CL.cuts=mergeCuts([...CL.cuts,[s,e]]); cutList(); clipLabels(); }
-function cutDel(i){ CL.cuts.splice(i,1); cutList(); clipLabels(); }
-function cutList(){ const cc=$('ccnt'); if(cc) cc.textContent=CL.cuts.length?`${CL.cuts.length}곳`:''; $('clist').innerHTML=CL.cuts.map((c,i)=>`<div class="cutrow"><span>🗑️ ${mmss(c[0])} ~ ${mmss(c[1])} <small>(${((c[1]-c[0])/1000).toFixed(1)}초)</small></span><button class="btn" onclick="cutDel(${i})">✕ 빼기</button></div>`).join('')||'<div class="sub" style="margin-top:6px">삭제할 부분이 없어요</div>'; }
+function keptMs(s,e,cuts){ return (e-s)-cutsIn(s,e,cuts).reduce((a,x)=>a+x[1]-x[0],0); }
 window.onClipEdited=(id,s,e,cuts,mode,crop)=>{
   const m=(S.view==='vault'?vtAll():(KK.media||[])).find(x=>String(x.id)===String(id)), dur=(m&&m.dur)||CL.dur||e;
   if(mode==='all'&&S.view==='vault'){
-    CL={id,dur,t:null,cuts:cuts||[]}; $('cs').max=$('ce').max=dur; $('cs').value=s; $('ce').value=e; clipApplyAll(); return; }
+    CL={id,dur,t:null,cuts:cuts||[]}; clipApplyAll(s,e); return; }
   cuts=(cuts||[]).filter(x=>x[1]-x[0]>=100);
   crop=crop||'';
   const same=s<=0&&e>=dur-50&&!cuts.length&&!crop, had=!!KK.clips[id], q=CL.queue||[];
@@ -1743,7 +1305,6 @@ window.onClipEdited=(id,s,e,cuts,mode,crop)=>{
     if(nx){ toast(same&&!had?'다음 영상이에요':'저장하고 다음 영상이에요'); setTimeout(()=>S.view==='vault'?vtOpenClip(nx):openClip(nx),150); return; } }
   toast(same?'바뀐 게 없어요':'자른 구간을 저장했어요');
 };
-function clipClear(){ delete KK.clips[CL.id]; closeClip(); S.view==='vault'?vtRender():renderMedia(); }
 
 
 /* ---------- 🗄️ 영상 보관함 ---------- */
@@ -1830,10 +1391,10 @@ function vtPickAll(){
 }
 function vtClear(){ VT.sel=new Set(); vtRender(); }
 /* ✂️ 구간: 한 영상에서 정하고 → 선택한 영상 모두에 같은 구간 적용 */
-function vtOpenClip(id){ KK.media=vtAll(); openClip(id); if($('kclip').classList.contains('on')) $('capply').style.display=''; }
+function vtOpenClip(id){ KK.media=vtAll(); openClip(id); }
 function vtEdit(){ const id=[...VT.sel].find(i=>{ const m=vtById(i); return m&&m.dur>=500; }); if(!id){ toast('자를 영상을 먼저 골라 주세요'); return; } vtOpenClip(id); }
-function clipApplyAll(){
-  const s=+$('cs').value, e=+$('ce').value; if(e<=s){ toast('끝이 시작보다 뒤여야 해요'); return; }
+function clipApplyAll(s,e){
+  if(e<=s){ toast('끝이 시작보다 뒤여야 해요'); return; }
   const cuts=cutsIn(s,e,CL.cuts); if(keptMs(s,e,cuts)<300){ toast('남는 부분이 너무 짧아요'); return; }
   let ok=0, skip=0;
   VT.sel.add(CL.id);
