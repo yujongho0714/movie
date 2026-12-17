@@ -1466,7 +1466,7 @@ function autoRender(){
     return `<div class="agrp"><div class="ahead"><b>${esc(n)}</b><span>${all.filter(id=>AUTO[id].ok).length}/${all.length} 확인${vd?' · 수정완료':''}</span><button class="btn" data-akid="${enc(n)}">${done?'체크 모두 풀기':'이 아이 모두 확인'}</button></div>`+
       by[n].map(id=>{ const a=AUTO[id], m=vtById(id);
         const info=[a.cls==='rope'?(a.song?`노래 '${esc(a.song)}'`:'줄넘기 노래'):a.cls==='tkd'?(a.track?`아이 따라가기 (찾은 비율 ${Math.round((a.found||0)*100)}%${a.picked?' · 직접 고름':''})`:'따라가기 없음'+(a.note?' · '+esc(a.note):'')):'원래 소리 뺌',
-          a.cls!=='rope'?(a.out?`배경음악 ${esc(a.bgm||'')}`:'결과 영상 없음'+(a.err?' · '+esc(a.err):'')):'소리 그대로',
+          a.cls!=='rope'?(a.out?`배경음악 ${esc((a.bgm||'').split('_').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '))}`:'결과 영상 없음'+(a.err?' · '+esc(a.err):'')):'소리 그대로',
           a.forced?'종류 직접 바꿈':''].filter(Boolean).join(' · ');
         return `<div class="aitem${a.ok?' ok':''}">
           <label class="ack"><input type="checkbox" data-aok="${id}" ${a.ok?'checked':''}><span></span></label>
