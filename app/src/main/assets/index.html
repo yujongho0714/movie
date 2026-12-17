@@ -156,6 +156,25 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .vrow{display:flex;align-items:center;gap:8px}
 .vrow .chev{color:var(--sub);font-size:13px}
 .vbadge{font-size:11.5px;font-weight:800;color:#141414;background:var(--accent);border-radius:999px;padding:2px 8px}
+/* 12/17 자동 편집 */
+#autobox{margin:8px 0}
+.ahead{display:flex;align-items:center;gap:8px}.ahead b{font-size:15.5px}.ahead span{flex:1;color:var(--sub);font-size:12.5px;font-weight:700}.ahead .btn{width:auto;margin:0;padding:6px 10px;font-size:12.5px}
+.arow{display:flex;gap:6px;margin-top:6px}.arow .btn{margin:0;padding:10px 6px;font-size:13.5px}
+.ast{margin-top:4px;padding:10px 12px;background:var(--soft);border-left:4px solid var(--accent);font-size:13px;font-weight:700}
+.achip{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:4px;background:#3a3f4d;color:#fff;letter-spacing:-.2px}
+.achip.rope{background:#6d3fc0}.achip.tkd{background:#1d4fae}.achip.other{background:#4b5160}.achip.ok{box-shadow:inset 0 0 0 2px #3ddc84}
+.kc .achip{position:absolute;left:6px;top:6px;max-width:calc(100% - 40px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agrp{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);flex:none}
+.aitem{display:flex;gap:10px;padding:10px 0 4px;border-top:1px solid var(--line);margin-top:8px}.aitem.ok{opacity:.62}
+.ack{flex:none;position:relative;width:30px;height:30px;margin-top:2px}.ack input{position:absolute;opacity:0;inset:0;margin:0}.ack span{position:absolute;inset:0;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.ack input:checked+span{background:#2f6f3e;border-color:#2f6f3e}.ack input:checked+span::after{content:'';position:absolute;left:9px;top:3px;width:7px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.ack input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.ainfo{flex:1;min-width:0}.at small{color:var(--sub);font-weight:600;margin-left:4px}.ad{font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.45}
+.abtn{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.abtn .btn{width:auto;margin:0;padding:7px 10px;font-size:12.5px}
+.abtn select{width:auto;margin:0;padding:6px 8px;font-size:12.5px;border-radius:8px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.apwrap{position:relative;margin-top:8px;line-height:0}.apwrap img{width:100%;border-radius:8px}
+.apbox{position:absolute;border:3px solid #ffcf3f;background:rgba(255,207,63,.12);border-radius:6px;padding:0}
+.apbox:active{background:rgba(255,207,63,.35)}
 .vdone{font-size:11.5px;font-weight:800;color:#fff;background:#2f6f3e;border-radius:999px;padding:2px 8px;margin-right:6px}.vdone.fresh{background:#c2410c}
 #vnext{position:sticky;top:0;z-index:5}
 </style>
@@ -251,6 +270,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
       <label class="mute" style="display:block;margin-top:4px"><input type="checkbox" id="vsep" checked> 👤 아이별로 따로 보내기 (형제는 같이 묶어서)</label>
       <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('태권도')">🥋 태권도로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('줄넘기')">🪢 줄넘기로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('')">해제</button></div>
     </div>
+    <div class="box" id="autobox"></div>
     <div class="list" id="vlist"></div>
   </section>
 
@@ -312,6 +332,17 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   </div>
   <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
   <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">💬 카톡으로 보내기</button>
+</div></div>
+<div class="modal" id="autom" style="z-index:230" onclick="if(event.target===this)autoClose()"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">자동 편집 결과 확인</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="autoClose()">닫기</button></div>
+  <div class="sub" style="margin:6px 0">영상마다 [결과 보기]로 확인하고 왼쪽 칸을 체크하세요. 한 아이 영상을 다 체크하면 그 아이는 수정 완료가 돼요. 아이를 잘못 따라갔으면 [따라갈 아이 고르기], 줄넘기 · 태권도가 잘못 나뉘었으면 [종류 바꾸기]를 쓰세요.</div>
+  <div class="tabs" id="au-tabs"></div>
+  <div class="names" id="au-list"></div>
+</div></div>
+<div class="modal" id="apick" style="z-index:250" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">따라갈 아이 고르기 <small id="ap-t" style="color:var(--sub);font-weight:600"></small></b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('apick').classList.remove('on')">닫기</button></div>
+  <div class="arow" style="margin-top:8px"><button class="btn" onclick="autoPickMove(-3000)">3초 앞</button><button class="btn" onclick="autoPickMove(3000)">3초 뒤</button></div>
+  <div id="ap-img" style="overflow:auto"></div>
 </div></div>
 <div class="modal" id="passm" style="z-index:240" onclick="if(event.target===this)pmClose()"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px" id="pm-title">합격 처리</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="pmClose()">닫기</button></div>
@@ -1188,7 +1219,7 @@ function updKSend(){
   $('kdone').innerHTML=done?`<div class="box" style="margin:8px 0 0;border-color:var(--ok);display:flex;align-items:center;gap:8px"><span style="font-size:22px">✅</span><div style="flex:1"><b style="margin:0;color:var(--ok)">보내기 완료 ${hm(done.ms).split(' ')[1]}${done.cnt?` · ${done.cnt}개`:''}</b><span style="color:var(--sub)">카톡에서 못 보냈으면 아래 [다시 보내기]</span>${curMsg()&&Kakao.sendText?`<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.sendText(curMsg())">✉️ 문구만 따로 보내기</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.copy(curMsg())">📋 문구 복사</button></div>`:''}</div></div>`:'';
 }
 $('kmedia').addEventListener('click',e=>{
-  const pb=e.target.closest('[data-play]'); if(pb){ Kakao.playMedia(pb.dataset.play); return; }
+  const pb=e.target.closest('[data-play]'); if(pb){ const id=pb.dataset.play, x=(KK.media||[]).find(m=>m.id===id); if(AUTO[id]&&Kakao.autoPlay) Kakao.autoPlay(id); else if(x&&x.video&&!isRope(x)&&Kakao.playMuted) Kakao.playMuted(id); else Kakao.playMedia(id); return; }
   const cb=e.target.closest('[data-cut]'); if(cb){ openClip(cb.dataset.cut); return; }
   const c=e.target.closest('.kc'); if(!c) return; const id=c.dataset.id;
   KK.sel.has(id)?KK.sel.delete(id):KK.sel.add(id); syncMsgNames(); renderMedia();
@@ -1332,7 +1363,7 @@ function vtKids(){
 }
 function vtCard(x){
   const on=VT.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'', cl=KK.clips[x.id];
-  return `<div class="kc ${on?'on':''}" data-vid="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">🎬</div>`}<span class="ck">${on?'✓':''}</span><button class="pl" data-vplay="${x.id}">▶</button><button class="cut" data-vcut="${x.id}">✂️</button>${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${VT.tag[x.id]?esc(VT.tag[x.id])+' · ':''}${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}</div></div>`;
+  return `<div class="kc ${on?'on':''}" data-vid="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">🎬</div>`}<span class="ck">${on?'✓':''}</span>${autoChip(x.id)}<button class="pl" data-vplay="${x.id}">▶</button><button class="cut" data-vcut="${x.id}">✂️</button>${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${VT.tag[x.id]?esc(VT.tag[x.id])+' · ':''}${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}</div></div>`;
 }
 /* 12/11 아이별 '수정 완료' 표시: 다 보고 고친 아이는 흐리게 + 아래로, 그 뒤 새로 찍은 영상이 생기면 '새 영상 N' */
 function vtDone(k){
@@ -1355,10 +1386,132 @@ function vtToggleDone(n){
   if(names.length&&!left.length){ toast('모두 수정 완료 · 학부모 영상함에 올리기 시작해요'); atReady().then(ok=>ok?vaultBacklog(true):toast('출결 앱 연결이 안 돼서 못 올렸어요. 체크 화면에서 연결해 주세요')); }
   else toast(`${n} 수정 완료`+(left.length?` · 남은 아이 ${left.length}명 (${left.slice(0,3).join(', ')}${left.length>3?' 외':''}). 다 끝나면 영상함에 자동으로 올라가요`:''));
 }
+/* ---------- 12/17 자동 편집 (무비1 따라가기 + 소리로 줄넘기 · 태권도 구분 + 음소거 · 배경음악) ----------
+   줄넘기 노래가 들어 있으면 줄넘기(소리 그대로) · 소리 없이 찍은 심사는 태권도(아이 따라가기 + 배경음악) · 나머지는 음소거 + 배경음악.
+   원본은 그대로 두고 결과 영상을 앱 안에 따로 만들어요. 카톡 보내기 · 영상함 게시 때 결과 영상이 쓰여요. */
+let AUTO={}, AUTOV={open:false,f:'todo',run:false};
+const AUTO_CLS={rope:'줄넘기 노래',tkd:'태권도',other:'음소거 · 배경음악'};
+function autoLoad(){ try{ AUTO=window.Kakao&&Kakao.autoInfo?JSON.parse(Kakao.autoInfo()||'{}'):{}; }catch(e){ AUTO={}; } autoTags(); }
+/* 소리로 정한 종류를 영상 종류 표시에도 (줄넘기 노래 = 줄넘기 · 태권도 = 태권도) */
+function autoTags(){
+  let ch=false;
+  Object.keys(AUTO).forEach(id=>{ const a=AUTO[id], want=a.cls==='rope'?'줄넘기':a.cls==='tkd'?'태권도':'';
+    if(want&&VT.tag[id]!==want){ VT.tag[id]=want; ch=true; } else if(!want&&VT.tag[id]==='줄넘기'){ delete VT.tag[id]; ch=true; } });
+  if(ch) try{ localStorage.setItem('jd2_vtag_v1',JSON.stringify(VT.tag)); }catch(e){}
+}
+function autoChip(id){
+  const a=AUTO[id]; if(!a) return '';
+  const t=a.cls==='tkd'?(a.track?'태권도 · 따라가기':'태권도'):AUTO_CLS[a.cls]||'';
+  return `<span class="achip ${a.cls}${a.ok?' ok':''}">${a.ok?'확인 · ':''}${t}${a.cls!=='rope'&&!a.out?' · 실패':''}</span>`;
+}
+/* ▶ 재생: 결과 영상이 있으면 결과, 없으면 줄넘기만 소리 · 나머지는 소리 끄고 */
+function vtPlay(id){
+  const m=vtById(id);
+  if(window.Kakao&&Kakao.autoPlay&&AUTO[id]) return Kakao.autoPlay(id);
+  if(m&&!isRope(m)&&window.Kakao&&Kakao.playMuted) return Kakao.playMuted(id);
+  Kakao.playMedia(id);
+}
+function autoNoTrack(){ return JSON.stringify(Object.keys(KK.clips).filter(id=>KK.clips[id]&&KK.clips[id].crop)); }
+function autoStart(mode){
+  if(!(window.Kakao&&Kakao.autoStart)) return toast('무비 앱을 새 버전으로 업데이트해 주세요');
+  if(Kakao.autoBusy()) return toast('자동 편집이 이미 돌고 있어요');
+  if(mode==='sel'){
+    if(!VT.sel.size) return toast('자동 편집할 영상을 먼저 골라 주세요');
+    if(!confirm(`고른 영상 ${VT.sel.size}개를 자동 편집할까요? 이미 한 것도 다시 해요.`)) return;
+    Kakao.autoStartIds(JSON.stringify([...VT.sel]),true,autoNoTrack());
+  }else{
+    const since=mode==='all'?0:Date.now()-31*24*3600*1000;
+    if(!confirm(`${mode==='all'?'전체 기간':'최근 한 달'} 영상을 한꺼번에 자동 편집할까요?\n\n· 줄넘기 노래가 들어 있으면 줄넘기 (소리 그대로)\n· 소리 없이 찍은 심사는 태권도 (아이 따라가기 + 배경음악)\n· 그 밖은 소리 끄고 배경음악\n\n이미 한 영상은 건너뛰어요. 영상이 많으면 오래 걸려요. 화면은 켜진 채로 둘게요.`)) return;
+    Kakao.autoStart(since,false,autoNoTrack());
+  }
+  AUTOV.run=true; autoPanel();
+}
+function autoStopRun(){ if(window.Kakao&&Kakao.autoStop) Kakao.autoStop(); toast('지금 하는 영상까지만 하고 멈춰요'); }
+window.onAutoProg=(i,total,pct,name,stage)=>{
+  AUTOV.run=stage!=='끝'&&stage!=='멈춤';
+  const t=AUTOV.run?`자동 편집 ${Math.min(i+1,total)}/${total} · 전체 ${pct}%${name?' · '+name:''} · ${stage}`:'';
+  vaultBar(t); const e=$('autoSt'); if(e) e.textContent=t||'';
+};
+window.onAutoOne=(id,a)=>{ delete a.tx; delete a.ty; AUTO[id]=a; autoTags(); if(S.view==='vault'){ vtRender(); if(AUTOV.open) autoRender(); } };
+window.onAutoOneFail=id=>{ toast('이 영상은 다시 하지 못했어요'); if(AUTOV.open) autoRender(); };
+window.onAutoDone=r=>{
+  AUTOV.run=false; vaultBar(''); autoLoad();
+  if(r&&r.error) toast('자동 편집 중 문제가 생겼어요: '+r.error);
+  else if(r&&!r.total) toast(r.skip?`새로 할 영상이 없어요 (이미 한 영상 ${r.skip}개)`:'자동 편집할 영상을 못 찾았어요');
+  else if(r) toast(`자동 편집 ${r.done}개 끝${r.stopped?' (중간에 멈춤)':''} · 줄넘기 ${r.rope} · 태권도 ${r.tkd} · 음소거+배경음악 ${r.other}${r.fail?` · 실패 ${r.fail}`:''}. [결과 확인]에서 보고 체크해 주세요`);
+  if(S.view==='vault') vtRender(); autoPanel(); if(AUTOV.open) autoRender();
+};
+function autoPanel(){
+  const b=$('autobox'); if(!b) return;
+  if(!(window.Kakao&&Kakao.autoStart)){ b.innerHTML='<div class="sub" style="margin:0">자동 편집은 무비 앱 새 버전에서 돼요.</div>'; return; }
+  const ids=Object.keys(AUTO), ok=ids.filter(i=>AUTO[i].ok).length, busy=AUTOV.run||Kakao.autoBusy();
+  b.innerHTML=`<div class="ahead"><b>자동 편집</b><span>${ids.length?`한 영상 ${ids.length}개 · 확인 ${ok}개`:'아직 안 했어요'}</span></div>
+  <div class="sub" style="margin:4px 0 8px">줄넘기 노래가 들어간 영상은 줄넘기, 소리 없이 찍은 심사는 태권도로 나눠요. 태권도 심사는 한 아이만 따라가며 화면을 맞추고, 줄넘기 노래가 아닌 영상은 원래 소리를 빼고 배경음악을 넣어요. 원본은 그대로예요.</div>
+  ${busy?`<div class="ast" id="autoSt">자동 편집 중…</div><button class="btn" style="margin:6px 0 0" onclick="autoStopRun()">멈추기</button>`:
+  `<div class="arow"><button class="btn primary" onclick="autoStart('month')">최근 한 달 한꺼번에</button><button class="btn" onclick="autoStart('all')">전체 기간</button></div>
+   <div class="arow"><button class="btn" onclick="autoStart('sel')">고른 영상만 다시</button><button class="btn" onclick="autoOpen()">결과 확인${ids.length-ok>0?` (${ids.length-ok})`:''}</button></div>`}`;
+}
+setTimeout(()=>{ try{ if(!VT.autoLoaded){ VT.autoLoaded=1; autoLoad(); } }catch(e){} },500);
+/* ----- 결과 확인 화면: 아이별로 보고 체크 ----- */
+function autoOpen(){ autoLoad(); AUTOV.open=true; $('autom').classList.add('on'); autoRender(); }
+function autoClose(){ AUTOV.open=false; $('autom').classList.remove('on'); vtRender(); }
+function autoRender(){
+  const ids=Object.keys(AUTO), by={};
+  ids.forEach(id=>{ const a=AUTO[id]; if(AUTOV.f==='todo'&&a.ok) return; if(AUTOV.f!=='todo'&&AUTOV.f!=='all'&&a.cls!==AUTOV.f) return; (by[a.name||'이름 없음']=by[a.name||'이름 없음']||[]).push(id); });
+  const cnt=f=>ids.filter(id=>f==='todo'?!AUTO[id].ok:f==='all'?true:AUTO[id].cls===f).length;
+  $('au-tabs').innerHTML=[['todo','확인 안 한 것'],['all','전체'],['tkd','태권도'],['rope','줄넘기'],['other','음소거']].map(([k,l])=>`<button class="tab ${AUTOV.f===k?'active':''}" onclick="AUTOV.f='${k}';autoRender()">${l}<small>${cnt(k)}</small></button>`).join('');
+  const names=Object.keys(by).sort((a,b)=>byRoster(a,b));
+  $('au-list').innerHTML=names.length?names.map(n=>{
+    const all=ids.filter(id=>(AUTO[id].name||'이름 없음')===n), done=all.every(id=>AUTO[id].ok), vd=(S.vdone||{})[n];
+    return `<div class="agrp"><div class="ahead"><b>${esc(n)}</b><span>${all.filter(id=>AUTO[id].ok).length}/${all.length} 확인${vd?' · 수정완료':''}</span><button class="btn" data-akid="${enc(n)}">${done?'체크 모두 풀기':'이 아이 모두 확인'}</button></div>`+
+      by[n].map(id=>{ const a=AUTO[id], m=vtById(id);
+        const info=[a.cls==='rope'?(a.song?`노래 '${esc(a.song)}'`:'줄넘기 노래'):a.cls==='tkd'?(a.track?`아이 따라가기 (찾은 비율 ${Math.round((a.found||0)*100)}%${a.picked?' · 직접 고름':''})`:'따라가기 없음'+(a.note?' · '+esc(a.note):'')):'원래 소리 뺌',
+          a.cls!=='rope'?(a.out?`배경음악 ${esc(a.bgm||'')}`:'결과 영상 없음'+(a.err?' · '+esc(a.err):'')):'소리 그대로',
+          a.forced?'종류 직접 바꿈':''].filter(Boolean).join(' · ');
+        return `<div class="aitem${a.ok?' ok':''}">
+          <label class="ack"><input type="checkbox" data-aok="${id}" ${a.ok?'checked':''}><span></span></label>
+          <div class="ainfo"><div class="at">${autoChip(id)} <small>${m?esc(m.date):''}</small></div><div class="ad">${info}</div>
+          <div class="abtn"><button class="btn" data-aplay="${id}">결과 보기</button>${a.cls==='tkd'?`<button class="btn" data-apick="${id}">따라갈 아이 고르기</button>`:''}<select data-acls="${id}"><option value="">종류 바꾸기</option>${['rope','tkd','other'].filter(c=>c!==a.cls).map(c=>`<option value="${c}">${AUTO_CLS[c]}로</option>`).join('')}</select></div></div></div>`; }).join('')+`</div>`;
+  }).join(''):`<div class="empty">${AUTOV.f==='todo'?'확인 안 한 영상이 없어요':'자동 편집한 영상이 없어요'}</div>`;
+}
+function autoKidDone(n){
+  /* 한 아이 영상을 다 체크하면 그 아이 수정 완료 · 체크를 풀면 (자동으로 붙인 수정 완료만) 다시 풀기 */
+  const all=Object.keys(AUTO).filter(id=>(AUTO[id].name||'')===n), allOk=all.length>0&&all.every(id=>AUTO[id].ok);
+  S.vdone=S.vdone||{};
+  if(allOk&&!S.vdone[n]){
+    if(VT.cache[n]) vtToggleDone(n); else { S.vdone[n]={at:Date.now(),ids:all,n:all.length}; toast(`${n} 수정 완료`); }
+    if(S.vdone[n]) S.vdone[n].auto=1; save();
+  } else if(!allOk&&S.vdone[n]&&S.vdone[n].auto){ delete S.vdone[n]; save(); }
+}
+$('au-list').addEventListener('click',e=>{
+  const p=e.target.closest('[data-aplay]'); if(p){ Kakao.autoPlay(p.dataset.aplay); return; }
+  const k=e.target.closest('[data-akid]'); if(k){ const n=dec(k.dataset.akid), all=Object.keys(AUTO).filter(id=>(AUTO[id].name||'이름 없음')===n), v=!all.every(id=>AUTO[id].ok);
+    all.forEach(id=>{ AUTO[id].ok=v; Kakao.autoCheck(id,v); }); autoKidDone(n); autoRender(); autoPanel(); return; }
+  const pk=e.target.closest('[data-apick]'); if(pk){ autoPick(pk.dataset.apick); return; }
+});
+$('au-list').addEventListener('change',e=>{
+  const c=e.target.closest('[data-aok]'); if(c){ const id=c.dataset.aok; AUTO[id].ok=c.checked; Kakao.autoCheck(id,c.checked); autoKidDone(AUTO[id].name||''); autoRender(); autoPanel(); return; }
+  const s=e.target.closest('[data-acls]'); if(s&&s.value){ const id=s.dataset.acls, v=s.value;
+    if(!confirm(`이 영상을 '${AUTO_CLS[v]}'(으)로 바꿔서 다시 만들까요?`)){ s.value=''; return; }
+    Kakao.autoSetCls(id,v); toast('다시 만드는 중이에요. 끝나면 목록이 바뀌어요'); }
+});
+/* ----- 따라갈 아이 고르기 (무비1 '사람 다시 고르기') ----- */
+let APK={id:null,ms:1000};
+function autoPick(id,ms){ APK={id,ms:ms==null?1000:ms}; $('apick').classList.add('on'); $('ap-img').innerHTML='<div class="empty">장면을 불러오는 중…</div>'; Kakao.autoFrame(id,APK.ms); }
+function autoPickMove(d){ const a=AUTO[APK.id]; const dur=(a&&a.dur)||60000; APK.ms=Math.max(0,Math.min(dur-500,APK.ms+d)); $('ap-img').innerHTML='<div class="empty">장면을 불러오는 중…</div>'; Kakao.autoFrame(APK.id,APK.ms); }
+window.onAutoFrame=(id,o)=>{
+  if(id!==APK.id) return;
+  if(!o){ $('ap-img').innerHTML='<div class="empty">장면을 못 불러왔어요</div>'; return; }
+  $('ap-t').textContent=mmss(o.ms)+' 장면';
+  $('ap-img').innerHTML=`<div class="apwrap"><img src="${o.img}">${o.people.map((p,i)=>`<button class="apbox" data-ap="${i}" style="left:${p[0]*100}%;top:${p[1]*100}%;width:${p[2]*100}%;height:${p[3]*100}%"></button>`).join('')}</div><div class="sub" style="margin-top:6px">${o.people.length?'따라갈 아이 상자를 누르세요':'이 장면에서는 사람을 못 찾았어요. 다른 장면으로 옮겨 보세요'}</div>`;
+  $('ap-img').querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{ const p=o.people[+b.dataset.ap];
+    Kakao.autoRetrack(APK.id,p[0]+p[2]/2,p[1]+p[3]/2,o.ms); $('apick').classList.remove('on'); toast('고른 아이로 다시 따라가는 중이에요'); });
+};
 function vtRender(){
   if(S.view!=='vault') return;
   $('vperm').innerHTML=(window.Kakao&&!Kakao.hasMediaPerm())?`<div class="box"><b>📁 갤러리 접근 허용이 필요해요</b><button class="btn primary" onclick="Kakao.askMediaPerm()">사진·동영상 접근 허용</button></div>`:'';
   $('vmute').checked=getMute();
+  if(!VT.autoLoaded){ VT.autoLoaded=1; autoLoad(); } autoPanel();
   const {F,arr}=vtKids();
   $('vtabs').innerHTML=Object.keys(F).map(f=>`<button class="tab ${VT.f===f?'active':''}" onclick="VT.f='${f}';vtRender()">${f}<small>${KK.kids.filter(F[f]).length}</small></button>`).join('');
   const ms=[...new Set(vtAll().slice().sort((a,b)=>b.ms-a.ms).map(m=>vtMon(m.ms)))];
@@ -1375,7 +1528,7 @@ function vtRender(){
   $('vsend').disabled=!n||VT.busy; $('vedit').disabled=!n||VT.busy;
 }
 $('vlist').addEventListener('click',e=>{
-  const pl=e.target.closest('[data-vplay]'); if(pl){ Kakao.playMedia(pl.dataset.vplay); return; }
+  const pl=e.target.closest('[data-vplay]'); if(pl){ vtPlay(pl.dataset.vplay); return; }
   const cu=e.target.closest('[data-vcut]'); if(cu){ vtOpenClip(cu.dataset.vcut); return; }
   const dd=e.target.closest('[data-vdone]'); if(dd){ vtToggleDone(dec(dd.dataset.vdone)); return; }
   const la=e.target.closest('[data-vlast]'); if(la){ vtLastIds(vtFil(VT.cache[dec(la.dataset.vlast)])).forEach(id=>VT.sel.add(id)); vtRender(); return; }

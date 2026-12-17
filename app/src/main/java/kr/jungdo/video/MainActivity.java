@@ -359,7 +359,9 @@ public class MainActivity extends Activity {
     }
 
     /** 시작~끝 구간만 앱 안에서 재생하는 작은 플레이어 (끝 지점에서 멈춤) */
-    private void showClipPlayer(Uri u, final long s, final long e) {
+    private void showClipPlayer(Uri u, final long s, final long e) { showClipPlayer(u, s, e, false); }
+    /** 12/17 mute = 소리 끄고 보기 (줄넘기 노래가 아닌 영상) */
+    private void showClipPlayer(Uri u, final long s, final long e, final boolean mute) {
         final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
@@ -408,6 +410,7 @@ public class MainActivity extends Activity {
         };
         vv.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
             @Override public void onPrepared(android.media.MediaPlayer mp) {
+                if (mute) try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
                 vv.seekTo((int) s);
                 vv.start();
                 h.post(tick[0]);
@@ -440,6 +443,272 @@ public class MainActivity extends Activity {
             public void run() {
                 Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show();
             }
+        });
+    }
+
+    /* ====================== 12/17 자동 편집 (무비1 따라가기 + 소리로 줄넘기 · 태권도 구분 + 음소거 · 배경음악) ====================== */
+    private final ExecutorService autoBg = Executors.newSingleThreadExecutor();
+    private volatile boolean autoStopReq = false, autoBusy = false;
+    private final java.util.Random autoRnd = new java.util.Random();
+
+    /** 갤러리 이름 폴더 종류 (월/종류/이름 폴더면 그 종류, 예전 심사 폴더면 심사, 나머지는 수업) */
+    private static String folderKind(String rel, String disp) {
+        if (rel == null) rel = "";
+        return rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기"
+                : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"
+                : rel.contains("/수업/") ? "수업"
+                : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
+    }
+
+    /** 자동 편집할 영상들: 명단 이름 폴더 영상 중 sinceMs 이후 */
+    private List<JSONObject> autoTargets(long sinceMs, java.util.Set<String> only) throws Exception {
+        List<JSONObject> out = new ArrayList<>();
+        try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY, null, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
+            if (c != null) while (c.moveToNext()) {
+                String rel = c.getString(1), disp = c.getString(8);
+                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
+                java.util.Set<String> owners = ownersOf(rel, disp);
+                if (owners.isEmpty()) continue;
+                long id = c.getLong(0), at = takenMs(c);
+                if (only != null) { if (!only.contains("k" + id)) continue; }
+                else if (at < sinceMs) continue;
+                Uri u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+                shareUris.put("k" + id, u);
+                JSONObject o = new JSONObject();
+                o.put("mid", id); o.put("uri", u.toString()); o.put("kind", folderKind(rel, disp));
+                o.put("name", owners.iterator().next()); o.put("at", at);
+                o.put("dur", c.isNull(5) ? 0 : c.getLong(5));
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
+    private void autoProg(int i, int total, int sub, String name, String stage) {
+        int pct = total <= 0 ? 0 : (int) Math.round((i + sub / 100.0) * 100.0 / total);
+        js("window.onAutoProg&&window.onAutoProg(" + i + "," + total + "," + Math.min(100, pct) + "," + JSONObject.quote(name) + "," + JSONObject.quote(stage) + ")");
+    }
+
+    private void keepAwake(final boolean on) {
+        main.post(() -> { try { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) {} });
+    }
+
+    /** 여러 영상 한꺼번에 (뒤에서 하나씩) */
+    private void autoBatch(final long sinceMs, final boolean force, final java.util.Set<String> noTrack, final java.util.Set<String> only) {
+        if (autoBusy) { toast("자동 편집이 이미 돌고 있어요"); return; }
+        autoBusy = true; autoStopReq = false; keepAwake(true);
+        autoBg.execute(() -> {
+            int done = 0, rope = 0, tkd = 0, other = 0, fail = 0, skip = 0, total = 0;
+            com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker pl = null;
+            try {
+                List<JSONObject> all = autoTargets(sinceMs, only), todo = new ArrayList<>();
+                for (JSONObject o : all) { if (!force && AutoEdit.read(this, o.getLong("mid")) != null) { skip++; continue; } todo.add(o); }
+                total = todo.size();
+                if (total == 0) { js("window.onAutoDone&&window.onAutoDone(" + new JSONObject().put("total", 0).put("skip", skip) + ")"); return; }
+                JSONArray songs = songList();
+                autoProg(0, total, 0, "", "노래 지문 만드는 중");
+                for (int k = 0; k < songs.length(); k++) AutoEdit.songPrint(this, songs.getJSONObject(k).optString("uri"));
+                for (int i = 0; i < todo.size() && !autoStopReq; i++) {
+                    JSONObject o = todo.get(i);
+                    if (pl == null && !"줄넘기".equals(o.optString("kind"))) pl = AutoEdit.pose(this);
+                    JSONObject a = autoOne(o, songs, pl, noTrack != null && noTrack.contains("k" + o.getLong("mid")), null, -1, 0, 0, i, total);
+                    if (a == null) { fail++; continue; }
+                    done++;
+                    String cl = a.optString("cls");
+                    if ("rope".equals(cl)) rope++; else if ("tkd".equals(cl)) tkd++; else other++;
+                    if (!"rope".equals(cl) && !a.optBoolean("out")) fail++;
+                }
+                autoProg(total, total, 0, "", autoStopReq ? "멈춤" : "끝");
+                js("window.onAutoDone&&window.onAutoDone(" + new JSONObject().put("total", total).put("done", done).put("rope", rope).put("tkd", tkd).put("other", other).put("fail", fail).put("skip", skip).put("stopped", autoStopReq) + ")");
+            } catch (Exception e) {
+                try { js("window.onAutoDone&&window.onAutoDone(" + new JSONObject().put("error", String.valueOf(e.getMessage())) + ")"); } catch (Exception ignored) {}
+            } finally {
+                if (pl != null) try { pl.close(); } catch (Exception ignored) {}
+                autoBusy = false; keepAwake(false);
+            }
+        });
+    }
+
+    /**
+     * 한 영상: 소리 듣기 → (태권도 심사면) 아이 따라가기 → (줄넘기 노래가 아니면) 음소거 + 배경음악 결과 영상 만들기.
+     * forceCls = 사용자가 직접 바꾼 종류 (없으면 null) · seedF/sx/sy = 사용자가 고른 아이 (없으면 -1)
+     */
+    private JSONObject autoOne(JSONObject o, JSONArray songs, com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker pl, boolean noTrack,
+                               String forceCls, int seedF, float sx, float sy, final int i, final int total) {
+        try {
+            final long mid = o.getLong("mid");
+            final String name = o.optString("name");
+            Uri u = Uri.parse(o.getString("uri"));
+            JSONObject old = AutoEdit.read(this, mid);
+            JSONObject a = new JSONObject();
+            a.put("v", 1); a.put("name", name); a.put("kind", o.optString("kind")); a.put("time", System.currentTimeMillis());
+            // 영상 크기 · 길이
+            long dur = o.optLong("dur", 0); int w = 0, h = 0, rot = 0;
+            MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try {
+                r.setDataSource(this, u);
+                String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION); if (d != null) dur = Long.parseLong(d);
+                w = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                h = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                String ro = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION); if (ro != null) rot = Integer.parseInt(ro);
+            } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
+            if (rot % 180 != 0) { int t = w; w = h; h = t; }
+            a.put("w", w); a.put("h", h); a.put("dur", dur);
+
+            // 1) 소리
+            autoProg(i, total, 5, name, "소리 듣는 중");
+            String cls;
+            if (forceCls != null) { cls = forceCls; a.put("forced", true); if (old != null) { a.put("sound", old.optString("sound")); a.put("song", old.optString("song")); a.put("score", old.optDouble("score", 0)); } }
+            else {
+                JSONObject snd = AutoEdit.listen(this, u, songs);
+                a.put("sound", snd.optString("sound")); a.put("song", snd.optString("song", "")); a.put("score", snd.optDouble("score", 0)); a.put("rms", snd.optDouble("rms", 0));
+                String k = o.optString("kind");
+                if ("song".equals(snd.optString("sound"))) cls = "rope";                                   // 줄넘기 노래가 들어 있음 → 줄넘기 (소리 그대로)
+                else if ("태권도".equals(k) || "심사".equals(k) || ("silent".equals(snd.optString("sound")) && !"수업".equals(k))) cls = "tkd";   // 음소거로 찍은 심사 → 태권도
+                else cls = "other";                                                                          // 그 밖 = 음소거 + 배경음악
+            }
+            a.put("cls", cls);
+
+            // 2) 태권도 심사만 아이 따라가기
+            if ("tkd".equals(cls) && !noTrack && w > 0 && h > 0 && dur > 1500) {
+                boolean own = pl == null;
+                if (own) pl = AutoEdit.pose(this);
+                try {
+                if (pl != null) {
+                    final com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker fpl = pl;
+                    List<PersonTrack.Det[]> fr = AutoEdit.scan(this, u, fpl, dur, new AutoEdit.Prog() {
+                        @Override public void step(int pct) { autoProg(i, total, 10 + pct * 45 / 100, name, "아이 따라가는 중 " + pct + "%"); }
+                        @Override public boolean stopped() { return autoStopReq; }
+                    });
+                    PersonTrack.Path p = PersonTrack.run(fr, AutoEdit.FPS, w / (float) h, seedF, sx, sy);
+                    AutoEdit.putTrack(a, p);
+                    if (seedF >= 0) a.put("picked", true);
+                } else a.put("note", "사람 찾기 모델을 못 열었어요");
+                } finally { if (own && pl != null) try { pl.close(); } catch (Exception ignored) {} }
+            } else if ("tkd".equals(cls) && noTrack) a.put("note", "직접 자른 화면이 있어서 따라가기는 안 했어요");
+
+            // 3) 줄넘기 노래가 아니면 음소거 + 배경음악 결과 영상
+            File out = AutoEdit.outFile(this, mid);
+            if (!"rope".equals(cls)) {
+                autoProg(i, total, 58, name, "음소거 · 배경음악 넣는 중");
+                File bgm = AutoEdit.bgm(this, autoRnd);
+                a.put("bgm", bgm == null ? "" : bgm.getName().replace("pixabay_", "").replace(".mp3", ""));
+                boolean ok = autoRender(u, a, bgm, out, i, total, name);
+                a.put("out", ok);
+                if (!ok) a.put("note", "결과 영상을 못 만들었어요");
+            } else { out.delete(); a.put("out", false); }
+            a.put("ok", false);   // 확인 체크는 새로 (원장님이 보고 체크)
+            AutoEdit.write(this, mid, a);
+            js("window.onAutoOne&&window.onAutoOne(" + JSONObject.quote("k" + mid) + "," + a.toString() + ")");
+            return a;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 결과 영상 만들기 (원래 소리 빼고 배경음악, 태권도면 따라가는 화면). 다 될 때까지 기다림 */
+    private boolean autoRender(final Uri src, final JSONObject a, final File bgm, final File out, final int i, final int total, final String name) {
+        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+        final boolean[] ok = {false};
+        final Transformer[] tr = {null};
+        final File tmp = new File(out.getParentFile(), out.getName() + ".part");
+        main.post(() -> {
+            try {
+                List<Effect> vfx = new ArrayList<>();
+                androidx.media3.effect.MatrixTransformation mt = a.optBoolean("track") ? AutoEdit.effect(a) : null;
+                if (mt != null) vfx.add(mt);
+                int w = a.optInt("w"), h = a.optInt("h"), lng = Math.max(w, h);
+                if (lng > 1280 && w > 0 && h > 0) { float k = 1280f / lng; vfx.add(Presentation.createForWidthAndHeight(Math.round(w * k / 2f) * 2, Math.round(h * k / 2f) * 2, Presentation.LAYOUT_SCALE_TO_FIT)); }
+                List<AudioProcessor> aps = new ArrayList<>();
+                EditedMediaItem.Builder vb = new EditedMediaItem.Builder(MediaItem.fromUri(src));
+                Composition comp;
+                if (bgm != null) {
+                    vb.setRemoveAudio(true).setEffects(new Effects(aps, vfx));
+                    EditedMediaItem music = new EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(bgm))).build();
+                    comp = new Composition.Builder(new EditedMediaItemSequence(vb.build()), new EditedMediaItemSequence(ImmutableList.of(music), true)).build();
+                } else {   // 배경음악을 못 받았으면 소리만 0 (트랙은 둬야 카톡이 안 멈춤)
+                    ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
+                    for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
+                    aps.add(silent);
+                    vb.setEffects(new Effects(aps, vfx));
+                    comp = new Composition.Builder(new EditedMediaItemSequence(vb.build())).build();
+                }
+                tr[0] = new Transformer.Builder(this)
+                        .setVideoMimeType(MimeTypes.VIDEO_H264)
+                        .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(5_000_000).build()).build())
+                        .addListener(new Transformer.Listener() {
+                            @Override public void onCompleted(Composition c, ExportResult r) { out.delete(); ok[0] = tmp.renameTo(out); l.countDown(); }
+                            @Override public void onError(Composition c, ExportResult r, ExportException e) { tmp.delete(); try { a.put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) {} l.countDown(); }
+                        }).build();
+                tr[0].start(comp, tmp.getAbsolutePath());
+                final androidx.media3.transformer.ProgressHolder ph = new androidx.media3.transformer.ProgressHolder();
+                main.postDelayed(new Runnable() { @Override public void run() {
+                    if (l.getCount() == 0 || tr[0] == null) return;
+                    try { if (tr[0].getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) autoProg(i, total, 58 + ph.progress * 41 / 100, name, "결과 영상 만드는 중 " + ph.progress + "%"); } catch (Exception ignored) {}
+                    if (autoStopReq) { try { tr[0].cancel(); } catch (Exception ignored) {} tmp.delete(); l.countDown(); return; }
+                    main.postDelayed(this, 700);
+                } }, 700);
+            } catch (Exception e) { try { a.put("err", String.valueOf(e.getMessage())); } catch (Exception ignored) {} l.countDown(); }
+        });
+        try { l.await(30, java.util.concurrent.TimeUnit.MINUTES); } catch (InterruptedException ignored) {}
+        return ok[0];
+    }
+
+    /** 12/17 줄넘기 영상인지: 자동 편집에서 소리로 정한 게 있으면 그것, 없으면 폴더 종류 */
+    private boolean isRopeMedia(Uri u) {
+        try {
+            long mid = ContentUris.parseId(u);
+            JSONObject a = AutoEdit.read(this, mid);
+            if (a != null) return "rope".equals(a.optString("cls"));
+            try (Cursor c = getContentResolver().query(u, new String[]{MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) return "줄넘기".equals(folderKind(c.getString(0), c.getString(1)));
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** 영상함 화면용: 자동 편집 결과 전체 { "k123": {cls, track, out, ok, ...} } (따라가기 경로는 빼고) */
+    private String autoInfoJson() {
+        JSONObject m = new JSONObject();
+        File[] fs = AutoEdit.dir(this).listFiles();
+        if (fs != null) for (File f : fs) {
+            String n = f.getName();
+            if (!n.endsWith(".json")) continue;
+            try {
+                long mid = Long.parseLong(n.substring(0, n.length() - 5));
+                JSONObject a = AutoEdit.read(this, mid); if (a == null) continue;
+                a.remove("tx"); a.remove("ty");
+                a.put("out", a.optBoolean("out") && AutoEdit.readyOut(this, mid) != null);
+                m.put("k" + mid, a);
+            } catch (Exception ignored) {}
+        }
+        return m.toString();
+    }
+
+    private JSONObject autoSrc(String id) throws Exception {
+        long mid = AutoEdit.midOf(id);
+        if (mid < 0) return null;
+        JSONObject old = AutoEdit.read(this, mid);
+        JSONObject o = new JSONObject();
+        o.put("mid", mid); o.put("uri", ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, mid).toString());
+        o.put("kind", old == null ? "심사" : old.optString("kind", "심사")); o.put("name", old == null ? "" : old.optString("name"));
+        o.put("dur", old == null ? 0 : old.optLong("dur"));
+        return o;
+    }
+
+    /** 한 영상만 다시 (종류를 바꾸거나 · 따라갈 아이를 직접 골라서) */
+    private void autoRedo(final String id, final String cls, final int seedF, final float sx, final float sy) {
+        if (autoBusy) { toast("자동 편집이 끝난 뒤에 다시 눌러 주세요"); js("window.onAutoOneFail&&window.onAutoOneFail(" + JSONObject.quote(id) + ")"); return; }
+        autoBusy = true; autoStopReq = false; keepAwake(true);
+        autoBg.execute(() -> {
+            JSONObject res = null;
+            try {
+                JSONObject o = autoSrc(id);
+                if (o != null) res = autoOne(o, songList(), null, false, cls, seedF, sx, sy, 0, 1);
+            } catch (Exception ignored) {}
+            finally { autoBusy = false; keepAwake(false); }
+            if (res == null) js("window.onAutoOneFail&&window.onAutoOneFail(" + JSONObject.quote(id) + ")");
+            autoProg(1, 1, 0, "", "끝");
         });
     }
 
@@ -682,6 +951,76 @@ public class MainActivity extends Activity {
     /* ====================== 카톡 보내기 ====================== */
 
     private class KakaoBridge {
+        /* 12/17 자동 편집: sinceMs 이후 영상 전부 (force=이미 한 것도 다시). noTrack = 직접 화면을 자른 영상 id들 */
+        @JavascriptInterface
+        public void autoStart(long sinceMs, boolean force, String noTrackJson) {
+            java.util.Set<String> nt = new java.util.HashSet<>();
+            try { JSONArray a = new JSONArray(noTrackJson == null ? "[]" : noTrackJson); for (int k = 0; k < a.length(); k++) nt.add(a.getString(k)); } catch (Exception ignored) {}
+            autoBatch(sinceMs, force, nt, null);
+        }
+        /** 고른 영상들만 */
+        @JavascriptInterface
+        public void autoStartIds(String idsJson, boolean force, String noTrackJson) {
+            java.util.Set<String> nt = new java.util.HashSet<>(), only = new java.util.HashSet<>();
+            try { JSONArray a = new JSONArray(noTrackJson == null ? "[]" : noTrackJson); for (int k = 0; k < a.length(); k++) nt.add(a.getString(k)); } catch (Exception ignored) {}
+            try { JSONArray a = new JSONArray(idsJson); for (int k = 0; k < a.length(); k++) only.add(a.getString(k)); } catch (Exception ignored) {}
+            autoBatch(0, force, nt, only);
+        }
+        @JavascriptInterface
+        public void autoStop() { autoStopReq = true; }
+        @JavascriptInterface
+        public boolean autoBusy() { return autoBusy; }
+        @JavascriptInterface
+        public String autoInfo() { return autoInfoJson(); }
+        /** 원장님 확인 체크 */
+        @JavascriptInterface
+        public void autoCheck(String id, boolean ok) {
+            long mid = AutoEdit.midOf(id); JSONObject a = AutoEdit.read(MainActivity.this, mid);
+            if (a == null) return;
+            try { a.put("ok", ok); a.put("okAt", ok ? System.currentTimeMillis() : 0); } catch (Exception ignored) {}
+            AutoEdit.write(MainActivity.this, mid, a);
+        }
+        /** 결과 영상 보기 (없으면 원본 · 줄넘기 노래가 아니면 소리 끄고) */
+        @JavascriptInterface
+        public void autoPlay(final String id) {
+            final long mid = AutoEdit.midOf(id);
+            final File ro = AutoEdit.readyOut(MainActivity.this, mid);
+            final JSONObject a = AutoEdit.read(MainActivity.this, mid);
+            Uri u = shareUris.get(id);
+            if (u == null && mid >= 0) u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, mid);
+            final Uri fu = ro != null ? Uri.fromFile(ro) : u;
+            final boolean mute = ro == null && (a == null || !"rope".equals(a.optString("cls")));
+            if (fu == null) return;
+            main.post(() -> { try { showClipPlayer(fu, 0, 0, mute); } catch (Exception ex) { toast("열 수 없어요"); } });
+        }
+        /** 소리 끄고 보기 (줄넘기 노래가 아닌 영상) */
+        @JavascriptInterface
+        public void playMuted(final String id) {
+            Uri u = shareUris.get(id);
+            long mid = AutoEdit.midOf(id);
+            if (u == null && mid >= 0) u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, mid);
+            final Uri fu = u; if (fu == null) return;
+            main.post(() -> { try { showClipPlayer(fu, 0, 0, true); } catch (Exception ex) { toast("열 수 없어요"); } });
+        }
+        /** 종류 바꿔서 다시 (rope · tkd · other) */
+        @JavascriptInterface
+        public void autoSetCls(String id, String cls) { autoRedo(id, cls, -1, 0, 0); }
+        /** 따라갈 아이 다시 고르기: 그 장면 사진 + 사람 상자 → window.onAutoFrame(id, json) */
+        @JavascriptInterface
+        public void autoFrame(final String id, final long ms) {
+            autoBg.execute(() -> {
+                JSONObject o = null;
+                com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker pl = AutoEdit.pose(MainActivity.this);
+                try { long mid = AutoEdit.midOf(id); o = AutoEdit.frame(MainActivity.this, ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, mid), pl, ms); }
+                catch (Exception ignored) {}
+                finally { if (pl != null) try { pl.close(); } catch (Exception ignored) {} }
+                js("window.onAutoFrame&&window.onAutoFrame(" + JSONObject.quote(id) + "," + (o == null ? "null" : o.toString()) + ")");
+            });
+        }
+        /** 고른 아이(x,y 0~1, ms 장면)로 다시 따라가기 */
+        @JavascriptInterface
+        public void autoRetrack(String id, float x, float y, long ms) { autoRedo(id, "tkd", (int) Math.round(ms / 1000.0 * AutoEdit.FPS), x, y); }
+
         /** 12/7 보관함에서 고른 영상을 폰 휴지통으로 (안드로이드가 한 번 확인 · 30일 안에 갤러리 휴지통에서 되살리기 가능) */
         @JavascriptInterface
         public void trashMedia(final String idsJson) {
@@ -816,6 +1155,7 @@ public class MainActivity extends Activity {
                 i.putExtra(ClipEditActivity.EX_ALL, all);
                 i.putExtra(ClipEditActivity.EX_NAV, nav == null ? "" : nav);
                 i.putExtra(ClipEditActivity.EX_CROP, crop == null ? "" : crop);
+                i.putExtra("mute", !isRopeMedia(u));
                 main.post(() -> { try { startActivityForResult(i, REQ_CLIP); } catch (Throwable ex) { toast("자르기 화면 오류: " + ex); } });
                 return "";
             } catch (Throwable ex) { return String.valueOf(ex); }
@@ -968,6 +1308,9 @@ public class MainActivity extends Activity {
             String id = it.getString("id");
             Uri src = shareUris.get(id);
             String mime = shareMime.get(id);
+            // 12/17 자동 편집 결과(음소거 + 배경음악 · 따라가는 화면)가 있으면 그 영상으로 보냄
+            File autoOut = AutoEdit.readyOut(this, AutoEdit.midOf(id));
+            if (autoOut != null) { src = Uri.fromFile(autoOut); mime = "video/mp4"; }
             if (src == null) { exportNext(q, outs, dir, mute, total); return; }
             if (mime != null && mime.startsWith("image")) {           // 사진은 그대로
                 outs.add(src); exportNext(q, outs, dir, mute, total); return;
@@ -997,7 +1340,7 @@ public class MainActivity extends Activity {
                 EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mb.build());
                 List<AudioProcessor> aps = new ArrayList<>();
                 List<androidx.media3.common.Effect> vfx = new ArrayList<>();
-                if (it.optBoolean("mute", mute)) {   // 12/11 영상마다 (줄넘기는 소리 그대로)
+                if (it.optBoolean("mute", mute) && autoOut == null) {   // 12/11 영상마다 (줄넘기는 소리 그대로) · 12/17 결과 영상은 이미 배경음악
                     ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
                     for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
                     aps.add(silent);
@@ -1833,7 +2176,9 @@ public class MainActivity extends Activity {
         final String[] a;
         synchronized (vaultQ) { if (vaultRun) return; a = vaultQ.poll(); if (a == null) return; vaultRun = true; }
         io.execute(() -> {
-            Uri src = Uri.parse(a[1]);
+            // 12/17 자동 편집 결과 영상이 있으면 그걸 올림 (원래 소리 대신 배경음악 · 태권도는 아이를 따라가는 화면)
+            File autoOut = a[0] != null && a[0].startsWith("m:") ? AutoEdit.readyOut(this, AutoEdit.midOf(a[0])) : null;
+            final Uri src = autoOut != null ? Uri.fromFile(autoOut) : Uri.parse(a[1]);
             long size = -1, dur = 0; int w = 0, h = 0, rot = 0;
             try (Cursor c = getContentResolver().query(src, new String[]{OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0); } catch (Exception ignored) {}
             MediaMetadataRetriever r = new MediaMetadataRetriever();
@@ -1957,6 +2302,9 @@ public class MainActivity extends Activity {
                         : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"
                         : rel.contains("/수업/") ? "수업"
                         : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
+                // 12/17 자동 편집에서 소리로 정한 종류가 있으면 그걸로 (줄넘기 노래 = 줄넘기, 음소거 심사 = 태권도)
+                JSONObject au = AutoEdit.read(this, id);
+                if (au != null) { String cl = au.optString("cls"); if ("rope".equals(cl)) kind = "줄넘기"; else if ("tkd".equals(cl) && !"태권도".equals(kind)) kind = "태권도"; }
                 for (String n : owners) {
                     if (done.contains(id + ":" + n)) continue;
                     JSONObject o = new JSONObject();

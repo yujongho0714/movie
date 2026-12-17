@@ -21,6 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      # 12/17 자동 편집(아이 따라가기)용 사람 찾기 모델 (Google MediaPipe, Apache 2.0)
+      - run: mkdir -p app/src/main/assets && curl -fsSL -o app/src/main/assets/pose_landmarker_lite.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task && ls -l app/src/main/assets/pose_landmarker_lite.task
       - run: gradle assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk jungdo-video.apk
       - uses: actions/upload-artifact@v4

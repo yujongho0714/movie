@@ -317,6 +317,8 @@ public class ClipEditActivity extends Activity {
     // ---------------------------------------------------------------- 재생기
     private void startPlayer() {
         player = new ExoPlayer.Builder(this).build();
+        // 12/17 줄넘기 노래가 아닌 영상은 편집 화면에서도 소리 끄고 (원래 소리는 결과 영상에 안 들어가요)
+        if (getIntent().getBooleanExtra("mute", false)) player.setVolume(0f);
         player.setVideoSurfaceView(surface);
         player.setSeekParameters(SeekParameters.EXACT);
         player.addListener(new Player.Listener() {
