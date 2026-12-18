@@ -40,6 +40,16 @@ button{cursor:pointer}
 /* 로그인 */
 .login-body{padding:22px;display:flex;flex-direction:column;gap:16px}
 .field{display:flex;flex-direction:column;gap:6px}
+/* 12/18 원장님 보기: 모든 아이 영상함 */
+.dlink{background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline;padding:8px 0;align-self:center}
+.dbox{display:none;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+.dsearch{margin:14px 22px 0;height:48px;padding:0 14px;border-radius:12px;border:1.5px solid #CBD2E1;background:#fff;font-size:16px;color:var(--ink);outline:none}
+.dsearch:focus{border-color:var(--blue)}
+.dsum{margin:10px 22px 0;font-size:13px;color:var(--sub)}
+.dlist{display:flex;flex-direction:column;margin:10px 0 24px;background:#fff;border-top:1px solid var(--line)}
+.drow{display:flex;align-items:center;gap:12px;padding:14px 22px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font:inherit;color:var(--ink);min-height:60px}
+.drow b{font-size:16px;flex:1}.drow span{font-size:13px;color:var(--sub)}.drow i{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--blue);padding:3px 8px;border-radius:4px}
+.drow.none b{color:var(--sub);font-weight:500}
 .field label{font-size:14px;font-weight:700}
 .field input{height:54px;padding:0 16px;border-radius:12px;border:1.5px solid #CBD2E1;background:#fff;color:var(--ink);font-size:18px;outline:none}
 .field input:focus{border-color:var(--blue)}
@@ -110,7 +120,30 @@ button{cursor:pointer}
       <div class="msg" id="lmsg"></div>
       <button class="btn" id="go">영상 보기</button>
       <p class="note">도장에 등록된 번호로만 들어갈 수 있어요. 번호가 바뀌었으면 도장에 알려 주세요.</p>
+      <button class="dlink" id="dopen">도장 계정으로 모든 아이 보기</button>
+      <div class="dbox" id="dbox">
+        <div class="field"><label for="dem">도장 계정 (출결 앱 원장님 계정)</label><input id="dem" type="email" autocomplete="username" placeholder="이메일"></div>
+        <div class="field"><label for="dpw">비밀번호</label><input id="dpw" type="password" autocomplete="current-password"></div>
+        <div class="msg" id="dmsg"></div>
+        <button class="btn" id="dgo">로그인</button>
+        <p class="note">한 번 로그인하면 이 폰에서는 다음부터 바로 모든 아이 목록이 열려요.</p>
+      </div>
     </div>
+  </section>
+
+  <!-- 원장님: 모든 아이 -->
+  <section id="dir" style="display:none;flex:1;flex-direction:column">
+    <div class="head">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="brand"><img src="mark.png" alt="용인대 정도 태권도 마크"><span>용인대 정도 태권도 2관</span></div>
+        <button class="ghost" id="dout">로그아웃</button>
+      </div>
+      <h1>모든 아이 영상함</h1>
+      <p style="margin:0;font-size:13px;color:#DCE3F8" id="dwho"></p>
+    </div>
+    <input class="dsearch" id="dq" placeholder="이름 찾기" autocomplete="off">
+    <div class="dsum" id="dsum">명단을 불러오는 중이에요…</div>
+    <div class="dlist" id="dlist"></div>
   </section>
 
   <!-- 목록 -->
@@ -458,13 +491,54 @@ $('pshare').onclick = async () => {
   $('pcopy').onclick();
 };
 
+/* ---------- 12/18 원장님 보기: 도장 계정으로 모든 아이 영상함 ---------- */
+const D = { on: false, kids: [], count: {}, loaded: false };
+const isStaff = (u) => u && !/@jungdo\.parent$/.test(u.email || '');
+$('dopen').onclick = () => { $('dbox').style.display = 'flex'; $('dopen').style.display = 'none'; $('dem').focus(); };
+$('dgo').onclick = async () => {
+  $('dmsg').textContent = ''; $('dgo').disabled = true;
+  try { const c = await A.signInWithEmailAndPassword(auth, $('dem').value.trim(), $('dpw').value); $('dpw').value = ''; if (!isStaff(c.user)) throw { code: '학부모 계정' }; await openDir(); }
+  catch (e) { $('dmsg').textContent = /wrong-password|invalid-credential|user-not-found/.test(e.code || '') ? '계정이나 비밀번호가 맞지 않아요' : '로그인하지 못했어요 (' + (e.code || e.message) + ')'; }
+  $('dgo').disabled = false;
+};
+$('dout').onclick = async () => { await A.signOut(auth).catch(() => {}); D.on = false; D.loaded = false; $('dir').style.display = 'none'; $('login').style.display = 'flex'; };
+async function openDir() {
+  D.on = true;
+  $('login').style.display = 'none'; $('main').style.display = 'none'; $('dir').style.display = 'flex';
+  $('out').textContent = '전체 목록';
+  $('dwho').textContent = (auth.currentUser && auth.currentUser.email || '') + ' 로그인됨';
+  if (D.loaded) return drawDir();
+  try {
+    const { loadRoster } = await import('./sync.js');
+    D.kids = await loadRoster(db, Fm);
+  } catch (e) { $('dsum').textContent = '명단을 못 읽었어요: ' + (e.code || e.message); return; }
+  // 영상 개수 (영상함에 올라온 것)
+  try {
+    const top = await S.listAll(S.ref(st, 'videos'));
+    await Promise.all(top.prefixes.map(async (p) => { try { D.count[p.name] = (await listDeep(p.fullPath)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name)).length; } catch (e) {} }));
+  } catch (e) {}
+  D.loaded = true; drawDir();
+}
+function drawDir() {
+  const q = plainName($('dq').value);
+  const L = D.kids.filter((k) => !q || k.plain.includes(q)).sort((a, b) => ((D.count[b.kid] || 0) > 0) - ((D.count[a.kid] || 0) > 0) || a.plain.localeCompare(b.plain, 'ko'));
+  const withV = D.kids.filter((k) => D.count[k.kid]).length;
+  $('dsum').textContent = `원생 ${D.kids.length}명 · 영상 있는 아이 ${withV}명 · 영상 ${Object.values(D.count).reduce((a, b) => a + b, 0)}개`;
+  $('dlist').innerHTML = L.length ? L.map((k) => { const n = D.count[k.kid] || 0; return `<button class="drow${n ? '' : ' none'}" data-kid="${esc(k.kid)}"><b>${esc(k.name)}</b><span>${esc(k.belt || '')}</span>${n ? `<i>영상 ${n}</i>` : '<span>영상 없음</span>'}</button>`; }).join('') : '<div class="empty">찾는 이름이 없어요</div>';
+  $('dlist').querySelectorAll('.drow').forEach((b) => b.onclick = () => { const k = D.kids.find((x) => x.kid === b.dataset.kid); if (!k) return; V.kid = k.kid; V.name = k.name; V.kind = 'all'; $('dir').style.display = 'none'; openMain(); window.scrollTo(0, 0); });
+}
+$('dq').oninput = () => { if (D.loaded) drawDir(); };
+
 $('go').onclick = login;
 $('kdig').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
-$('out').onclick = async () => { await A.signOut(auth).catch(() => {}); V.kid = ''; $('main').style.display = 'none'; $('login').style.display = 'flex'; $('kname').value = ''; $('kdig').value = ''; renderSaved(); };
+$('out').onclick = async () => {
+  if (D.on) { $('main').style.display = 'none'; $('player').classList.remove('on'); pv.pause(); openDir(); return; }   /* 원장님은 전체 목록으로 */
+  await A.signOut(auth).catch(() => {}); V.kid = ''; $('main').style.display = 'none'; $('login').style.display = 'flex'; $('kname').value = ''; $('kdig').value = ''; renderSaved(); };
 renderSaved();
 // 지난번에 들어왔던 아이는 바로 열기
 const u0 = await new Promise((res) => { const un = A.onAuthStateChanged(auth, (u) => { un(); res(u); }); });
-if (u0 && /@jungdo\.parent$/.test(u0.email || '')) {
+if (isStaff(u0)) openDir();   // 12/18 도장 계정으로 들어온 적 있으면 바로 모든 아이 목록
+else if (u0 && /@jungdo\.parent$/.test(u0.email || '')) {
   const kid = u0.email.split('-')[0], k = store.get().find((x) => x.kid === kid);
   if (k) { V.kid = kid; V.name = k.name; openMain(); }
 }
