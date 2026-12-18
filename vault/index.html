@@ -188,11 +188,20 @@ button{cursor:pointer}
         <button class="small" id="tcancel">닫기</button>
       </div>
       <span class="note" id="tnote">자르는 동안 그 구간이 한 번 재생돼요. 지금 고른 소리로 저장돼요.</span>
+      <div id="dedit" style="display:none;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15)">
+        <b style="font-size:14px">원장님 편집 (영상함 영상을 바꿔요)</b>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="small" id="dkeep">이 구간만 남기기</button>
+          <button class="small" id="dsplit">시작 지점에서 둘로 나누기</button>
+        </div>
+        <span class="note">남기기는 시작~끝 구간만 남기고 나머지를 버려요. 나누기는 '시작' 막대 위치에서 앞 · 뒤 두 영상으로 나눠요. 영상 길이만큼 다시 재생하며 만들어요. 폰에 있는 원본은 그대로예요.</span>
+      </div>
     </div>
     <div class="acts">
       <button class="act" id="ptrim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>잘라 저장</button>
       <a class="act" id="pdl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>폰에 저장</a>
       <button class="act" id="pshare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 7l-4-4-4 4M12 3v13"/></svg>카톡 보내기</button>
+      <button class="act" id="pdel" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>지우기</button>
       <button class="act" id="pcopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>링크 복사</button>
     </div>
   </div>
@@ -378,6 +387,8 @@ async function play(it) {
   cur = it;
   $('ptitle').textContent = `${V.name} ${KINDS[it.kind]} ${it.at}`;
   $('player').classList.add('on');
+  $('pdel').style.display = D.on ? '' : 'none'; $('dedit').style.display = D.on ? 'flex' : 'none';
+  $('ptrim').lastChild.textContent = D.on ? '자르기 · 나누기' : '잘라 저장';
   if (!COUNTED.has(it.ref.fullPath)) {
     let size = 20 * 1024 ** 2; try { const md = await S.getMetadata(it.ref); size = md.size || size; it.until = Date.parse(md.timeCreated) + 7 * 864e5; } catch (e) {}
     if (!await useQuota(size)) { $('player').classList.remove('on'); return; }
@@ -432,27 +443,30 @@ $('tprev').onclick = () => {
   const stop = () => { if (pv.currentTime >= b) { pv.pause(); pv.removeEventListener('timeupdate', stop); } };
   pv.addEventListener('timeupdate', stop);
 };
+// 구간 [a,b]를 그대로 다시 녹화 (soundOrig = 원래 소리만) → { blob, ext }
+async function recordRange(a, b, soundOrig, onp) {
+  audioGraph(); await AC.resume();
+  pv.muted = false; gV.gain.value = soundOrig || V.sound === 'orig' ? 1 : 0; gA.gain.value = !soundOrig && V.sound === 'bgm' ? 0.8 : 0;
+  const vt = pv.captureStream().getVideoTracks();
+  if (!vt.length) throw new Error('영상 화면을 못 가져왔어요');
+  const stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
+  const type = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : {});
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  pv.pause(); pv.currentTime = a; await new Promise((r) => pv.addEventListener('seeked', r, { once: true }));
+  pa.currentTime = 0;
+  const done = new Promise((r) => rec.onstop = r);
+  rec.start(500); await pv.play();
+  await new Promise((r) => { const tick = () => { onp && onp(Math.min(100, Math.round((pv.currentTime - a) / (b - a) * 100))); if (pv.currentTime >= b || pv.ended) { pv.removeEventListener('timeupdate', tick); r(); } }; pv.addEventListener('timeupdate', tick); });
+  pv.pause(); rec.stop(); await done;
+  return { blob: new Blob(chunks, { type: rec.mimeType || 'video/webm' }), ext: /mp4/.test(rec.mimeType) ? 'mp4' : 'webm' };
+}
 $('tsave').onclick = async () => {
   if (recBusy) return;
   const [a, b] = trimVals();
   try {
-    audioGraph(); await AC.resume();
-    pv.muted = false; gV.gain.value = V.sound === 'orig' ? 1 : 0; gA.gain.value = V.sound === 'bgm' ? 0.8 : 0;
-    const vt = pv.captureStream().getVideoTracks();
-    if (!vt.length) throw new Error('영상 화면을 못 가져왔어요');
-    const stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
-    const type = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : {});
-    const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recBusy = true; $('tsave').disabled = true; $('tsave').textContent = '자르는 중 0%';
-    pv.pause(); pv.currentTime = a; await new Promise((r) => pv.addEventListener('seeked', r, { once: true }));
-    pa.currentTime = 0;
-    const done = new Promise((r) => rec.onstop = r);
-    rec.start(500); await pv.play();
-    await new Promise((r) => { const tick = () => { const p = Math.min(100, Math.round((pv.currentTime - a) / (b - a) * 100)); $('tsave').textContent = `자르는 중 ${p}%`; $('tbar').style.width = p + '%'; if (pv.currentTime >= b || pv.ended) { pv.removeEventListener('timeupdate', tick); r(); } }; pv.addEventListener('timeupdate', tick); });
-    pv.pause(); rec.stop(); await done;
-    const ext = /mp4/.test(rec.mimeType) ? 'mp4' : 'webm';
-    const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+    const { blob, ext } = await recordRange(a, b, false, (p) => { $('tsave').textContent = `자르는 중 ${p}%`; $('tbar').style.width = p + '%'; });
     const name = fileName(cur).replace(/\.mp4$/, `_cut_${Math.round(a)}-${Math.round(b)}s.${ext}`);
     const f = new File([blob], name, { type: blob.type });
     let shared = false;
@@ -528,6 +542,55 @@ function drawDir() {
   $('dlist').querySelectorAll('.drow').forEach((b) => b.onclick = () => { const k = D.kids.find((x) => x.kid === b.dataset.kid); if (!k) return; V.kid = k.kid; V.name = k.name; V.kind = 'all'; $('dir').style.display = 'none'; openMain(); window.scrollTo(0, 0); });
 }
 $('dq').oninput = () => { if (D.loaded) drawDir(); };
+
+/* 12/18 원장님: 잘못 올린 영상 지우기 · 자르기 · 나누기 (학부모 영상함 안에서만, 폰 원본은 그대로) */
+async function dRefresh(msg) {
+  $('trim').style.display = 'none'; $('pclose').onclick();
+  await openMain(); D.count[V.kid] = V.items.length; if (msg) toast(msg);
+}
+$('pdel').onclick = async () => {
+  if (!D.on || !cur) return;
+  if (!confirm(`${V.name} ${KINDS[cur.kind]} ${cur.at} 영상을 영상함에서 지울까요?\n학부모님도 더 이상 못 봐요. 폰에 있는 원본은 그대로 남아요.`)) return;
+  try { await S.deleteObject(cur.ref); await dRefresh('지웠어요'); } catch (e) { toast('지우지 못했어요: ' + (e.code || e.message)); }
+};
+async function dEdit(parts, label) {
+  if (!D.on || !cur || recBusy) return;
+  const it = cur, btns = [$('dkeep'), $('dsplit')];
+  if (!pv.captureStream || !window.MediaRecorder) return toast('이 브라우저에서는 편집이 안 돼요. 크롬에서 열어 주세요.');
+  recBusy = true; btns.forEach((b) => b.disabled = true);
+  const total = parts.reduce((t, [a, b]) => t + (b - a), 0); let doneT = 0;
+  const show = (t) => { $('tbar').style.width = Math.round(doneT / total * 90) + '%'; $('tnote').textContent = t; };
+  try {
+    let meta = {};
+    try { meta = { ...((await S.getMetadata(it.ref)).customMetadata || {}) }; } catch (e) {}
+    meta.edited = '1';
+    const base = it.ref.fullPath.replace(/\.[^./]+$/, ''), made = [];
+    for (let k = 0; k < parts.length; k++) {
+      const [a, b] = parts[k];
+      const { blob, ext } = await recordRange(a, b, true, (p) => show(`${label} ${k + 1}/${parts.length} 만드는 중 · 전체 ${Math.round((doneT + (b - a) * p / 100) / total * 90)}%`));
+      doneT += b - a;
+      const path = parts.length > 1 ? `${base}_${k + 1}.${ext}` : `${base}_e.${ext}`;
+      const task = S.uploadBytesResumable(S.ref(st, path), blob, { contentType: blob.type || 'video/mp4', customMetadata: meta });
+      await new Promise((res, rej) => task.on('state_changed', (x) => show(`${label} ${k + 1}/${parts.length} 올리는 중 ${Math.round(x.bytesTransferred / Math.max(1, x.totalBytes) * 100)}%`), rej, res));
+      made.push(path);
+    }
+    if (!made.includes(it.ref.fullPath)) await S.deleteObject(it.ref);
+    show(''); $('tnote').textContent = '자르는 동안 그 구간이 한 번 재생돼요. 지금 고른 소리로 저장돼요.';
+    recBusy = false; btns.forEach((b) => b.disabled = false);
+    await dRefresh(parts.length > 1 ? `둘로 나눴어요` : '구간만 남겼어요');
+  } catch (e) {
+    toast(label + ' 실패: ' + (e.code || e.message || e));
+    $('tnote').textContent = '자르는 동안 그 구간이 한 번 재생돼요. 지금 고른 소리로 저장돼요.';
+  }
+  recBusy = false; btns.forEach((b) => b.disabled = false); $('tbar').style.width = '0';
+  pv.muted = V.sound !== 'orig'; if (gV) { gV.gain.value = 1; gA.gain.value = 1; }
+}
+$('dkeep').onclick = () => { const [a, b] = trimVals(); if (confirm(`${fmt(a)} ~ ${fmt(b)} 구간만 남기고 나머지는 버릴까요?`)) dEdit([[a, b]], '자르기'); };
+$('dsplit').onclick = () => {
+  const t = +$('ts').value, d = pv.duration || 0;
+  if (t < 1 || t > d - 1) return toast("'시작' 막대를 나눌 위치로 옮겨 주세요");
+  if (confirm(`${fmt(t)}에서 앞 · 뒤 두 영상으로 나눌까요?`)) dEdit([[0, t], [t, d]], '나누기');
+};
 
 $('go').onclick = login;
 $('kdig').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
