@@ -446,6 +446,152 @@ public class MainActivity extends Activity {
         });
     }
 
+    /* ====================== 12/19 영상에서 음원 뽑기 ======================
+       영상 고르기 → 자르기 화면에서 나누고 지우기 → 남긴 부분의 소리만 m4a 로 저장 (음악 › 정도 음원) → 카톡 등으로 보내기 */
+    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32;
+    private Uri audSrc = null;
+    private String audName = "음원";
+
+    private void audPick() {
+        try {
+            Intent i = new Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
+            i.setType("video/*");
+            startActivityForResult(i, REQ_AUD_PICK);
+        } catch (Exception e) {
+            try { Intent g = new Intent(Intent.ACTION_GET_CONTENT); g.setType("video/*"); g.addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(g, REQ_AUD_PICK); }
+            catch (Exception e2) { toast("영상을 고를 수 없어요"); }
+        }
+    }
+
+    private void onAudPick(int rc, Intent data) {
+        if (rc != RESULT_OK || data == null || data.getData() == null) return;
+        audSrc = data.getData();
+        audName = "음원";
+        try (Cursor c = getContentResolver().query(audSrc, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) audName = c.getString(0).replaceAll("\\.[^.]+$", "");
+        } catch (Exception ignored) {}
+        Intent i = new Intent(this, ClipEditActivity.class);
+        i.putExtra(ClipEditActivity.EX_ID, "aud");
+        i.putExtra(ClipEditActivity.EX_URI, audSrc.toString());
+        i.putExtra(ClipEditActivity.EX_DUR, 0L);
+        i.putExtra(ClipEditActivity.EX_S, 0L);
+        i.putExtra(ClipEditActivity.EX_E, 0L);
+        i.putExtra(ClipEditActivity.EX_CUTS, "[]");
+        i.putExtra(ClipEditActivity.EX_ALL, false);
+        i.putExtra(ClipEditActivity.EX_NAV, "");
+        i.putExtra(ClipEditActivity.EX_CROP, "");
+        i.putExtra("mute", false);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        toast("나누고 필요 없는 부분을 지운 뒤 저장을 누르면, 남은 부분의 소리만 뽑아요");
+        startActivityForResult(i, REQ_AUD_CLIP);
+    }
+
+    private void onAudClip(int rc, Intent data) {
+        if (rc != RESULT_OK || data == null || audSrc == null) return;
+        long s = data.getLongExtra(ClipEditActivity.EX_S, 0), e = data.getLongExtra(ClipEditActivity.EX_E, 0);
+        final ArrayList<long[]> segs = new ArrayList<>();
+        try {
+            JSONArray cj = new JSONArray(String.valueOf(data.getStringExtra(ClipEditActivity.EX_CUTS)));
+            List<long[]> cuts = new ArrayList<>();
+            for (int k = 0; k < cj.length(); k++) cuts.add(new long[]{cj.getJSONArray(k).getLong(0), cj.getJSONArray(k).getLong(1)});
+            cuts.sort((p, q) -> Long.compare(p[0], q[0]));
+            long cur = Math.max(0, s);
+            for (long[] c : cuts) { if (c[0] - cur >= 100) segs.add(new long[]{cur, c[0]}); cur = Math.max(cur, c[1]); }
+            if (e <= 0 || e - cur >= 100) segs.add(new long[]{cur, e > cur ? e : 0});
+        } catch (Exception ex) { segs.add(new long[]{Math.max(0, s), e}); }
+        if (segs.isEmpty()) { toast("남은 부분이 없어요"); return; }
+        if (segs.size() == 1) { audExport(segs, false); return; }
+        new AlertDialog.Builder(this)
+                .setTitle("조각 " + segs.size() + "개")
+                .setMessage("남긴 조각들의 소리를 어떻게 저장할까요?")
+                .setPositiveButton("조각마다 따로", (d, w) -> audExport(segs, true))
+                .setNegativeButton("하나로 이어서", (d, w) -> audExport(segs, false))
+                .setNeutralButton("취소", null)
+                .show();
+    }
+
+    private static String audT(long ms) { long x = ms / 1000; return (x / 60) + "분" + String.format(java.util.Locale.US, "%02d", x % 60) + "초"; }
+
+    /** 조각들의 소리만 m4a 로 (separate = 조각마다 파일 하나) */
+    private void audExport(final ArrayList<long[]> segs, final boolean separate) {
+        final List<List<long[]>> jobs = new ArrayList<>();
+        if (separate) for (long[] g : segs) { List<long[]> one = new ArrayList<>(); one.add(g); jobs.add(one); }
+        else jobs.add(segs);
+        final ArrayList<Uri> saved = new ArrayList<>();
+        audNext(jobs, 0, saved);
+    }
+
+    private void audNext(final List<List<long[]>> jobs, final int idx, final ArrayList<Uri> saved) {
+        if (idx >= jobs.size()) {
+            js("window.vaultBar&&vaultBar('')");
+            if (saved.isEmpty()) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("음원 " + saved.size() + "개 저장했어요")
+                    .setMessage("음악 › 정도 음원 폴더에 m4a 파일로 저장했어요. 카톡이나 음악 앱에서 바로 열려요.")
+                    .setPositiveButton("카톡 등으로 보내기", (d, w) -> {
+                        try {
+                            Intent sh;
+                            if (saved.size() == 1) { sh = new Intent(Intent.ACTION_SEND); sh.putExtra(Intent.EXTRA_STREAM, saved.get(0)); }
+                            else { sh = new Intent(Intent.ACTION_SEND_MULTIPLE); sh.putParcelableArrayListExtra(Intent.EXTRA_STREAM, saved); }
+                            sh.setType("audio/mp4"); sh.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(sh, "음원 보내기"));
+                        } catch (Exception ex) { toast("보낼 수 없어요"); }
+                    })
+                    .setNegativeButton("닫기", null).show();
+            return;
+        }
+        final List<long[]> segs = jobs.get(idx);
+        try {
+            List<EditedMediaItem> pieces = new ArrayList<>();
+            for (long[] g : segs) {
+                MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(Math.max(0, g[0]));
+                if (g[1] > g[0]) cb.setEndPositionMs(g[1]);
+                pieces.add(new EditedMediaItem.Builder(new MediaItem.Builder().setUri(audSrc).setClippingConfiguration(cb.build()).build()).setRemoveVideo(true).build());
+            }
+            final File tmp = new File(getCacheDir(), "aud_" + System.currentTimeMillis() + ".m4a");
+            final String label = jobs.size() > 1 ? (idx + 1) + "/" + jobs.size() + " " : "";
+            final String fname = audName + "_음원" + (jobs.size() > 1 ? "_" + (idx + 1) : "")
+                    + (segs.size() == 1 && (segs.get(0)[0] > 0 || segs.get(0)[1] > 0) ? "_" + audT(segs.get(0)[0]) + (segs.get(0)[1] > 0 ? "-" + audT(segs.get(0)[1]) : "") : "") + ".m4a";
+            final Transformer t = new Transformer.Builder(this)
+                    .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .addListener(new Transformer.Listener() {
+                        @Override public void onCompleted(Composition c, ExportResult r) {
+                            try {
+                                ContentValues v = new ContentValues();
+                                v.put(MediaStore.MediaColumns.DISPLAY_NAME, fname.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                                v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4");
+                                v.put(MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC + "/정도 음원");
+                                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                                Uri out = getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                                try (java.io.OutputStream os = getContentResolver().openOutputStream(out); java.io.InputStream is = new java.io.FileInputStream(tmp)) {
+                                    byte[] b = new byte[1 << 16]; int n; while ((n = is.read(b)) > 0) os.write(b, 0, n);
+                                }
+                                ContentValues d = new ContentValues(); d.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                                getContentResolver().update(out, d, null, null);
+                                saved.add(out);
+                            } catch (Exception ex) { toast("저장 실패: " + ex.getMessage()); }
+                            tmp.delete();
+                            audNext(jobs, idx + 1, saved);
+                        }
+                        @Override public void onError(Composition c, ExportResult r, ExportException ex) {
+                            tmp.delete();
+                            toast("소리를 뽑지 못했어요" + (String.valueOf(ex.getMessage()).toLowerCase().contains("audio") ? " (소리가 없는 영상일 수 있어요)" : "") + ": " + ex.getMessage());
+                            audNext(jobs, idx + 1, saved);
+                        }
+                    }).build();
+            t.start(new Composition.Builder(new EditedMediaItemSequence(pieces)).build(), tmp.getAbsolutePath());
+            final androidx.media3.transformer.ProgressHolder ph = new androidx.media3.transformer.ProgressHolder();
+            js("window.vaultBar&&vaultBar(" + JSONObject.quote("음원 뽑는 중 " + label + "0%") + ")");
+            main.postDelayed(new Runnable() { @Override public void run() {
+                int st;
+                try { st = t.getProgress(ph); } catch (Exception ex) { return; }
+                if (st == Transformer.PROGRESS_STATE_NOT_STARTED) return;   // 끝남
+                if (st == Transformer.PROGRESS_STATE_AVAILABLE) js("window.vaultBar&&vaultBar(" + JSONObject.quote("음원 뽑는 중 " + label + ph.progress + "%") + ")");
+                main.postDelayed(this, 500);
+            } }, 500);
+        } catch (Exception ex) { toast("음원 뽑기 오류: " + ex.getMessage()); audNext(jobs, idx + 1, saved); }
+    }
+
     /* ====================== 12/17 자동 편집 (무비1 따라가기 + 소리로 줄넘기 · 태권도 구분 + 음소거 · 배경음악) ====================== */
     private final ExecutorService autoBg = Executors.newSingleThreadExecutor();
     private volatile boolean autoStopReq = false, autoBusy = false;
@@ -951,6 +1097,10 @@ public class MainActivity extends Activity {
     /* ====================== 카톡 보내기 ====================== */
 
     private class KakaoBridge {
+        /** 12/19 영상에서 음원 뽑기 시작 (영상 고르기 → 자르기 화면 → m4a 저장) */
+        @JavascriptInterface
+        public void audioExtract() { main.post(() -> audPick()); }
+
         /* 12/17 자동 편집: sinceMs 이후 영상 전부 (force=이미 한 것도 다시). noTrack = 직접 화면을 자른 영상 id들 */
         @JavascriptInterface
         public void autoStart(long sinceMs, boolean force, String noTrackJson) {
@@ -1672,6 +1822,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_AUD_PICK) { onAudPick(resultCode, data); return; }
+        if (requestCode == REQ_AUD_CLIP) { onAudClip(resultCode, data); return; }
         if (requestCode == REQ_CLIP) {
             if (resultCode == RESULT_OK && data != null) {
                 String js = "window.onClipEdited&&window.onClipEdited(" + JSONObject.quote(String.valueOf(data.getStringExtra(ClipEditActivity.EX_ID))) + ","
