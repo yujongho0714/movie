@@ -19,6 +19,9 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaCodec;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -510,6 +513,68 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** m4a(AAC) 파일을 풀어서 mp3 로 (192kbps) */
+    private void toMp3(File in, java.io.OutputStream os, String label) throws Exception {
+        MediaExtractor ex = new MediaExtractor();
+        ex.setDataSource(in.getAbsolutePath());
+        int tr = -1;
+        for (int k = 0; k < ex.getTrackCount(); k++) { String m = ex.getTrackFormat(k).getString(MediaFormat.KEY_MIME); if (m != null && m.startsWith("audio/")) { tr = k; break; } }
+        if (tr < 0) { ex.release(); throw new Exception("소리가 없는 영상이에요"); }
+        ex.selectTrack(tr);
+        MediaFormat f = ex.getTrackFormat(tr);
+        long durUs = f.containsKey(MediaFormat.KEY_DURATION) ? f.getLong(MediaFormat.KEY_DURATION) : 0;
+        int ch = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT), rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+        MediaCodec cd = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME));
+        cd.configure(f, null, null, 0); cd.start();
+        Mp3Enc enc = null;
+        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+        boolean inEnd = false, outEnd = false;
+        short[] pcm = new short[0];
+        int lastPct = -1;
+        try {
+            while (!outEnd) {
+                if (!inEnd) {
+                    int ii = cd.dequeueInputBuffer(5000);
+                    if (ii >= 0) {
+                        java.nio.ByteBuffer ib = cd.getInputBuffer(ii);
+                        int sz = ex.readSampleData(ib, 0);
+                        if (sz < 0) { cd.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inEnd = true; }
+                        else { cd.queueInputBuffer(ii, 0, sz, ex.getSampleTime(), 0); ex.advance(); }
+                    }
+                }
+                int oi = cd.dequeueOutputBuffer(bi, 5000);
+                if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    MediaFormat of = cd.getOutputFormat();
+                    ch = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT); rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                } else if (oi >= 0) {
+                    if (bi.size > 0) {
+                        if (enc == null) enc = new Mp3Enc(Math.min(2, ch), rate, 192, os);
+                        java.nio.ByteBuffer ob = cd.getOutputBuffer(oi);
+                        ob.position(bi.offset); ob.limit(bi.offset + bi.size);
+                        java.nio.ShortBuffer sb = ob.slice().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer();
+                        int frames = sb.remaining() / ch;
+                        int outCh = Math.min(2, ch);
+                        if (pcm.length < frames * outCh) pcm = new short[frames * outCh];
+                        if (ch <= 2) sb.get(pcm, 0, frames * ch);
+                        else for (int k = 0; k < frames; k++) { pcm[k * 2] = sb.get(k * ch); pcm[k * 2 + 1] = sb.get(k * ch + 1); }
+                        enc.encode(pcm, frames);
+                        if (durUs > 0) {
+                            int pct = (int) Math.min(100, bi.presentationTimeUs * 100 / durUs);
+                            if (pct != lastPct && pct % 5 == 0) { lastPct = pct; js("window.vaultBar&&vaultBar(" + JSONObject.quote("mp3 만드는 중 " + label + pct + "%") + ")"); }
+                        }
+                    }
+                    cd.releaseOutputBuffer(oi, false);
+                    if ((bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outEnd = true;
+                }
+            }
+            if (enc == null) throw new Exception("소리가 없는 영상이에요");
+            enc.finish();
+        } finally {
+            try { cd.stop(); } catch (Exception ignored) {}
+            cd.release(); ex.release();
+        }
+    }
+
     private static String audT(long ms) { long x = ms / 1000; return (x / 60) + "분" + String.format(java.util.Locale.US, "%02d", x % 60) + "초"; }
 
     /** 조각들의 소리만 m4a 로 (separate = 조각마다 파일 하나) */
@@ -527,13 +592,13 @@ public class MainActivity extends Activity {
             if (saved.isEmpty()) return;
             new AlertDialog.Builder(this)
                     .setTitle("음원 " + saved.size() + "개 저장했어요")
-                    .setMessage("음악 › 정도 음원 폴더에 m4a 파일로 저장했어요. 카톡이나 음악 앱에서 바로 열려요.")
+                    .setMessage("음악 › 정도 음원 폴더에 mp3 파일로 저장했어요. 카톡이나 음악 앱에서 바로 열려요.")
                     .setPositiveButton("카톡 등으로 보내기", (d, w) -> {
                         try {
                             Intent sh;
                             if (saved.size() == 1) { sh = new Intent(Intent.ACTION_SEND); sh.putExtra(Intent.EXTRA_STREAM, saved.get(0)); }
                             else { sh = new Intent(Intent.ACTION_SEND_MULTIPLE); sh.putParcelableArrayListExtra(Intent.EXTRA_STREAM, saved); }
-                            sh.setType("audio/mp4"); sh.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            sh.setType("audio/mpeg"); sh.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(Intent.createChooser(sh, "음원 보내기"));
                         } catch (Exception ex) { toast("보낼 수 없어요"); }
                     })
@@ -551,27 +616,34 @@ public class MainActivity extends Activity {
             final File tmp = new File(getCacheDir(), "aud_" + System.currentTimeMillis() + ".m4a");
             final String label = jobs.size() > 1 ? (idx + 1) + "/" + jobs.size() + " " : "";
             final String fname = audName + "_음원" + (jobs.size() > 1 ? "_" + (idx + 1) : "")
-                    + (segs.size() == 1 && (segs.get(0)[0] > 0 || segs.get(0)[1] > 0) ? "_" + audT(segs.get(0)[0]) + (segs.get(0)[1] > 0 ? "-" + audT(segs.get(0)[1]) : "") : "") + ".m4a";
+                    + (segs.size() == 1 && (segs.get(0)[0] > 0 || segs.get(0)[1] > 0) ? "_" + audT(segs.get(0)[0]) + (segs.get(0)[1] > 0 ? "-" + audT(segs.get(0)[1]) : "") : "") + ".mp3";
             final Transformer t = new Transformer.Builder(this)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(new Transformer.Listener() {
                         @Override public void onCompleted(Composition c, ExportResult r) {
-                            try {
-                                ContentValues v = new ContentValues();
-                                v.put(MediaStore.MediaColumns.DISPLAY_NAME, fname.replaceAll("[\\\\/:*?\"<>|]", "_"));
-                                v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4");
-                                v.put(MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC + "/정도 음원");
-                                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                                Uri out = getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
-                                try (java.io.OutputStream os = getContentResolver().openOutputStream(out); java.io.InputStream is = new java.io.FileInputStream(tmp)) {
-                                    byte[] b = new byte[1 << 16]; int n; while ((n = is.read(b)) > 0) os.write(b, 0, n);
+                            // 12/19 m4a → mp3 (뒤에서)
+                            io.execute(() -> {
+                                Uri out = null;
+                                try {
+                                    ContentValues v = new ContentValues();
+                                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, fname.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                                    v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg");
+                                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC + "/정도 음원");
+                                    v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                                    out = getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                                    try (java.io.OutputStream os = new java.io.BufferedOutputStream(getContentResolver().openOutputStream(out), 1 << 16)) {
+                                        toMp3(tmp, os, label);
+                                    }
+                                    ContentValues d = new ContentValues(); d.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                                    getContentResolver().update(out, d, null, null);
+                                    saved.add(out);
+                                } catch (Exception ex) {
+                                    toast("mp3 저장 실패: " + ex.getMessage());
+                                    if (out != null) try { getContentResolver().delete(out, null, null); } catch (Exception ignored) {}
                                 }
-                                ContentValues d = new ContentValues(); d.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                                getContentResolver().update(out, d, null, null);
-                                saved.add(out);
-                            } catch (Exception ex) { toast("저장 실패: " + ex.getMessage()); }
-                            tmp.delete();
-                            audNext(jobs, idx + 1, saved);
+                                tmp.delete();
+                                main.post(() -> audNext(jobs, idx + 1, saved));
+                            });
                         }
                         @Override public void onError(Composition c, ExportResult r, ExportException ex) {
                             tmp.delete();
