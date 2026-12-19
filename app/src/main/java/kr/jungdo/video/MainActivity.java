@@ -454,6 +454,7 @@ public class MainActivity extends Activity {
     private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32;
     private Uri audSrc = null;
     private String audName = "음원";
+    private final java.util.HashMap<Integer, String> audNames = new java.util.HashMap<>();
 
     private void audPick() {
         try {
@@ -583,6 +584,7 @@ public class MainActivity extends Activity {
         if (separate) for (long[] g : segs) { List<long[]> one = new ArrayList<>(); one.add(g); jobs.add(one); }
         else jobs.add(segs);
         final ArrayList<Uri> saved = new ArrayList<>();
+        audNames.clear();
         audNext(jobs, 0, saved);
     }
 
@@ -606,6 +608,30 @@ public class MainActivity extends Activity {
             return;
         }
         final List<long[]> segs = jobs.get(idx);
+        // 12/19 파일 이름 정하기 (조각마다 한 번)
+        if (!audNames.containsKey(idx)) {
+            String def = audName + (jobs.size() > 1 ? "_" + (idx + 1) : "")
+                    + (segs.size() == 1 && (segs.get(0)[0] > 0 || segs.get(0)[1] > 0) ? "_" + audT(segs.get(0)[0]) + (segs.get(0)[1] > 0 ? "-" + audT(segs.get(0)[1]) : "") : "");
+            final android.widget.EditText et = new android.widget.EditText(this);
+            et.setText(def); et.setSingleLine(true); et.selectAll();
+            android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+            int pd = (int) (20 * getResources().getDisplayMetrics().density);
+            box.setPadding(pd, pd / 2, pd, 0); box.addView(et);
+            AlertDialog dlg = new AlertDialog.Builder(this)
+                    .setTitle(jobs.size() > 1 ? "파일 이름 (" + (idx + 1) + "/" + jobs.size() + ")" : "파일 이름")
+                    .setMessage(".mp3 는 자동으로 붙어요")
+                    .setView(box)
+                    .setPositiveButton("저장", (d, w) -> {
+                        String n = et.getText().toString().trim().replaceAll("(?i)\\.mp3$", "").replaceAll("[\\\\/:*?\"<>|]", "_");
+                        audNames.put(idx, n.isEmpty() ? def : n);
+                        audNext(jobs, idx, saved);
+                    })
+                    .setNegativeButton(jobs.size() > 1 ? "이 조각 건너뛰기" : "취소", (d, w) -> audNext(jobs, idx + 1, saved))
+                    .setCancelable(false).create();
+            dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            dlg.show();
+            return;
+        }
         try {
             List<EditedMediaItem> pieces = new ArrayList<>();
             for (long[] g : segs) {
@@ -615,8 +641,7 @@ public class MainActivity extends Activity {
             }
             final File tmp = new File(getCacheDir(), "aud_" + System.currentTimeMillis() + ".m4a");
             final String label = jobs.size() > 1 ? (idx + 1) + "/" + jobs.size() + " " : "";
-            final String fname = audName + "_음원" + (jobs.size() > 1 ? "_" + (idx + 1) : "")
-                    + (segs.size() == 1 && (segs.get(0)[0] > 0 || segs.get(0)[1] > 0) ? "_" + audT(segs.get(0)[0]) + (segs.get(0)[1] > 0 ? "-" + audT(segs.get(0)[1]) : "") : "") + ".mp3";
+            final String fname = audNames.get(idx) + ".mp3";
             final Transformer t = new Transformer.Builder(this)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(new Transformer.Listener() {
