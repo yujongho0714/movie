@@ -327,6 +327,7 @@ function drawBelt(b) {
 
 async function openMain() {
   $('login').style.display = 'none'; $('main').style.display = 'flex';
+  if (V.kid && !D.on) import('./parent-consent.js').then((m) => m.ensureParent(app, auth, V.kid)).catch(() => {});   // 12/21 보호자 성함·동의 (실패해도 영상은 그대로)
   $('who').textContent = V.name;
   $('grade').innerHTML = ''; drawBelt('');
   S.getMetadata(S.ref(st, `videos/${V.kid}/info`)).then((m) => {
