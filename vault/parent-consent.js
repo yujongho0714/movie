@@ -45,7 +45,7 @@ export async function ensureParent(app, auth, kid) {
     if (needName && (name.length < 2 || name.length > 20)) return msg('보호자 성함을 적어 주세요');
     $('pcOk').disabled = true;
     try {
-      if (!consent) await F.addDoc(F.collection(db, 'consents', pid, 'log'), { ver: VER, general: true, guardian: true, health: false, withdraw: false, at: Date.now(), kid, ua: navigator.userAgent.slice(0, 120) });
+      if (!consent) await F.addDoc(F.collection(db, 'consents', pid, 'log'), { ver: VER, general: true, guardian: true, health: false, withdraw: false, at: Date.now(), kid });
       if (needName) await F.setDoc(F.doc(db, 'parentReq', pid), { kid, name, rel: $('pcR').value, at: Date.now() });
       box.remove();
     } catch (e) { $('pcOk').disabled = false; msg('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요 (' + esc(e.code || e.message) + ')'); }

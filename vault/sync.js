@@ -10,13 +10,15 @@ const isKid = (x) => !x.demo && x.staff !== true && ['ACTIVE', 'LEAVE'].includes
 
 export async function loadRoster(db, F) {
   const snap = await F.getDocs(F.collection(db, 'students'));
-  const xs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter(isKid);
+  const every = snap.docs.map((d) => ({ id: d.id, ...d.data() })), xs = every.filter(isKid);
+  // 12/21 퇴관한 아이의 번호도 '쓰는 중'으로 봐요 → 같은 이름 새 원생이 예전 아이 자료(차량·결석 등)와 이어지지 않게
+  const taken = {}; every.forEach((x) => { if (x.vidKey) (taken[plainName(x.name)] ||= new Set()).add(x.vidKey); });
   const groups = {};
   xs.forEach((x) => (groups[plainName(x.name)] ||= []).push(x));
   const R = [];
   for (const [plain, g] of Object.entries(groups)) {
     g.sort((a, b) => a.id.localeCompare(b.id));
-    const used = new Set(g.map((x) => x.vidKey).filter(Boolean));
+    const used = new Set([...g.map((x) => x.vidKey).filter(Boolean), ...(taken[plain] || [])]);
     for (const x of g) {
       let kid = x.vidKey;
       if (!kid) {
