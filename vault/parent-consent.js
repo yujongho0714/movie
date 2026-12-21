@@ -1,7 +1,7 @@
 // 12/21 학부모 영상함: 보호자 성함 등록 + 개인정보 동의 (차량·픽업 신청 화면과 같은 기록을 써요)
 // 이미 동의했고 성함이 올인원에 있으면(또는 이미 적어 주셨으면) 아무것도 안 띄워요.
 import { fb, esc } from './common.js';
-const VER = 'v1-20261221';   // check/bus-apply.html 의 CONSENT_VER 와 같아야 해요
+const VER = 'v2-20261221';   // check/bus-apply.html 의 CONSENT_VER 와 같아야 해요
 const PRIV = 'https://yujongho0714.github.io/check/privacy.html';
 
 export async function ensureParent(app, auth, kid) {
@@ -26,7 +26,7 @@ export async function ensureParent(app, auth, kid) {
     <div style="font-size:19px;font-weight:900;margin-bottom:6px">보호자 성함을 한 번만 알려 주세요</div>
     <div style="color:#5E6880;font-size:13.5px">도장 연락·차량·결석 확인에 써요. <a href="${PRIV}" target="_blank" style="color:#1D3C9E;font-weight:800">개인정보 수집·이용 안내 보기</a></div>
     ${consent ? '' : `<table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px">
-      <tr><td style="padding:6px;border:1px solid #E1E5EE;background:#F6F7FA;width:78px;font-weight:800">받는 것</td><td style="padding:6px;border:1px solid #E1E5EE">보호자 성함, 번호 뒤 4자리, 수련생 이름 (차량·결석 신청을 하시면 그 내용도)</td></tr>
+      <tr><td style="padding:6px;border:1px solid #E1E5EE;background:#F6F7FA;width:78px;font-weight:800">받는 것</td><td style="padding:6px;border:1px solid #E1E5EE">보호자 성함, 번호 뒤 4자리, 수련생 이름 (차량·결석·특강 신청을 하시면 그 내용도)</td></tr>
       <tr><td style="padding:6px;border:1px solid #E1E5EE;background:#F6F7FA;font-weight:800">보관</td><td style="padding:6px;border:1px solid #E1E5EE">퇴관 후 1년 뒤 지워요</td></tr>
       <tr><td style="padding:6px;border:1px solid #E1E5EE;background:#F6F7FA;font-weight:800">거부하면</td><td style="padding:6px;border:1px solid #E1E5EE">영상은 그대로 보실 수 있어요. 도장으로 전화 주셔도 돼요</td></tr></table>
       <label style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" id="pcG" style="width:20px;height:20px"><span><b>[필수]</b> 수련생의 보호자(법정대리인)입니다.</span></label>
