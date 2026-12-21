@@ -5,8 +5,10 @@ import { FB_VER, plainName, last4, kidKey, parentLogin, parentPass, examTarget }
 const fbm = (m) => import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`);
 
 // 대상: 재원·휴관 (퇴관·관장/사범·예시 아이는 빼요)
-const isKid = (x) => !x.demo && x.staff !== true && ['ACTIVE', 'LEAVE'].includes(x.status || 'ACTIVE') && plainName(x.name)
-  && !/^(관장|부관장|사범|코치)$/.test(String(x.grade || '').trim());
+// 12/21 출결번호 0714(유종호)는 원장님 실험용 → 관장이어도 학부모 계정을 만들어 둠
+const isTest = (x) => String(x.attendNo || '').trim() === '0714' && ['ACTIVE', 'LEAVE'].includes(x.status || 'ACTIVE') && plainName(x.name);
+const isKid = (x) => isTest(x) || (!x.demo && x.staff !== true && ['ACTIVE', 'LEAVE'].includes(x.status || 'ACTIVE') && plainName(x.name)
+  && !/^(관장|부관장|사범|코치)$/.test(String(x.grade || '').trim()));
 
 export async function loadRoster(db, F) {
   const snap = await F.getDocs(F.collection(db, 'students'));
