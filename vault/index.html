@@ -524,7 +524,7 @@ async function openDir() {
   $('dwho').textContent = (auth.currentUser && auth.currentUser.email || '') + ' 로그인됨';
   if (D.loaded) return drawDir();
   try {
-    const { loadRoster } = await import('./sync.js?v=20261221b');
+    const { loadRoster } = await import('./sync.js?v=20261223a');
     D.kids = await loadRoster(db, Fm);
   } catch (e) { $('dsum').textContent = '명단을 못 읽었어요: ' + (e.code || e.message); return; }
   // 영상 개수 (영상함에 올라온 것)

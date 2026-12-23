@@ -61,33 +61,44 @@ async function run({ app, db, F, log = () => {}, pct = () => {} }) {
   const s = await F.getDoc(STATE);
   const have = (s.exists() && s.data().list) || {};
   const add = Object.keys(want).filter((e) => !have[e]), del = Object.keys(have).filter((e) => !want[e]);
-  const total = add.length + del.length;
+  const old = Object.keys((s.exists() && s.data().gone) || {}).filter((e) => !want[e] && !have[e]);
+  const total = add.length + del.length + old.length;
   let done = 0, made = 0, gone = 0, blocked = false;
   const step = () => { done++; pct(Math.round(done / (total || 1) * 100)); };
   pct(total ? 0 : 100);
 
+  // 없어진 번호는 목록에서 먼저 빼요 → 계정 지우기가 늦어져도 바로 못 들어와요. 다 못 지운 계정은 gone 목록에 남겨 다음에 이어서 지워요
+  const wait = { ...((s.exists() && s.data().gone) || {}) };
+  for (const e of Object.keys(want)) delete wait[e];
+  if (del.length) { for (const e of del) { wait[e] = have[e]; delete have[e]; } await F.setDoc(STATE, { list: have, gone: wait, at: Date.now() }); }
   for (const e of add) {
     const w = want[e];
     try { await A.createUserWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); made++; }
     catch (er) {
       if (/too-many/.test(er.code || '')) { blocked = true; break; }
       if (er.code !== 'auth/email-already-in-use') { log(`${w.name} ${w.d4}: ${er.code || er.message}`); step(); continue; }
+      // 12/23 이미 있는 계정: 도장이 만든 비밀번호로 열리는지 확인하고, 안 열리면 목록에 넣지 않아요 (남이 먼저 만들어 둔 계정 막기)
+      try { await A.signInWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); }
+      catch (e2) {
+        if (/too-many/.test(e2.code || '')) { blocked = true; break; }
+        log(`${w.name} ${w.d4}: 도장이 만들지 않은 계정이 이미 있어서 넣지 않았어요 (${e2.code || e2.message})`); step(); continue;
+      }
     }
     await A.signOut(auth2).catch(() => {});
     have[e] = w; step();
-    if (done % 10 === 0) await F.setDoc(STATE, { list: have, at: Date.now() });
+    if (done % 10 === 0) await F.setDoc(STATE, { list: have, gone: wait, at: Date.now() });
   }
-  for (const e of del) {
+  for (const e of Object.keys(wait)) {
     if (blocked) break;
-    const w = have[e];
+    const w = wait[e];
     try { const c = await A.signInWithEmailAndPassword(auth2, e, parentPass(w.kid, w.d4)); await A.deleteUser(c.user); gone++; }
     catch (er) {
       if (/too-many/.test(er.code || '')) { blocked = true; break; }
       if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || '')) { log(`${w.name} 계정 지우기 실패: ${er.code || er.message}`); step(); continue; }
     }
-    delete have[e]; step();
+    delete wait[e]; step();
   }
-  if (total) await F.setDoc(STATE, { list: have, at: Date.now() });
+  if (total) await F.setDoc(STATE, { list: have, gone: wait, at: Date.now() });
   // 학부모님이 볼 띠·줄넘기 급수: 아이 영상함 폴더에 작은 정보 파일로 (바뀐 아이만)
   let info = 0;
   try {

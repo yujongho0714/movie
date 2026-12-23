@@ -116,7 +116,7 @@ label.file input{display:none}
 
 <script type="module">
 import { CFG, KINDS, KIND_OF, BGM, bgmFile, fb, plainName, parentLogin, esc } from './common.js';
-import { loadRoster as rosterOf, vaultSync } from './sync.js?v=20261221b';
+import { loadRoster as rosterOf, vaultSync } from './sync.js?v=20261223a';
 const $ = (id) => document.getElementById(id);
 const [{ initializeApp }, A, F, S] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
 const app = initializeApp(CFG, 'admin');   // 학부모 영상함과 로그인을 따로 써요 (같은 브라우저에서 둘 다 열어도 안 섞이게)
