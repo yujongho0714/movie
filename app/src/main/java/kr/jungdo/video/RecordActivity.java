@@ -123,8 +123,9 @@ public class RecordActivity extends ComponentActivity {
         if (it.getBooleanExtra(EX_JUDGE, false)) {
             final int kn = Math.max(1, names.length);
             judge = new RopeJudge(kn, () -> grid != null ? grid.rectsArr(!back) : new float[][]{{0, 0, 1, 1}}, (m, j) -> {
-                if (grid != null) { for (int k = 0; k < kn && k < grid.extra.length; k++) grid.extra[k] = "걸림 " + m[k] + " · " + j[k] + "개"; grid.invalidate(); }
-                if (judgePill != null && grid == null) judgePill.setText("실시간 판정 · 걸림 " + m[0] + "번 · " + j[0] + "개");
+                final String slow = judge != null && judge.fps > 0 && judge.fps < 12 ? " · 폰이 느려요(" + judge.fps + ")" : "";
+                if (grid != null) { for (int k = 0; k < kn && k < grid.extra.length; k++) grid.extra[k] = "걸림 " + m[k] + " · " + j[k] + "개" + slow; grid.invalidate(); }
+                if (judgePill != null && grid == null) judgePill.setText("실시간 판정 · 걸림 " + m[0] + "번 · " + j[0] + "개" + slow);
             });
         }
         buildUi(it.getStringExtra(EX_NAME), it.getStringExtra(EX_MODE));
