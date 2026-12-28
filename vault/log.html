@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#050506">
+<title>정도필름 접속 기록</title>
+<style>
+@font-face{font-family:Pret;src:url(film/pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}body{background:#050506;color:#F6F0E6;font-family:Pret,system-ui,sans-serif;max-width:640px;margin:0 auto;padding:18px 20px 60px}
+button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}:focus-visible{outline:3px solid #FFD23F;outline-offset:2px}
+.top{display:flex;align-items:center;gap:8px}.top button{width:44px;height:44px;margin-left:-12px}h1{font-size:26px;font-weight:800;letter-spacing:-.03em}h2{font-size:19px;font-weight:800;margin:30px 0 8px}.n{color:#A9A298;font-size:15px;line-height:1.6;margin-top:8px;word-break:keep-all}
+input{width:100%;height:54px;border-radius:13px;background:#1B1817;padding:0 16px;font-size:17px;margin-top:18px;outline:0}
+.w{background:#33191A;border-radius:14px;padding:15px 16px;margin-top:10px}.w b{font-size:18px}.w p{font-size:15.5px;line-height:1.55;color:#FFC9C5;margin-top:4px}
+.r{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #231F1D}.r time{width:84px;flex:none;font-size:14.5px;color:#A9A298;font-variant-numeric:tabular-nums;line-height:1.5}.r div{flex:1;min-width:0}.r b{font-size:17px}.r p{font-size:15px;color:#CFC8BD;margin-top:3px;line-height:1.5}.r em{font-style:normal;color:#FF8E88;font-weight:700}
+.m{width:100%;height:56px;border-radius:14px;background:#211E1C;font-weight:700;font-size:17px;margin-top:18px;display:none}
+</style>
+</head>
+<body>
+<div class="top"><button id="bk" aria-label="뒤로"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>접속 기록</h1></div>
+<p class="n" id="st">불러오는 중이에요</p><section id="wn"></section><input id="q" placeholder="아이 이름 찾기" aria-label="아이 이름 찾기" autocomplete="off" hidden><section id="ls"></section><button class="m" id="mo">더 보기</button>
+<script type="module">
+import { CFG, KINDS, fb, esc } from './common.js';
+const $ = (i) => document.getElementById(i); $('bk').onclick = () => { location.href = './'; };
+const [{ initializeApp }, A, F] = await Promise.all([fb('app'), fb('auth'), fb('firestore')]);
+const app = initializeApp(CFG), auth = A.getAuth(app), db = F.getFirestore(app);
+const u = await new Promise((r) => { const un = A.onAuthStateChanged(auth, (x) => { un(); r(x); }); });
+if (!u || /@jungdo\.parent$/.test(u.email || '')) { location.replace('./'); await new Promise(() => {}); }
+const model = (a) => { const m = a.match(/Android [\d.]+; ([^;)]+)/); return /iPhone/.test(a) ? '아이폰' : /iPad/.test(a) ? '아이패드' : m && m[1] !== 'K' ? m[1].replace(/ Build.*/, '') : /Android/.test(a) ? '안드로이드 폰' : /Windows/.test(a) ? '윈도우 컴퓨터' : /Mac/.test(a) ? '맥 컴퓨터' : '알 수 없는 기기'; };
+const via = (a) => /BAND/i.test(a) ? '밴드' : /KAKAO/i.test(a) ? '카톡' : /SamsungBrowser/.test(a) ? '삼성 인터넷' : /NAVER/i.test(a) ? '네이버' : /Edg/.test(a) ? '엣지' : /Chrome/.test(a) ? '크롬' : /Safari/.test(a) ? '사파리' : '';
+const clip = (n) => { const [m, k, f] = String(n || '').split('/'), d = (f || '').match(/^\d{4}(\d{2})(\d{2})/); return KINDS[k] ? `${d ? +d[1] + '월 ' + +d[2] + '일 ' : ''}${KINDS[k]}` : ''; };
+const WHAT = { in: (n) => '들어옴' + (/틀린 횟수 (\d+)/.test(n) ? ` <em>(${+n.match(/\d+/)[0]}번 틀린 뒤)</em>` : ''), play: (n) => `${clip(n)} 영상 봄`, save: (n) => `${clip(n)} 영상 저장`, share: (n) => `${clip(n)} 영상 보냄`, study: (n) => `학습실: ${esc(n)}` };
+const P = 300; let R = [], last = null, who = {};
+async function more() {
+  const c = [F.orderBy('at', 'desc'), F.limit(P)]; if (last) c.push(F.startAfter(last));
+  const s = await F.getDocs(F.query(F.collection(db, 'vaultLog'), ...c)); last = s.docs[s.docs.length - 1] || last;
+  R.push(...s.docs.map((d) => ({ ...d.data(), t: d.data().at?.toMillis?.() || 0 }))); $('mo').style.display = s.docs.length === P ? 'block' : 'none'; draw();
+}
+function draw() {
+  const q = $('q').value.trim(), by = {};
+  for (const r of R) { const w = (by[r.pid] ||= { d: new Map(), miss: 0 }); w.d.set(r.dev, r); const m = String(r.n || '').match(/틀린 횟수 (\d+)/); if (r.k === 'in' && m) w.miss = Math.max(w.miss, +m[1]); }
+  const name = (p) => who[p] ? `${esc(who[p].name)} <span style="font-weight:600;color:#A9A298;font-size:15px">뒷번호 ${esc(who[p].d4)}</span>` : '지금은 없는 번호';
+  // 확인해 볼 것: 한 번호를 기기 3대 이상에서 열었거나, 여러 번 틀린 뒤에 들어온 경우
+  const W = Object.entries(by).filter(([, w]) => w.d.size >= 3 || w.miss >= 3);
+  $('wn').innerHTML = W.length ? '<h2>확인해 보세요</h2>' + W.map(([p, w]) => `<div class="w"><b>${name(p)}</b><p>${[w.d.size >= 3 ? `기기 ${w.d.size}대에서 열었어요: ${[...w.d.values()].map((r) => esc(model(r.ua || ''))).join(', ')}` : '', w.miss >= 3 ? `번호를 ${w.miss}번 틀린 뒤에 들어왔어요` : ''].filter(Boolean).join('<br>')}</p></div>`).join('') : '';
+  const L = R.filter((r) => !q || (who[r.pid]?.name || '').includes(q));
+  $('ls').innerHTML = L.length ? L.slice(0, 1500).map((r) => { const d = new Date(r.t); return `<div class="r"><time>${d.getMonth() + 1}월 ${d.getDate()}일<br>${d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}</time><div><b>${name(r.pid)}</b><p>${(WHAT[r.k] || (() => ''))(r.n || '')}</p><p style="color:#8F8880">${esc(model(r.ua || ''))}${via(r.ua || '') ? ', ' + via(r.ua || '') : ''}</p></div></div>`; }).join('') : `<p class="n" style="padding:36px 0;text-align:center">${q ? '찾는 이름이 없어요' : '아직 기록이 없어요'}</p>`;
+}
+try {
+  const a = await F.getDoc(F.doc(db, 'vault', 'accounts')), D = a.exists() ? a.data() : {};
+  for (const [e, w] of [...Object.entries(D.gone || {}), ...Object.entries(D.list || {})]) who[e.split('@')[0]] = w;
+  await more(); $('q').hidden = false; $('q').oninput = draw; $('mo').onclick = more;
+  $('st').textContent = '언제, 어느 아이 번호로, 어떤 기기에서 열었는지 남아요. 틀린 번호로 못 들어온 사람은 여기에 안 나와요.';
+} catch (e) { $('st').textContent = '기록을 읽지 못했어요 (' + (e.code || e.message) + ')'; }
+</script>
+</body>
+</html>
