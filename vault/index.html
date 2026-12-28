@@ -95,7 +95,11 @@ button{cursor:pointer}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:40;display:none;max-width:90%;text-align:center;line-height:1.5}
 .toast.on{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 12/28 말랑한 버튼 (B안): 둥글게. 눌리고 튀는 움직임은 squish.js */
+.btn{border-radius:28px}.small{border-radius:22px}#tsave{border-radius:22px!important}.act{border-radius:22px}.thumb{border-radius:22px}.seg{border-radius:24px}.seg button{border-radius:20px}
+.sqs{display:block;margin:0 auto 30px}
 </style>
+<script src="squish.js?v=1228"></script>
 </head>
 <body>
 <div class="wrap">
@@ -120,6 +124,7 @@ button{cursor:pointer}
       <div class="msg" id="lmsg"></div>
       <button class="btn" id="go">영상 보기</button>
       <p class="note">도장에 등록된 번호로만 들어갈 수 있어요. 번호가 바뀌었으면 도장에 알려 주세요.</p>
+      <button class="dlink" data-sq-sound>누를 때 소리 끄기</button>
       <button class="dlink" id="dopen">도장 계정으로 모든 아이 보기</button>
       <div class="dbox" id="dbox">
         <div class="field"><label for="dem">도장 계정 (출결 앱 원장님 계정)</label><input id="dem" type="email" autocomplete="username" placeholder="이메일"></div>
@@ -162,6 +167,7 @@ button{cursor:pointer}
     <div id="quota" style="display:none;margin:12px 22px 0;padding:12px 14px;border-radius:12px;background:#FFF6DF;color:#5A4410;font-size:14px;line-height:1.6"></div>
     <div class="kinds" id="kinds"></div>
     <div class="list" id="list"></div>
+    <button class="dlink sqs" data-sq-sound>누를 때 소리 끄기</button>
   </section>
 </div>
 

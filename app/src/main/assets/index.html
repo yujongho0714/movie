@@ -177,7 +177,10 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .apbox:active{background:rgba(255,207,63,.35)}
 .vdone{font-size:11.5px;font-weight:800;color:#fff;background:#2f6f3e;border-radius:999px;padding:2px 8px;margin-right:6px}.vdone.fresh{background:#c2410c}
 #vnext{position:sticky;top:0;z-index:5}
+/* 12/28 말랑한 버튼 (B안): 둥글게. 눌리고 튀는 움직임은 squish.js */
+.btn{border-radius:22px}.row{border-radius:20px}.seg button{border-radius:22px}.mode button{border-radius:26px}.kk{border-radius:18px}.sync button{border-radius:16px}.box{border-radius:18px}.srow .sg button{border-radius:18px}
 </style>
+<script src="squish.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -219,6 +222,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
         <div id="promo-left"></div>
       </div>
     </details>
+    <button class="btn" data-sq-sound style="margin-top:16px">누를 때 소리 끄기</button>
     <details id="sibbox">
       <summary>👨‍👩‍👧 형제 묶음 <span id="sibcnt"></span></summary>
       <div class="box">
@@ -295,7 +299,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 
 <!-- 하단 바 -->
 <div class="bar" id="bar-check"><div class="in">
-  <span class="info" id="chk-info">0명</span>
+  <span class="info" id="chk-info" data-sq-count>0명</span>
   <button class="btn" onclick="clearChecks()" style="flex:none;width:auto;padding:11px 14px">해제</button>
   <button class="btn primary" id="start-btn" onclick="startShoot()">심사 시작 ▶</button>
 </div></div>
@@ -314,7 +318,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 </div></div>
 <div class="bar" id="bar-vault"><div class="in">
   <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
-  <span class="info" id="vinfo">0개 선택</span>
+  <span class="info" id="vinfo" data-sq-count>0개 선택</span>
   <button class="btn" id="vtrash" onclick="vtTrash()" style="flex:none;width:auto;padding:11px 12px">지우기</button>
   <button class="btn" id="vedit" onclick="vtEdit()" style="flex:none;width:auto;padding:11px 12px">✂️ 구간</button>
   <button class="btn" id="vshorts" onclick="vtShorts()" style="flex:none;width:auto;padding:11px 12px">쇼츠</button>
@@ -351,7 +355,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px" id="pm-title">합격 처리</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="pmClose()">닫기</button></div>
   <div class="sub" id="pm-sub" style="margin:6px 0"></div>
   <div class="seg" id="pm-mode"></div>
-  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0" onclick="pmAll(true)">전체 체크</button><button class="btn" style="margin:0" onclick="pmAll(false)">전체 해제</button><label class="mute" style="margin:0;flex:1.3;justify-content:center"><input type="checkbox" id="pm-every" onchange="pmRender()"> 원생 전체 보기</label></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(true)">전체 체크</button><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(false)">전체 해제</button><label class="mute" style="margin:0;flex:1.5;white-space:nowrap;justify-content:center"><input type="checkbox" id="pm-every" onchange="pmRender()"> 원생 전체 보기</label></div>
   <div class="names" id="pm-list"></div>
   <button class="btn primary" id="pm-go" style="margin-top:10px" onclick="pmGo()">합격 처리</button>
 </div></div>
@@ -662,6 +666,7 @@ async function pmGo(){
   await runPromo(true);
   L.forEach(n=>{ const q=PROMO.find(p=>p.n===n&&p.ex===mk&&p.mode===md); if(q&&q.ok&&PASS[n]) PASS[n].ex=mk; }); atSet('jd2_pass_v1',PASS);
   PM.sel[md]=new Set(); pmRender();
+  try{ SQ.stamp([...$('pm-list').querySelectorAll('[data-pm]')].filter(c=>{ const n=dec(c.dataset.pm); return L.includes(n)&&pmDone(n,md); }).map(c=>c.closest('.row').querySelector('.nm')),'합격'); }catch(e){}
   const ok=L.filter(n=>pmDone(n,md)).length, bad=L.filter(n=>!pmDone(n,md));
   toast(`${ok}명 합격 처리했어요`+(bad.length?` · 확인 필요 ${bad.length}명`:''));
   if(bad.length) alert('확인이 필요한 아이 (촬영 화면 위 칸에서 급·띠를 넣어 주세요)\n'+bad.map(n=>n+' · '+((PROMO.find(p=>p.n===n&&!p.ok)||{}).why||'')).join('\n'));
