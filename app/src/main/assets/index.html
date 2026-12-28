@@ -286,6 +286,9 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
     <div class="box" id="reelbox"><div class="ahead"><b>아이별 릴스</b><span>문구만 정하면 아이마다 한 편씩</span></div>
       <div class="sub" style="margin:4px 0 8px">아이들 영상을 고르고 누르면, 많이 움직인 장면을 골라 박자에 맞춰 자르고 이름이 든 자막과 노래를 넣어요.</div>
       <button class="btn primary" style="margin:0" onclick="reOpen()">릴스 만들기</button></div>
+    <div class="box" id="aebox"><div class="ahead"><b>자동 편집</b><span>고르고 누르면 버전 1·2·3</span></div>
+      <div class="sub" style="margin:4px 0 8px">발차기와 웃는 얼굴 같은 좋은 장면을 스스로 찾아 노래 박자에 맞춰 만들어요.</div>
+      <button class="btn primary" style="margin:0" onclick="aeOpen()">자동 편집</button></div>
     <div class="box" id="autobox"></div>
     <div class="box" id="audbox"><div class="ahead"><b>음원 뽑기</b><span>영상 소리만 mp3로 저장</span></div>
       <div class="sub" style="margin:4px 0 8px">영상을 고르면 자르기 화면이 열려요. 나누기와 지우기로 필요한 부분만 남기고 저장을 누르면, 그 부분 소리만 음악 › 정도 음원 폴더에 저장돼요. 조각이 여러 개면 따로 저장할지 이어서 하나로 저장할지 고를 수 있고, 저장한 뒤 카톡으로 바로 보낼 수 있어요.</div>
@@ -370,6 +373,13 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(true)">전체 체크</button><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(false)">전체 해제</button><label class="mute" style="margin:0;flex:1.5;white-space:nowrap;justify-content:center"><input type="checkbox" id="pm-every" onchange="pmRender()"> 원생 전체 보기</label></div>
   <div class="names" id="pm-list"></div>
   <button class="btn primary" id="pm-go" style="margin-top:10px" onclick="pmGo()">합격 처리</button>
+</div></div>
+
+<div class="modal" id="aem" style="z-index:240" onclick="if(event.target===this)aeClose()"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">자동 편집</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="aeClose()">닫기</button></div>
+  <div class="sub" id="ae-sub" style="margin:6px 0 0"></div>
+  <div class="names" id="ae-body" style="gap:10px"></div>
+  <button class="btn primary" id="ae-go" style="margin-top:10px;font-size:15px;padding:13px" onclick="aeGo()">만들기</button>
 </div></div>
 
 <div class="modal" id="reelm" style="z-index:240" onclick="if(event.target===this)reClose()"><div class="sheet">
@@ -1105,6 +1115,44 @@ async function reGo(){
   }catch(e){ toast('릴스 만들기 실패: '+(e.message||e)); }
   reBusy=false; if(!RQ.length) vaultBar('');
   if(bad.length) alert('릴스를 못 맡긴 아이: '+bad.join(', '));
+}
+/* ---------- 12/28 자동 편집: 좋은 장면 찾기 · 나눈 화면 · 버전 1·2·3 (jungdo-edit 의 auto) ---------- */
+let AE={mode:'each',vers:[1,2,3],total:30,title:'',ment:{each:['','',''],multi:['','',''],play:['','','']}}; try{ const v=JSON.parse(localStorage.getItem('jd_auto_v1')); if(v&&Array.isArray(v.vers)) AE={...AE,...v}; }catch(e){}
+const aeSave=()=>{ try{ localStorage.setItem('jd_auto_v1',JSON.stringify(AE)); }catch(e){} }, AE_V={each:['힘찬','자세','뭉클'],multi:['배틀','릴레이','다 함께'],play:['신나게','다시 보기','추억']};
+function aeOpen(){ $('aem').classList.add('on'); aeRender(); }
+function aeClose(){ $('aem').classList.remove('on'); }
+const aeN=()=>{ const by=rePick(), k=Object.keys(by).length; return {by,k,v:Object.values(by).reduce((a,x)=>a+x.length,0),out:(AE.mode==='each'?k:AE.mode==='play'?1:new Set(Object.values(by).slice(0,9).map(x=>/줄넘기/.test(x[0].kind)?1:/심사/.test(x[0].kind)?2:0)).size)*AE.vers.length}; };
+function aeRender(){
+  const {by,k,v,out}=aeN(), sg=(o,cur,f)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===cur?'on':''}" onclick="${f(a)}">${b}</button>`).join('')}</div>`;
+  $('ae-sub').textContent=v?`${Object.keys(by).slice(0,3).join(', ')}${k>3?` 외 ${k-3}명`:''} · 영상 ${v}개`:'닫고 영상을 먼저 골라 주세요.';
+  $('ae-body').innerHTML=`<div class="rh">어떻게 만들까요</div>${sg([['each','아이마다 한 편'],['multi','여러 명을 한 편으로'],['play','다 같이 노는 영상']],AE.mode,a=>`AE.mode='${a}';aeSave();aeRender()`)}
+    <div class="sub" style="margin:0 2px">${{each:'아이마다 가장 최근 영상 하나로 만들어요.',multi:'아이마다 시간을 똑같이 나누고, 3칸·6칸 나눈 화면이 들어가요. 태권도와 줄넘기는 따로 만들어요.',play:'움직임이 크거나 활짝 웃는 순간을 찾아요. 웃음소리도 살려요.'}[AE.mode]}</div>
+    <div class="rh">버전</div><div class="rch">${AE_V[AE.mode].map((n,i)=>`<button class="${AE.vers.includes(i+1)?'on':''}" onclick="aeVer(${i+1})">${i+1} ${n}</button>`).join('')}</div>
+    ${AE.mode==='multi'?`<div class="rh">길이</div>${sg([[20,'20초'],[30,'30초'],[45,'45초'],[60,'60초']],AE.total,a=>`AE.total=${a};aeSave();aeRender()`)}`:''}
+    ${AE.mode==='each'?'':`<div class="rh">마지막 제목</div><div class="rl"><div class="top"><input type="text" value="${esc(AE.title).replace(/"/g,'&quot;')}" placeholder="${AE.mode==='play'?'즐거운 놀이 시간':'품새 모음'}" oninput="AE.title=this.value;aeSave()"></div></div>`}
+    <div class="rh">멘트 (안 쓰면 글씨 없이)</div>${AE.ment[AE.mode].map((l,i)=>`<div class="rl"><div class="top"><input type="text" value="${esc(l).replace(/"/g,'&quot;')}" placeholder="${i+1}번째 멘트${AE.mode==='each'?' · {이름이} 처럼 쓰면 이름이 들어가요':''}" oninput="AE.ment[AE.mode][${i}]=this.value;aeSave()"></div></div>`).join('')}
+    <button class="btn" style="margin:0;flex:none" onclick="AE.ment[AE.mode].push('');aeSave();aeRender()">+ 멘트 추가</button>`;
+  $('ae-go').textContent=reBusy?'올리는 중이에요':!v?'고른 영상이 없어요':`${out}편 만들기`; $('ae-go').disabled=!v||reBusy||!AE.vers.length;
+}
+function aeVer(n){ AE.vers=AE.vers.includes(n)?AE.vers.filter(x=>x!==n):[...AE.vers,n].sort(); if(!AE.vers.length) AE.vers=[n]; aeSave(); aeRender(); }
+async function aeGo(){
+  const {by,out}=aeN(), names=Object.keys(by); if(!names.length||reBusy) return;
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+  const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`${out}편을 만들까요?\n다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요. 만드는 동안 앱을 써도 돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  reBusy=true; aeClose(); const stamp=Date.now(), bucket=vaultBucket(), day=new Date(stamp).toISOString().slice(0,10), clean=t=>String(t).replace(/[\\/:*?"<>|]/g,' ').trim(), bad=[]; let sent=0;
+  /* 올릴 영상: 아이마다는 1개(가장 최근), 모음은 한 명당 1개 최대 9명, 놀이는 고른 것 최대 6개 */
+  const list=AE.mode==='play'?Object.values(by).flat().slice(0,6):AE.mode==='multi'?names.slice(0,9).map(n=>by[n][0]):names.map(n=>by[n][0]);
+  const send=async(part,k)=>{ const base=`videos/_edits/${stamp}/a${k}`, mode=AE.mode==='each'?'each':'multi', people=part.map(q=>({name:AE.mode==='play'?'':q.nm,what:AE.mode==='play'?'놀이':q.kind,path:q.path}));
+    const er=await edSend({kind:'auto',out:base,mode,vers:AE.vers,seed:stamp%100000,total:AE.mode==='multi'?AE.total:undefined,title:AE.mode==='each'?undefined:(AE.title.trim()||undefined),lines:AE.ment[AE.mode].map(x=>x.trim()),school:'용인대 정도 태권도 2관',people},`자동 편집 ${part.length}개`); if(er){ bad.push(er); return; }
+    const kinds=mode==='each'?part.map((q,i)=>[i,q.nm]):[...new Set(people.map(p=>/줄넘기|점핑/.test(p.what)?'줄넘기':p.what==='놀이'?'놀이':/심사/.test(p.what)?'심사':'태권도'))].map((x,i)=>[i,AE.title.trim()||x+' 모음']);
+    for(const [i,n] of kinds) for(const v of AE.vers){ RQ.push({out:`${base}_${i}_v${v}.mp4`,file:`자동편집_${clean(n)}_버전${v}_${day}_${stamp%100000}.mp4`,n:`${n} 버전${v}`,at:Date.now()}); sent++; } rqSave(); reWatch(); };
+  try{ let part=[], k=0; const size=AE.mode==='each'?4:99;
+    for(let i=0;i<list.length;i++){ const x=list[i], p=`videos/_edits/${stamp}/s${i}.mp4`, o=INFO[x.owner]||{}; vaultBar(`자동 편집 재료 올리는 중 ${i+1}/${list.length} · ${Math.round(i/list.length*100)}%`);
+      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['auto_'+x.id]=res; Android.vaultUpload('auto_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`s${i}.mp4`,'','',''); });
+      if(!r.ok){ bad.push((o.nm||x.owner)+' 영상을 못 올렸어요'); continue; } part.push({nm:o.nm||x.owner,kind:x.kind||'태권도',path:p}); if(part.length>=size){ await send(part,k++); part=[]; } }
+    if(part.length) await send(part,k++); }catch(e){ bad.push(e.message||String(e)); }
+  reBusy=false; if(!RQ.length) vaultBar(''); if(bad.length) alert('자동 편집을 못 맡긴 것\n'+bad.join('\n')); if(sent) toast(`${sent}편을 맡겼어요. 다 되면 갤러리에 저장돼요`);
 }
 /* 다 된 것부터 하나씩 폰에 저장. 앱을 껐다 켜도 이어서 받아요 */
 let reT=null, reGot=0, reSaving=null;
