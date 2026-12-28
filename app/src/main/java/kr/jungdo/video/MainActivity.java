@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
 
     /* ====================== 12/19 영상에서 음원 뽑기 ======================
        영상 고르기 → 자르기 화면에서 나누고 지우기 → 남긴 부분의 소리만 m4a 로 저장 (음악 › 정도 음원) → 카톡 등으로 보내기 */
-    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32;
+    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32, REQ_ANY_PICK = 33, REQ_ANY_CAM = 34;
     private Uri audSrc = null;
     private String audName = "음원";
     private final java.util.HashMap<Integer, String> audNames = new java.util.HashMap<>();
@@ -1408,6 +1408,19 @@ public class MainActivity extends Activity {
             } catch (Throwable ex) { return String.valueOf(ex); }
         }
 
+        /** 12/28 자동 편집할 영상 고르기: cam=true 면 바로 찍기, 아니면 갤러리에서 여러 개 */
+        @JavascriptInterface
+        public void pickAny(final boolean cam) {
+            main.post(() -> {
+                try {
+                    if (cam) { if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 0); toast("카메라를 허용한 다음 다시 눌러 주세요"); return; } startActivityForResult(new Intent(MediaStore.ACTION_VIDEO_CAPTURE), REQ_ANY_CAM); return; }
+                    Intent g = new Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI); g.setType("video/*"); g.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    try { startActivityForResult(g, REQ_ANY_PICK); return; } catch (Exception ignored) {}
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("video/*"); i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(i, REQ_ANY_PICK);
+                } catch (Exception e) { toast("영상을 고를 수 없어요: " + e.getMessage()); }
+            });
+        }
+
         /** 12/9 비공개 자동 편집기(jungdo-edit)에 편집 맡기기. 성공이면 "" */
         @JavascriptInterface
         public String editDispatch(String ghToken, String job, String label) {
@@ -1920,6 +1933,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_AUD_PICK) { onAudPick(resultCode, data); return; }
+        if (requestCode == REQ_ANY_PICK || requestCode == REQ_ANY_CAM) { onAnyPick(resultCode, data); return; }
         if (requestCode == REQ_AUD_CLIP) { onAudClip(resultCode, data); return; }
         if (requestCode == REQ_CLIP) {
             if (resultCode == RESULT_OK && data != null) {
@@ -1942,6 +1956,32 @@ public class MainActivity extends Activity {
             fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
             fileCb = null;
         }
+    }
+
+    /* ---------- 12/28 자동 편집: 갤러리에서 아무 영상이나 (아이 이름과 상관없음) → window.onAnyPick([{uri,name,dur,th}]) ---------- */
+    private void onAnyPick(int resultCode, Intent data) {
+        final List<Uri> us = new ArrayList<>();
+        if (resultCode == RESULT_OK && data != null) {
+            if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) us.add(data.getClipData().getItemAt(k).getUri());
+            else if (data.getData() != null) us.add(data.getData());
+        }
+        if (us.isEmpty()) return;
+        for (Uri u : us) try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+        lister.execute(() -> {
+            JSONArray out = new JSONArray();
+            for (Uri u : us) {
+                JSONObject o = new JSONObject(); MediaMetadataRetriever r = new MediaMetadataRetriever();
+                try {
+                    o.put("uri", u.toString()); o.put("name", "");
+                    try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0)) o.put("name", c.getString(0)); } catch (Exception ignored) {}
+                    r.setDataSource(this, u); String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION); o.put("dur", d == null ? 0 : Long.parseLong(d));
+                    android.graphics.Bitmap b = r.getFrameAtTime(Math.min(1500000L, o.getLong("dur") * 500L), MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    if (b != null) { float k = 220f / Math.max(b.getWidth(), b.getHeight()); android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); s.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, bo); o.put("th", "data:image/jpeg;base64," + android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)); }
+                } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
+                out.put(o);
+            }
+            main.post(() -> js("window.onAnyPick&&window.onAnyPick(" + out + ")"));
+        });
     }
 
     /* ---------- 예전에 찍은 영상 노래 다시 맞추기 ---------- */
@@ -2440,7 +2480,7 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {} finally { try { r.release(); } catch (Exception ignored) {} }
             long bps = (size > 0 && dur > 0) ? size * 8000L / dur : 0;
             // 12/11 줄넘기 말고는 소리를 빼고 올림 (작아도 소리 빼려고 한 번 거침)
-            boolean keepSound = "줄넘기".equals(a[7]);
+            boolean keepSound = "줄넘기".equals(a[7]) || "소리".equals(a[7]);   // 12/28 소리 = 자동 편집 재료 (웃음소리 살림)
             boolean edited = a.length > 8 && a[8] != null && a[8].length() > 2;
             if (keepSound && !edited && bps > 0 && bps <= VAULT_BPS * 1.4) { vaultSend(a, src, null); return; }   // 이미 작으면 그대로
             final int dw = (rot % 180 == 0) ? w : h, dh = (rot % 180 == 0) ? h : w;
@@ -2466,7 +2506,7 @@ public class MainActivity extends Activity {
                 float k = 1280f / lng; int tw = Math.round(ow * k / 2f) * 2, th = Math.round(oh * k / 2f) * 2;
                 vfx.add(Presentation.createForWidthAndHeight(tw, th, Presentation.LAYOUT_SCALE_TO_FIT));
             }
-            if (!"줄넘기".equals(a[7])) {   // 12/11 줄넘기 말고는 소리 0 (트랙은 둠)
+            if (!"줄넘기".equals(a[7]) && !"소리".equals(a[7])) {   // 12/11 줄넘기 말고는 소리 0 (트랙은 둠)
                 ChannelMixingAudioProcessor silent = new ChannelMixingAudioProcessor();
                 for (int ch = 1; ch <= 8; ch++) silent.putChannelMixingMatrix(new ChannelMixingMatrix(ch, ch, new float[ch * ch]));
                 aps.add(silent);
