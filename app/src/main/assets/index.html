@@ -177,6 +177,15 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .apbox:active{background:rgba(255,207,63,.35)}
 .vdone{font-size:11.5px;font-weight:800;color:#fff;background:#2f6f3e;border-radius:999px;padding:2px 8px;margin-right:6px}.vdone.fresh{background:#c2410c}
 #vnext{position:sticky;top:0;z-index:5}
+/* 12/28 아이별 릴스 */
+.rl{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}.rl.off{opacity:.5}
+.rl .top{display:flex;gap:8px;align-items:center}.rl .top input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}.rl .top input[type=text]{flex:1;min-width:0;font-size:15px;font-weight:700}
+.rl .x{flex:none;border:0;background:none;color:var(--danger);font-weight:800;font-size:13px;padding:8px 4px}
+.rl .pv{margin:8px 2px 0;font-size:13px;font-weight:700;color:var(--sub)}.rl .pv b{color:var(--accent)}
+.rch{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding:2px 0}.rch::-webkit-scrollbar{display:none}
+.rch button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:18px;padding:8px 12px;font-size:13px;font-weight:700}.rch button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rch.ins button{border-style:dashed;padding:6px 10px;font-size:12.5px}
+.rh{flex:none;font-size:13px;font-weight:800;margin:6px 2px 0}
 /* 12/28 말랑한 버튼 (B안): 둥글게. 눌리고 튀는 움직임은 squish.js */
 .btn{border-radius:22px}.row{border-radius:20px}.seg button{border-radius:22px}.mode button{border-radius:26px}.kk{border-radius:18px}.sync button{border-radius:16px}.box{border-radius:18px}.srow .sg button{border-radius:18px}
 </style>
@@ -274,6 +283,9 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
       <label class="mute" style="display:block;margin-top:4px"><input type="checkbox" id="vsep" checked> 👤 아이별로 따로 보내기 (형제는 같이 묶어서)</label>
       <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('태권도')">🥋 태권도로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('줄넘기')">🪢 줄넘기로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('')">해제</button></div>
     </div>
+    <div class="box" id="reelbox"><div class="ahead"><b>아이별 릴스</b><span>문구만 정하면 아이마다 한 편씩</span></div>
+      <div class="sub" style="margin:4px 0 8px">아이들 영상을 고르고 누르면, 많이 움직인 장면을 골라 박자에 맞춰 자르고 이름이 든 자막과 노래를 넣어요.</div>
+      <button class="btn primary" style="margin:0" onclick="reOpen()">릴스 만들기</button></div>
     <div class="box" id="autobox"></div>
     <div class="box" id="audbox"><div class="ahead"><b>음원 뽑기</b><span>영상 소리만 mp3로 저장</span></div>
       <div class="sub" style="margin:4px 0 8px">영상을 고르면 자르기 화면이 열려요. 나누기와 지우기로 필요한 부분만 남기고 저장을 누르면, 그 부분 소리만 음악 › 정도 음원 폴더에 저장돼요. 조각이 여러 개면 따로 저장할지 이어서 하나로 저장할지 고를 수 있고, 저장한 뒤 카톡으로 바로 보낼 수 있어요.</div>
@@ -321,7 +333,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <span class="info" id="vinfo" data-sq-count>0개 선택</span>
   <button class="btn" id="vtrash" onclick="vtTrash()" style="flex:none;width:auto;padding:11px 12px">지우기</button>
   <button class="btn" id="vedit" onclick="vtEdit()" style="flex:none;width:auto;padding:11px 12px">✂️ 구간</button>
-  <button class="btn" id="vshorts" onclick="vtShorts()" style="flex:none;width:auto;padding:11px 12px">쇼츠</button>
+  <button class="btn" id="vshorts" onclick="reOpen()" style="flex:none;width:auto;padding:11px 12px">릴스</button>
   <button class="btn primary" id="vsend" onclick="vtSend()" style="background:#fee500;border-color:#fee500;color:#191919;flex:none;width:auto;padding:11px 14px">💬 보내기</button>
 </div></div>
 <div class="modal" id="kmodal" onclick="if(event.target===this)closeMedia()"><div class="sheet">
@@ -358,6 +370,13 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(true)">전체 체크</button><button class="btn" style="margin:0;flex:1;width:auto" onclick="pmAll(false)">전체 해제</button><label class="mute" style="margin:0;flex:1.5;white-space:nowrap;justify-content:center"><input type="checkbox" id="pm-every" onchange="pmRender()"> 원생 전체 보기</label></div>
   <div class="names" id="pm-list"></div>
   <button class="btn primary" id="pm-go" style="margin-top:10px" onclick="pmGo()">합격 처리</button>
+</div></div>
+
+<div class="modal" id="reelm" style="z-index:240" onclick="if(event.target===this)reClose()"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">릴스 만들기</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="reClose()">닫기</button></div>
+  <div class="sub" id="re-sub" style="margin:6px 0 0"></div>
+  <div class="names" id="re-body" style="gap:10px"></div>
+  <button class="btn primary" id="re-go" style="margin-top:10px;font-size:15px;padding:13px" onclick="reGo()">만들기</button>
 </div></div>
 
 <div class="bar" id="bar-missed"><div class="in">
@@ -1026,7 +1045,90 @@ async function edWait(out,fileName){
   };
   setTimeout(tick,60000);
 }
-window.onEditSaved=(ok,msg)=>{ vaultBar(''); toast(ok?'쇼츠를 갤러리 "정도 쇼츠" 앨범에 저장했어요':'쇼츠 저장 실패: '+msg); };
+window.onEditSaved=(ok,msg)=>{ if(reSaving){ const f=reSaving; reSaving=null; f(ok); return; } vaultBar(''); toast(ok?'쇼츠를 갤러리 "정도 쇼츠" 앨범에 저장했어요':'쇼츠 저장 실패: '+msg); };
+/* ---------- 12/28 아이별 릴스: 문구 여러 개(문구마다 자막 효과) · 셔플 · 아이마다 한 편 ---------- */
+const RE_ST=[['mix','섞기'],['pop','톡톡'],['box','따라가는 상자'],['huge','꽉 찬 글씨'],['slam','쾅'],['type','타자'],['wave','물결'],['slide','휙휙'],['neon','네온'],['stack','층층'],['flip','뒤집기'],['marker','형광펜'],['glitch','지직']];
+const RE_SONG=[['mix','섞기'],['rock','록'],['hiphop','힙합'],['jump','통통'],['moving','뭉클']];
+let RE={lines:[{t:'오늘 {이름이} 최고로 빛났습니다',st:'mix',on:1},{t:'끝까지 해낸 {이름} 정말 멋졌어요',st:'mix',on:1},{t:'{이름은} 매일 조금씩 강해지는 중',st:'mix',on:1},{t:'벌써 이만큼 자란 {이름}',st:'mix',on:1}],per:2,song:'mix'};
+try{ const v=JSON.parse(localStorage.getItem('jd_reels_v1')); if(v&&Array.isArray(v.lines)) RE={...RE,...v}; }catch(e){}
+const reSave=()=>{ try{ localStorage.setItem('jd_reels_v1',JSON.stringify(RE)); }catch(e){} };
+let RQ=[]; try{ RQ=JSON.parse(localStorage.getItem('jd_reels_q'))||[]; }catch(e){}
+const rqSave=()=>{ try{ localStorage.setItem('jd_reels_q',JSON.stringify(RQ)); }catch(e){} };
+let reFocus=0, reBusy=false;
+function rePick(){ const by={}; vtAll().filter(m=>VT.sel.has(m.id)&&m.dur>=1000).sort((a,b)=>b.ms-a.ms).forEach(m=>{ (by[m.owner]=by[m.owner]||[]).push(m); }); return by; }
+const rePv=t=>{ const by=Object.keys(rePick()), n=by[0]||'김도아'; const nm=(INFO[n]&&INFO[n].nm)||n; return fillTpl(esc(t).replace(/\{(이름이|이름은|이름|성명)\}/g,'<b>{$1}</b>'),nm); };
+function reOpen(){ $('reelm').classList.add('on'); reRender(); }
+function reClose(){ $('reelm').classList.remove('on'); }
+function reRender(){
+  const by=rePick(), k=Object.keys(by).length, v=Object.values(by).reduce((a,x)=>a+x.length,0), sc=[...document.querySelectorAll('#re-body .rch.st')].map(e=>e.scrollLeft), y=$('re-body').scrollTop;
+  $('re-sub').textContent=k?`${Object.keys(by).slice(0,3).join(', ')}${k>3?` 외 ${k-3}명`:''} · 영상 ${v}개`:'닫고 아이들 영상을 먼저 골라 주세요. [보이는 영상 모두 선택]을 누르면 한 번에 골라져요.';
+  $('re-body').innerHTML=`<div class="rh">자막 문구</div>`+RE.lines.map((l,i)=>`<div class="rl ${l.on?'':'off'}">
+    <div class="top"><input type="checkbox" ${l.on?'checked':''} aria-label="이 문구 쓰기" onchange="RE.lines[${i}].on=this.checked?1:0;reSave();reRender()"><input type="text" id="re-t${i}" value="${esc(l.t).replace(/"/g,'&quot;')}" placeholder="문구를 적어 주세요" onfocus="reFocus=${i}" oninput="RE.lines[${i}].t=this.value;reSave();$('re-p${i}').innerHTML=rePv(this.value)"><button class="x" onclick="reDel(${i})">빼기</button></div>
+    <div class="pv" id="re-p${i}">${rePv(l.t)}</div>
+    <div class="rch ins">${[['{이름이}','이름이/가'],['{이름은}','이름은/는'],['{이름}','이름만']].map(([a,b])=>`<button onclick="reIns(${i},'${a}')">+ ${b}</button>`).join('')}</div>
+    <div class="rch st">${RE_ST.map(([a,b])=>`<button class="${l.st===a?'on':''}" onclick="RE.lines[${i}].st='${a}';reSave();reRender()">${b}</button>`).join('')}</div></div>`).join('')
+    +`<div style="display:flex;gap:6px;flex:none"><button class="btn" style="margin:0" onclick="reAdd()">+ 문구 추가</button><button class="btn" style="margin:0" onclick="RE.lines.forEach(l=>l.st='mix');reSave();reRender();toast('자막 효과를 전부 섞기로 바꿨어요')">효과 전부 섞기</button></div>
+    <div class="rh">한 편에 들어갈 문구</div><div class="rch">${[[1,'1개'],[2,'2개'],[3,'3개'],[0,'전부']].map(([a,b])=>`<button class="${RE.per===a?'on':''}" onclick="RE.per=${a};reSave();reRender()">${b}</button>`).join('')}</div>
+    <div class="rh">노래</div><div class="rch">${RE_SONG.map(([a,b])=>`<button class="${RE.song===a?'on':''}" onclick="RE.song='${a}';reSave();reRender()">${b}</button>`).join('')}</div>
+    <button class="btn" style="flex:none;margin:4px 0 0" onclick="reClose();vtShorts()">고른 영상 전부를 한 편으로 잇기 (홍보 쇼츠)</button>`;
+  document.querySelectorAll('#re-body .rch.st').forEach((e,i)=>e.scrollLeft=sc[i]||0); $('re-body').scrollTop=y;
+  $('re-go').textContent=reBusy?'만드는 중이에요':k?`${k}명 릴스 만들기`:'고른 아이가 없어요'; $('re-go').disabled=!k||reBusy;
+}
+function reAdd(){ RE.lines.push({t:'',st:'mix',on:1}); reSave(); reRender(); const e=$('re-t'+(RE.lines.length-1)); e.scrollIntoView({block:'center'}); e.focus(); }
+function reDel(i){ const l=RE.lines[i]; if(l.t.trim()&&!confirm(`"${l.t}" 문구를 뺄까요?`)) return; RE.lines.splice(i,1); reSave(); reRender(); }
+function reIns(i,w){ const e=$('re-t'+i), a=reFocus===i&&e.selectionStart!=null?e.selectionStart:e.value.length, L=e.value.slice(0,a), Rr=e.value.slice(a); const t=L+(L&&!/\s$/.test(L)?' ':'')+w+(Rr&&!/^\s/.test(Rr)?' ':'')+Rr; RE.lines[i].t=t; reSave(); reRender(); }
+async function reGo(){
+  const by=rePick(), names=Object.keys(by), lines=RE.lines.filter(l=>l.on&&l.t.trim()).map(l=>({t:l.t.trim(),st:l.st}));
+  if(!names.length||reBusy) return;
+  if(!lines.length) return toast('쓸 문구를 하나는 켜 주세요');
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+  const wifi=Android.onWifi&&Android.onWifi();
+  if(!confirm(`${names.length}명 릴스를 만들까요?\n아이마다 한 편씩, 한 명에 2~3분쯤 걸려요. 다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  reBusy=true; reClose(); const stamp=Date.now(), bucket=vaultBucket(), songs=RE_SONG.slice(1).map(x=>x[0]).sort(()=>Math.random()-.5); let pack=[], bad=[], sent=0;
+  const flush=async()=>{ if(!pack.length) return; const p=pack; pack=[]; const er=await edSend({kind:'reels',kids:p.map(x=>x.job)},`릴스 ${p.length}명`); if(er){ bad.push(...p.map(x=>x.n)); toast('편집 맡기기 실패: '+er); return; } sent+=p.length; RQ.push(...p.map(x=>({out:x.job.out,file:x.file,n:x.n,at:Date.now()}))); rqSave(); reWatch(); };
+  try{
+    for(let i=0;i<names.length;i++){
+      const n=names[i], o=INFO[n]||{}, nm=o.nm||n, clips=[], L=by[n].slice(0,5);
+      for(let j=0;j<L.length;j++){
+        const x=L[j], p=`videos/_edits/${stamp}/r${i}_${j}.mp4`; vaultBar(`릴스 재료 올리는 중 ${i+1}/${names.length}명 · ${Math.round((i+j/L.length)/names.length*100)}%`);
+        const token=await AT.user.getIdToken();
+        const r=await new Promise(res=>{ VAULT_WAIT['reel_'+x.id]=res; Android.vaultUpload('reel_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`r${i}_${j}.mp4`,'','',''); });
+        if(!r.ok) continue; const c=KK.clips[x.id]; clips.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[],...(c.crop?{crop:c.crop}:{})}:{})});
+      }
+      if(!clips.length){ bad.push(n); continue; }
+      const song=RE.song==='mix'?songs[i%songs.length]:RE.song;
+      pack.push({n,file:`릴스_${nm}_${new Date(stamp).toISOString().slice(0,10)}_${stamp%100000}.mp4`,job:{out:`videos/_edits/${stamp}/reel${i}.mp4`,name:nm,belt:normBelt(o.belt)||'',lines,per:RE.per,song,seed:`${stamp}_${i}`,clips}});
+      if(pack.length>=6) await flush();
+    }
+    await flush();
+  }catch(e){ toast('릴스 만들기 실패: '+(e.message||e)); }
+  reBusy=false; if(!RQ.length) vaultBar('');
+  if(bad.length) alert('릴스를 못 맡긴 아이: '+bad.join(', '));
+}
+/* 다 된 것부터 하나씩 폰에 저장. 앱을 껐다 켜도 이어서 받아요 */
+let reT=null, reGot=0, reSaving=null;
+function reWatch(){ if(!reT) reT=setTimeout(reTick,20000); }
+async function reTick(){
+  reT=null; if(!RQ.length){ if(!reBusy) vaultBar(''); return; }
+  try{
+    if(await atReady()){
+      const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket());
+      for(const q of RQ.slice()){
+        let j=null; try{ j=await (await fetch(await S.getDownloadURL(S.ref(st,q.out+'.json')))).json(); }catch(e){ if(Date.now()-q.at>3*3600e3) j={ok:false,msg:'시간이 너무 오래 걸렸어요'}; }
+        if(!j) continue;
+        if(j.ok){ const url=await S.getDownloadURL(S.ref(st,q.out)); const ok=await new Promise(res=>{ reSaving=res; Android.editSave(url,q.file); setTimeout(()=>{ if(reSaving===res){ reSaving=null; res(false); } },180000); });
+          if(!ok){ q.err=(q.err||0)+1; if(q.err<3) continue; toast(`${q.n} 릴스를 폰에 저장하지 못했어요`); }
+          else { reGot++; [q.out,q.out+'.json'].forEach(p=>S.deleteObject(S.ref(st,p)).catch(()=>{})); toast(`${q.n} 릴스를 갤러리에 저장했어요`); } }
+        else toast(`${q.n} 릴스 실패: ${j.msg||''}`);
+        RQ=RQ.filter(x=>x.out!==q.out); rqSave();
+      }
+    }
+  }catch(e){ console.log('reel',e); }
+  if(RQ.length){ if(!reBusy) vaultBar(`릴스 만드는 중 · ${reGot}편 저장 · ${RQ.length}편 남음 (앱을 써도 돼요)`); reWatch(); }
+  else { if(!reBusy) vaultBar(''); if(reGot) toast(`릴스 ${reGot}편을 갤러리 "정도 쇼츠" 앨범에 저장했어요`); reGot=0; }
+}
+if(RQ.length) setTimeout(reWatch,3000);
 /* 12/7 [영상 전체 게시]: 아직 안 올라간 최근 한 달 영상을 한꺼번에 학부모 영상함에 올려요 */
 async function vaultPublish(){
   if(!(window.Android&&Android.vaultScan)) return;
