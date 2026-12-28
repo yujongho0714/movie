@@ -36,7 +36,7 @@
 <body><div id="a"><p class="em">불러오는 중이에요</p></div><div id="ts" role="status"></div><input type="file" id="fv" accept="video/*" hidden><input type="file" id="fc" accept="image/*" hidden>
 <script type="module">
 import { CFG, fb } from './common.js';
-import { logger } from './guard.js';
+import { logger } from './guard.js?v=3';
 /* ---------- 저장: 도장 저장 공간 (고치기는 도장 계정만, 보기는 우리 원생만) ---------- */
 const [{ initializeApp }, A, F, ST] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
 const app = initializeApp(CFG), auth = A.getAuth(app);
@@ -69,10 +69,14 @@ const DB = {
     ver = at;
   },
   async video(l, f, u, say) {
+    // 큰 영상은 자르지 않고 가볍게 줄여서 올려요. 안 되는 기기면 원본 그대로
+    const was = f.size; say('영상 살펴보는 중');
+    try { const { shrink } = await import('./film/shrink.js'); f = await shrink(f, (n) => say(`영상 가볍게 만드는 중 ${n}%`)) || f; } catch (e) { console.log(e); }
     const ext = (f.name.match(/\.(mp4|mov|webm|m4v)$/i) || [, 'mp4'])[1].toLowerCase();
     if (f.size > 500 * 1024 ** 2) throw { code: 'storage/too-big' };
     const path = `study/${l.id}_${Date.now().toString(36)}.${ext}`, t = ST.uploadBytesResumable(ST.ref(st, path), f, { contentType: f.type || 'video/mp4', cacheControl: 'private, max-age=86400' });
     await new Promise((ok, no) => t.on('state_changed', (x) => say(`영상 올리는 중 ${Math.round(x.bytesTransferred / Math.max(1, x.totalBytes) * 100)}%`), no, ok));
+    if (f.size < was) { const mb = (n) => n < 1e7 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6); setTimeout(() => toast(`${mb(was)}MB를 ${mb(f.size)}MB로 줄여서 올렸어요`), 300); }
     URL.revokeObjectURL(u); return path;
   },
   async url(p) { if (!urls.has(p)) urls.set(p, await ST.getDownloadURL(ST.ref(st, p))); return urls.get(p); },

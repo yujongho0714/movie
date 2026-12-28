@@ -133,7 +133,7 @@ button,input,a{font-family:inherit;color:inherit}button{cursor:pointer;border:0;
 
 <script type="module">
 import { CFG, KINDS, BGM, targetText, fb, plainName, kidKey, parentLogin, parentPass, esc, inApp, openInChrome } from './common.js';
-import { logger, tries } from './guard.js';
+import { logger, tries, deviceGate } from './guard.js?v=3';
 import { Film } from './film/stage.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -155,7 +155,11 @@ const st = S.getStorage(app);
 // 넘으면 무료가 다시 채워지는 날짜·시간(다음 달 1일, 미국 서부 자정 = 한국 시간 오후 4~5시)을 알려 줘요.
 const CAP = 80 * 1024 ** 3;
 const Fm = await fb('firestore'), db = Fm.getFirestore(app);
-const log = logger(auth, db, Fm), lock = tries();
+const log = logger(auth, db, Fm), lock = tries(), gate = deviceGate(db, Fm);
+const NET = '인터넷이 느려서 확인을 못 했어요. 다시 한 번 눌러 주세요.';
+const FULL = '이 아이 번호로 벌써 기기 3대가 쓰고 있어요. 폰을 바꾸셨다면 도장에 말씀해 주세요.';
+// 자리가 없으면 기록을 남기고 바로 로그아웃
+async function gateOut() { await Promise.race([log('in', '기기 초과로 막힘'), new Promise((r) => setTimeout(r, 2500))]); await A.signOut(auth).catch(() => {}); V.kid = ''; }
 const COUNTED = new Set();
 const laParts = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
 const billKey = (d = new Date()) => { const p = laParts(d); return `${p.year}-${p.month}`; };
@@ -211,6 +215,9 @@ async function login() {
   }
   $('go').disabled = false; $('go').textContent = '입장하기';
   if (!ok) { if (!/network/.test(err)) lock.miss(); $('lmsg').textContent = /too-many/.test(err) ? '여러 번 틀려서 잠시 막혔어요. 몇 분 뒤에 다시 해 주세요.' : /network/.test(err) ? '인터넷 연결을 확인해 주세요.' : '이름이나 번호가 맞지 않아요. 도장에 등록된 번호인지 확인해 주세요.'; return; }
+  $('go').disabled = true; $('go').textContent = '확인하는 중'; const room = await gate(ok); $('go').disabled = false; $('go').textContent = '입장하기';
+  if (room === null) return $('lmsg').textContent = NET;
+  if (!room) { lock.clear(); await gateOut(); $('lmsg').textContent = FULL; return; }
   const kids = store.get().filter((k) => k.name !== name); kids.unshift({ name, d4, kid: ok }); store.set(kids.slice(0, 6));
   V.kid = ok; V.name = name;
   const f = lock.clear(); log('in', f ? `틀린 횟수 ${f}` : '');
@@ -537,7 +544,10 @@ const u0 = await new Promise((res) => { const un = A.onAuthStateChanged(auth, (u
 let back = null;
 if (u0 && /@jungdo\.parent$/.test(u0.email || '')) { const kid = u0.email.split('-')[0]; back = store.get().find((x) => x.kid === kid) || null; }
 if (isStaff(u0)) openDir();   // 12/18 도장 계정으로 들어온 적 있으면 바로 모든 아이 목록
-else if (back) { V.kid = back.kid; V.name = back.name; await film; log('in', '바로 들어옴'); openMain(); }
+else if (back) {
+  const [room] = await Promise.all([gate(back.kid), film]);
+  if (room) { V.kid = back.kid; V.name = back.name; log('in', '바로 들어옴'); openMain(); } else if (room === null) { front(false); $('lmsg').textContent = NET; } else { await gateOut(); front(false); $('lmsg').textContent = FULL; }
+}
 else {
   await film; let seen = false; try { seen = localStorage.getItem('jd_film_seen') === '1'; localStorage.setItem('jd_film_seen', '1'); } catch (e) {}
   front(!seen);
