@@ -134,7 +134,7 @@ button,input,a{font-family:inherit;color:inherit}button{cursor:pointer;border:0;
 <script type="module">
 import { CFG, KINDS, BGM, targetText, fb, plainName, kidKey, parentLogin, parentPass, esc, inApp, openInChrome } from './common.js';
 import { logger, tries } from './guard.js';
-import { Film } from './film/stage.js';
+import { Film } from './film/stage.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); };
