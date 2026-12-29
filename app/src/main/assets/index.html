@@ -228,6 +228,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 .qm{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--sub);font-size:20px;font-weight:800}.hd h1:has(+.qm){flex:0 1 auto}.hd .qm+.pill{margin-left:auto}.hpp{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent)!important;color:var(--accent-ink)!important;display:grid!important;place-items:center;margin:0!important}
 .slh{display:flex;align-items:center;gap:8px;margin:22px 2px 10px}.slh h2{margin:0;flex:1}.sld{position:relative;display:flex;align-items:center;min-height:44px;padding:0 15px;border-radius:99px;background:var(--soft);font-size:15px;font-weight:700}.sld input{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-height:0!important}.sld input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
 .slc{width:100%;border:0;border-radius:20px;background:var(--panel);color:var(--ink);display:flex;align-items:center;gap:14px;text-align:left;padding:13px 16px;margin-bottom:8px;min-height:76px}.slc>b{flex:none;width:58px;font-size:24px;font-weight:800;letter-spacing:-.03em}.slc>span{flex:1;min-width:0}.slc em{font-style:normal;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}.slc u{text-decoration:none;font-size:12.5px;background:var(--accent);color:var(--accent-ink);border-radius:99px;padding:3px 9px}.slc i{display:block;font-style:normal;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.slc>span>s{display:block;height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.slc s s{display:block;height:100%;background:var(--ok);border-radius:9px}.slc small{flex:none;font-size:15px;font-weight:700;color:var(--sub)}.slc.now{background:var(--pick)}.slc.full small{color:var(--ok)}
+.mw{width:100%;border:0;border-radius:20px;background:var(--pick);color:var(--ink);text-align:left;padding:15px 18px;margin-top:14px;min-height:64px}.mw b{display:block;font-size:17px}.mw span{font-size:14.5px;color:var(--sub);font-weight:600}
 #gv-line .ln{margin:14px 0 0}#shoot-list .row.done{opacity:1;flex-wrap:nowrap}#shoot-list .row.done .nm{min-width:0;flex:1}#shoot-list .row.done .pass{display:table;margin:3px 0 0;white-space:nowrap}#shoot-list .row.done .cnt{display:none}#shoot-list .kk{white-space:nowrap;flex:none}
 .gvh{display:flex;align-items:center;gap:10px;margin:22px 4px 10px}.gvh i{width:44px;height:16px;border-radius:4px;border:1px solid var(--line)}.gvh b{font-size:18px}.gvh span{color:var(--sub);font-weight:700}.gvn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gvn span{background:var(--panel);border-radius:16px;padding:12px 15px;font-size:17px;font-weight:700}.gvn small{display:block;font-size:13px;color:var(--sub);font-weight:600}
 .slr{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);flex:none}.slr b{flex:1;font-size:17px}.slr span{font-size:15px;color:var(--sub);font-weight:600}.slr em{font-style:normal;font-size:14px;font-weight:700;color:var(--ok);width:34px;text-align:right}#slm .names{gap:0}
@@ -246,6 +247,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
     <button class="upc" onclick="aePick(false)"><span><b>있는 영상 올리기</b><i>안 찍어도 바로 편집해요</i></span><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="mode" id="modebox"></div>
     <div id="pendbox2"></div>
+    <div id="mon-warn"></div>
     <div id="gv-line"></div>
     <div class="slh"><h2>시간별 심사 명단</h2><label class="sld"><span id="sl-day"></span><input type="date" id="sl-date" onchange="slDay(this.value)" aria-label="심사 날짜"></label></div>
     <div id="sl-list"></div>
@@ -542,14 +544,14 @@ function render(){ pushRoster();
 /* ---------- ① 체크 ---------- */
 /* 12/29 시간별 심사 명단: 날짜 → 시간(1:30 … 6:30) → 아이들. 명단을 먼저 정하고 그 시간을 눌러 한 명씩 찍든 같이 찍든 해요.
    S.sl[심사 달][tkd|jump][날짜][시간]=[이름] · S.shot2[심사 달][tkd|jump]=[찍은 아이] */
-const SLT=['13:30','14:30','15:30','16:30','17:30','18:30'], slT=t=>{ const [h,m]=t.split(':'); return `${h>12?h-12:h}:${m}`; }, dKey=(d=new Date())=>`${monKey(d)}-${String(d.getDate()).padStart(2,'0')}`, dLab=k=>{ const [y,m,d]=k.split('-').map(Number); return `${m}월 ${d}일 ${'일월화수목금토'[new Date(y,m-1,d).getDay()]}`; };
+const SLT=['13:30','14:30','15:30','16:30','17:30','18:30','19:30'], slT=t=>{ const [h,m]=t.split(':'); return `${h>12?h-12:h}:${m}`; }, dKey=(d=new Date())=>`${monKey(d)}-${String(d.getDate()).padStart(2,'0')}`, dLab=k=>{ const [y,m,d]=k.split('-').map(Number); return `${m}월 ${d}일 ${'일월화수목금토'[new Date(y,m-1,d).getDay()]}`; };
 const slMode=()=>S.mode==='jump'?'jump':'tkd';
 function slRoot(){ const mk=exMon(), a=S.sl=S.sl||{}, b=a[mk]=a[mk]||{}; return b[slMode()]=b[slMode()]||{}; }
 function slOf(d,t){ return ((slRoot()[d]||{})[t]||[]).filter(n=>allNames().includes(n)); }
 function shotSet(md=slMode()){ const a=S.shot2=S.shot2||{}, b=a[exMon()]=a[exMon()]||{}; return b[md]=b[md]||[]; }
 function shotAdd(n){ const m=(S.sm||{})[n]||[slMode(),exMon()], a=S.shot2=S.shot2||{}, b=a[m[1]]=a[m[1]]||{}, l=b[m[0]]=b[m[0]]||[]; if(!l.includes(n)) l.push(n); shShot(n,m[0],m[1]); passShot(n,m[0],m[1]); }
 /* 온 시각 → 몇 시 수업인지: 수업 40분 전 ~ 시작 20분 뒤 */
-const slotAt=ms=>{ const d=new Date(ms), m=d.getHours()*60+d.getMinutes(), i=Math.floor((m-770)/60); return i>=0&&i<SLT.length&&m>=770?SLT[i]:null; };
+const slotAt=ms=>{ const d=new Date(ms), m=d.getHours()*60+d.getMinutes(), i=Math.min(SLT.length-1,Math.max(0,Math.floor((m-770)/60))); return m>=690&&m<1320?SLT[i]:null; };
 /* 다른 폰과 같이 보기: 출결 서버 config/examSlots_YYYY-MM 에 {tkd|jump:{날짜:{시간:[이름],off:[뺀 아이]}}, shot:{tkd|jump:[찍은 아이]}} */
 let SH={mk:'',un:null,ok:false,at:0};
 async function shOn(){ const mk=exMon(); if(SH.mk===mk||!atGet('jd2_att',null)) return; SH.mk=mk; if(!await atReady()){ SH.mk=''; return; } if(SH.un) SH.un(); const F=AT.fs;
@@ -570,7 +572,7 @@ function renderCheck(){
   if(slDt!==dKey()){ slDt=slD=dKey(); }
   renderMode(); try{ renderAtt(); }catch(e){} shOn(); setTimeout(slAuto,0);
   $('expill').textContent=exLabel(exMon()); $('sl-date').value=slD; $('sl-day').textContent=slD===dKey()?`오늘 (${dLab(slD)})`:dLab(slD);
-  const shot=shotSet(), now=nowSlot(), all=SLT.map(t=>[t,slOf(slD,t)]), sum=all.reduce((a,x)=>a+x[1].length,0);
+  const shot=shotSet(), now=nowSlot(), all=SLT.map(t=>[t,slOf(slD,t)]).filter(([t,l])=>t!=='19:30'||l.length), sum=all.reduce((a,x)=>a+x[1].length,0);
   if(!S.mode){ $('sl-list').innerHTML='<div class="empty">위에서 태권도나 줄넘기를 먼저 골라 주세요</div>'; $('sl-more').innerHTML=''; }
   else{
     $('sl-list').innerHTML=(atGet('jd2_att',null)?'':`<div class="empty">관리에서 출결 앱을 연결하면 명단이 저절로 채워져요</div>`)+
@@ -580,31 +582,36 @@ function renderCheck(){
       (sum&&out?`<button class="ln" onclick="edOpen(null,'none')"><span>어느 시간에도 없는 아이 <b>${out}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'')+
       `<button class="ln" onclick="edOpen(null)"><span>명단 없이 바로 골라서 찍기</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
   }
-  $('gv-line').innerHTML=gvLine();
+  $('gv-line').innerHTML=gvLine(); const oldM=exMon()<monKey(); $('mon-warn').innerHTML=oldM?`<button class="mw" onclick="exStart();renderCheck()"><b>지금 ${exLabel(exMon())}로 되어 있어요</b><span>${exLabel(exNext(exMon()))}를 보려면 여기를 누르세요</span></button>`:'';
   const um=unshotList(exMon()).length;
   $('unshot-entry').innerHTML=`<button class="ln" onclick="umon=exMon();go('unshot')"><span>${exLabel(exMon())} 안 찍은 아이 <b>${um}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
   $('missed-banner').innerHTML=S.missed.length?`<button class="ln" onclick="go('missed')"><span>앞 시간에서 못 찍은 아이 <b>${S.missed.length}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'';
 }
 /* 출석 기록: 같은 요일 최근 네 번 + 그날. 원생마다 가장 자주 온 시간 (그날 이미 왔으면 그 시간) */
+let EVT={d:'',first:{},un:null,p:null};
+function evToday(){ const d=dKey(); if(EVT.d===d) return EVT.p; if(EVT.un) EVT.un(); EVT={d,first:{},un:null,p:null}; const F=AT.fs, me=EVT;
+  return me.p=new Promise((ok,no)=>{ me.un=F.onSnapshot(F.query(F.collection(AT.db,'events'),F.where('day','==',d)),sn=>{ const f={}; sn.forEach(q=>{ const v=q.data(); if(v.type==='IN'&&v.clientTime&&(!f[v.studentId]||v.clientTime<f[v.studentId])) f[v.studentId]=v.clientTime; }); const more=Object.keys(f).length!==Object.keys(me.first).length; me.first=f; ok(); if(more){ Object.keys(SLA).forEach(k=>delete SLA[k]); if(S.view==='check') setTimeout(slAuto,100); } },e=>{ if(EVT===me) EVT.d=''; no(e); }); }); }
 async function slLoad(d,quiet){
-  if(SLC&&SLC.d===d&&Date.now()-SLC.at<60e3) return SLC;
   if(!await atReady()){ if(!quiet) toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return null; }
-  const base=new Date(d+'T12:00:00'), days=[0,7,14,21,28].map(k=>dKey(new Date(+base-k*864e5))), F=AT.fs, id2={}; Object.entries(SID).forEach(([n,i])=>id2[i]=n);
-  const sn=await F.getDocs(F.query(F.collection(AT.db,'events'),F.where('day','in',days))), first={}, cnt={}, today={};
-  sn.forEach(q=>{ const v=q.data(); if(v.type!=='IN'||!v.clientTime||!id2[v.studentId]) return; const k=v.studentId+'|'+v.day; if(!first[k]||v.clientTime<first[k]) first[k]=v.clientTime; });
-  Object.entries(first).forEach(([k,ms])=>{ const [id,day]=k.split('|'), n=id2[id], t=slotAt(ms); if(!t) return; if(day===d) today[n]=[t,ms]; const c=cnt[n]=cnt[n]||{}; c[t]=(c[t]||0)+1+(day===days[1]?.5:0); });
-  const pick={}; Object.entries(cnt).forEach(([n,c])=>pick[n]=today[n]?today[n][0]:Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]);
+  const F=AT.fs, id2={}; Object.entries(SID).forEach(([n,i])=>id2[i]=n);
+  let h=atGet('jd2_slh',{}); if(h.d!==d){ const base=new Date(d+'T12:00:00'), days=[7,14,21,28].map(k=>dKey(new Date(+base-k*864e5))), first={}, c={};
+    (await F.getDocs(F.query(F.collection(AT.db,'events'),F.where('day','in',days)))).forEach(q=>{ const v=q.data(); if(v.type!=='IN'||!v.clientTime) return; const k=v.studentId+'|'+v.day; if(!first[k]||v.clientTime<first[k]) first[k]=v.clientTime; });
+    Object.entries(first).forEach(([k,ms])=>{ const [id,day]=k.split('|'), t=slotAt(ms); if(!t) return; const o=c[id]=c[id]||{}; o[t]=(o[t]||0)+1+(day===days[0]?.5:0); }); h={d,c}; atSet('jd2_slh',h); }
+  const today={}, pick={}; if(d===dKey()){ await evToday(); Object.entries(EVT.first).forEach(([id,ms])=>{ const t=slotAt(ms); if(t&&id2[id]) today[id2[id]]=[t,ms]; }); }
+  Object.entries(h.c).forEach(([id,o])=>{ if(id2[id]) pick[id2[id]]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]; }); Object.entries(today).forEach(([n,v])=>pick[n]=v[0]);
   return SLC={d,at:Date.now(),pick,today};
 }
 /* 오늘 명단은 앱을 열면 저절로: 이 요일에 오는 시간대로 + 오늘 새로 온 아이. 뺀 아이(off)는 다시 안 넣어요 */
 let slB=false;
 async function slAuto(){
-  if(slB||!S.mode||S.view!=='check'||slD<dKey()||!Object.keys(SID).length||!(SH.ok||SH.err)) return; const d=slD, md=slMode(); if(SLA[md+d]&&Date.now()-SLA[md+d]<60e3) return;
+  if(slB||!S.mode||S.view!=='check'||slD<dKey()||!Object.keys(SID).length||!(SH.ok||SH.err)) return; const d=slD, md=slMode(); if(SLA[md+d]&&Date.now()-SLA[md+d]<3e3) return;
   slB=true; SLA[md+d]=Date.now();
   try{ const c=await slLoad(d,true); if(!c||S.view!=='check'||d!==slD||md!==slMode()) return;
     const R=slRoot(), had=SLT.some(t=>((R[d]||{})[t]||[]).length)||((R[d]||{}).off||[]).length, day=R[d]=R[d]||{}, off=day.off||[], has=new Set(SLT.flatMap(t=>day[t]||[])), shot=shotSet(); let k=0;
     const src=had?Object.fromEntries(Object.entries(c.today).map(([n,v])=>[n,v[0]])):c.pick;
-    Object.entries(src).sort((a,b)=>byRoster(a[0],b[0])).forEach(([n,t])=>{ if(has.has(n)||off.includes(n)||shot.includes(n)||!allNames().includes(n)) return; (day[t]=day[t]||[]).push(n); k++; });
+    Object.entries(src).sort((a,b)=>byRoster(a[0],b[0])).forEach(([n,t])=>{ if(has.has(n)||off.includes(n)||shot.includes(n)||!allNames().includes(n)) return; (day[t]=day[t]||[]).push(n); (day.auto=day.auto||[]).push(n); k++; });
+    // 저절로 넣은 아이가 오늘 다른 시간에 왔으면 온 시간으로 옮겨요 (직접 넣은 아이 · 찍은 아이는 그대로)
+    (day.auto||[]).forEach(n=>{ const v=c.today[n], w=SLT.find(t=>(day[t]||[]).includes(n)); if(!v||!w||w===v[0]||shot.includes(n)) return; day[w]=day[w].filter(x=>x!==n); (day[v[0]]=day[v[0]]||[]).push(n); k++; });
     if(k){ save(); shPut(md,d,day); renderCheck(); }
   }catch(e){ console.log('slAuto',e); } finally{ slB=false; }
 }
@@ -639,7 +646,7 @@ async function edFill(){ if(!E.t){ E.sel.clear(); return renderEdit(); }
   let k=0; Object.entries(c.pick).forEach(([n,t])=>{ if(t===E.t&&!E.sel.has(n)&&!edOther(n)&&!shotSet().includes(n)&&allNames().includes(n)){ E.sel.add(n); k++; } }); renderEdit(); toast(k?`${k}명을 넣었어요. 저장을 눌러 주세요`:'더 넣을 아이가 없어요'); }
 function edSave(){ const l=[...E.sel].filter(n=>allNames().includes(n)).sort(byRoster);
   if(!E.t){ if(!l.length) return; if(E.from==='shoot'){ S.checked=l; S.done=S.done.filter(n=>l.includes(n)); S.view='shoot'; save(); render(); return; } S.slot=null; S.checked=l; S.done=[]; return startShoot(); }
-  const R=slRoot(), day=R[E.d]=R[E.d]||{}, mv=l.filter(edOther); SLT.forEach(t=>{ if(t!==E.t&&day[t]) day[t]=day[t].filter(n=>!E.sel.has(n)); }); day[E.t]=l; const was=E.was||[]; day.off=[...new Set([...(day.off||[]),...was])].filter(n=>!SLT.some(t=>(day[t]||[]).includes(n))); shPut(slMode(),E.d,day);
+  const R=slRoot(), day=R[E.d]=R[E.d]||{}, mv=l.filter(edOther); SLT.forEach(t=>{ if(t!==E.t&&day[t]) day[t]=day[t].filter(n=>!E.sel.has(n)); }); day[E.t]=l; day.auto=(day.auto||[]).filter(n=>!E.sel.has(n)); const was=E.was||[]; day.off=[...new Set([...(day.off||[]),...was])].filter(n=>!SLT.some(t=>(day[t]||[]).includes(n))); shPut(slMode(),E.d,day);
   if(E.from==='shoot'){ S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); S.view='shoot'; save(); render(); window.scrollTo(0,0); } else { S.view='check'; save(); render(); }
   toast(mv.length?`${l.length}명 저장했어요. ${mv.length}명은 다른 시간에서 옮겨 왔어요`:`${slT(E.t)} 명단 ${l.length}명 저장했어요`); }
 /* 심사 뒤: 새 띠 나눠 주기(통합관리 '띠 체크'와 같은 체크 · config/simsaShare) + 줄넘기 급수증 */
@@ -674,7 +681,7 @@ function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 �
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ exPush(); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사</button>`).join('')+`<p>${S.mode==='tkd'?'찍어서 저장하면 띠가 한 단계 올라가요':S.mode==='jump'?'찍어서 저장하면 급이 한 단계 올라가요 (5급 → 4급)':'어떤 심사인지 먼저 골라 주세요'}</p>`; }
+function renderMode(){ exPush(); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사</button>`).join('')+`<p>${S.mode==='tkd'?'찍어서 저장하면 띠나 품 급이 한 단계 올라가요':S.mode==='jump'?'찍어서 저장하면 급이 한 단계 올라가요 (5급 → 4급)':'어떤 심사인지 먼저 골라 주세요'}</p>`; }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
 /* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
 function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
@@ -725,7 +732,8 @@ window.onSongs=n=>{ renderSongs(); toast(n?`노래 ${n}곡을 넣었어요`:'노
 /* ---------- 태권도 합격 → 출결 앱 띠 올리기 ---------- */
 const BELTS=['흰띠','흰노띠','노랑띠','노초띠','초록띠','초파띠','파랑띠','보라띠','밤띠','밤빨띠','빨강띠','빨검띠'];
 const normBelt=raw=>{ const t=String(raw||'').trim().replace(/\s+/g,' '); if(!t) return ''; if(BELTS.includes(t)) return t; const m=t.match(/^(\d+)\s*품\s*(\d+)?\s*급?$/); if(m){ const p=+m[1]; const g=m[2]?+m[2]:p*12; return `${p}품 ${g}급`; } return t; };
-const KEEP=b=>b==='빨검띠'||/^\d+품/.test(b);   // 빨검띠 · 1품 · 2품 · 3품 → 국기원 심사라 그대로
+const KEEP=b=>b==='빨검띠'||/^\d+품 1급$/.test(b);   // 12/29 국기원 대상(빨검띠 · 1품 1급 · 2품 1급 · 3품 1급)만 그대로 — 통합관리와 같은 규칙
+const nextB=b=>{ const m=String(b).match(/^(\d+)품 (\d+)급$/); if(m) return +m[2]>1?`${m[1]}품 ${+m[2]-1}급`:b; const i=BELTS.indexOf(b); return i<0?'':BELTS[Math.min(BELTS.length-1,i+1)]; };
 const JUMPS=['9급','8급','7급','6급','5급','4급','3급','2급','1급'];   // 1급 · 주니어 급은 주니어 심사라 그대로
 const AT={}; const AT_SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 const atGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } };
@@ -821,7 +829,7 @@ function pmNames(md){
 }
 function pmNext(n,md){ const o=INFO[n]||{};
   if(md==='jump'){ const c=String(o.jump||'').trim(); if(!c) return {t:'급 없음'}; if(c==='무급') return {t:'무급 그대로',keep:1}; if(c==='1급'||/주니어/.test(c)) return {t:c+' 그대로 (주니어 심사)',keep:1}; const i=JUMPS.indexOf(c); return {t:i>=0?`${c} → ${JUMPS[i+1]}`:c}; }
-  const b=normBelt(o.belt); if(!b) return {t:'띠 없음'}; if(KEEP(b)) return {t:b+' 그대로 (국기원)',keep:1}; const i=BELTS.indexOf(b); return {t:i>=0?`${b} → ${BELTS[Math.min(BELTS.length-1,i+1)]}`:b}; }
+  const b=normBelt(o.belt); if(!b) return {t:'띠 없음'}; if(KEEP(b)) return {t:b+' 그대로 (국기원)',keep:1}; const x=nextB(b); return {t:x?`${b} → ${x}`:b}; }
 function pmOpen(){
   const mk=exMon();
   ['tkd','jump'].forEach(md=>{ if(PM.init[md]!==mk){ PM.init[md]=mk; PM.sel[md]=new Set(); PM.seen=PM.seen||{}; PM.seen[md]=new Set(); }
@@ -910,7 +918,7 @@ async function setPend(i){
     // 넣은 값 = 지금 급(띠) → 이미 합격했으니 한 단계 올려서 저장 (줄넘기 1급 · 빨검띠 · 품은 그대로)
     let nx=v,keep=false;
     if(p.need==='jump'){ const k=JUMPS.indexOf(v); if(v==='1급'){keep=true}else nx=JUMPS[k+1]; }
-    else{ if(KEEP(v)){keep=true}else{ const k=BELTS.indexOf(v); nx=BELTS[Math.min(BELTS.length-1,k+1)]; } }
+    else{ if(KEEP(v)){keep=true}else nx=nextB(v)||v; }
     const mk2=p.ex||exMon();
     await AT.fs.setDoc(AT.fs.doc(AT.db,'students',p.sid),p.need==='jump'?{...exRec(mk2,'jump',{res:keep?'그대로':'합격',from:v,to:nx,src:'영상 심사'}),jumpGrade:nx,jumpAt:Date.now(),vidPass:{jump:mk2},lastPass:{kind:'줄넘기 영상심사',at:Date.now(),from:v,to:nx,ex:mk2}}:{...exRec(mk2,'tkd',{res:keep?'그대로':'합격',from:v,to:nx,src:'영상 심사'}),belt:nx,beltManual:true,beltAt:Date.now(),vidPass:{tkd:mk2},lastPass:{kind:'태권도 영상심사',at:Date.now(),from:v,to:nx,ex:mk2}},{merge:true});
     p.ok=true; p.res=(p.need==='jump'?'줄넘기 ':'')+(keep?v+' 그대로 ('+(p.need==='jump'?'주니어':'국기원')+' 심사)':'합격 '+v+' → '+nx); PASS[p.n]={day:todayK(),res:p.res,mode:p.mode,ex:exMon()}; delete p.need;
@@ -923,7 +931,8 @@ async function runPromo(manual){
   promoBusy=true;
   try{
     if(!await atReady()){ todo.forEach(p=>{p.why='출결 앱 연결 필요';PASS[p.n]={day:todayK(),res:'합격 · 출결 연결하면 '+(p.mode==='jump'?'급':'띠')+' 올라감',keep:1,mode:p.mode}}); if(manual) toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return; }
-    const snap=await AT.fs.getDocs(AT.fs.collection(AT.db,'students')); const all=[]; snap.forEach(d=>all.push({id:d.id,...d.data()}));
+    const all=[]; if(todo.every(p=>p.sid)) for(const id of new Set(todo.map(p=>p.sid))){ const d=await AT.fs.getDoc(AT.fs.doc(AT.db,'students',id)); if(d.exists()) all.push({id,...d.data()}); }
+    else (await AT.fs.getDocs(AT.fs.collection(AT.db,'students'))).forEach(d=>all.push({id:d.id,...d.data()}));
     for(const p of todo){
       const nm=plainName(p.n); let c=p.sid?all.filter(x=>x.id===p.sid):[];if(!c.length)c=all.filter(x=>String(x.name||'').trim()===nm&&x.status!=='LEFT');
       if(!c.length){ p.why='출결 앱에 이름이 없어요'; continue; }
@@ -934,7 +943,8 @@ async function runPromo(manual){
       const mk=p.ex||exMon();
       const vp=(s.vidPass||{})[p.mode], lp=s.lastPass||{}, lpm=lp.ex||(lp.at?new Date(lp.at).getFullYear()+'-'+String(new Date(lp.at).getMonth()+1).padStart(2,'0'):'');
       const er=((s.exams||{})[mk]||{})[p.mode]; if(er&&(er.res==='합격'||(er.res==='취소'&&er.cancelSrc!=='못 찍음'))){ p.ok=true; p.res=er.res==='취소'?'합격 취소됨':`${er.from||''} → ${er.to||''} 이미 처리됨`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:p.mode}; continue; }
-      if(vp===mk||(lpm===mk&&lp.kind===(p.mode==='jump'?'줄넘기 영상심사':'태권도 영상심사'))){ p.ok=true; p.res=(p.mode==='jump'?'줄넘기 ':'')+`${exLabel(mk)}에서 이미 승급 (심사 한 번에 한 번)`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:p.mode}; continue; }
+      // 12월 심사부터는 위의 심사 달별 기록(exams)만 봐요. 12/7에 오른 줄넘기(11월 심사 몫)에 12월 표시가 남아 있어서 막히던 것
+      if(mk<'2026-12'&&(vp===mk||(lpm===mk&&lp.kind===(p.mode==='jump'?'줄넘기 영상심사':'태권도 영상심사')))){ p.ok=true; p.res=(p.mode==='jump'?'줄넘기 ':'')+`${exLabel(mk)}에서 이미 승급 (심사 한 번에 한 번)`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:p.mode}; continue; }
       if(p.mode==='jump'){
         const cur=String(s.jumpGrade||'').trim();
         if(cur==='무급'){ exRecSave(s.id,mk,'jump',{res:'그대로',from:cur,to:cur,src:'영상 심사',note:'무급'}); p.ok=true; p.res='줄넘기 무급 그대로'; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:'jump'}; continue; }
@@ -948,8 +958,7 @@ async function runPromo(manual){
       const cur=normBelt(s.belt);
       if(!cur){ p.why='띠 미지정'; p.need='tkd'; p.sid=s.id; PASS[p.n]={day:todayK(),res:'합격 · 띠 미지정 (골라 주세요)',keep:1,mode:'tkd'}; continue; }
       if(KEEP(cur)){ exRecSave(s.id,mk,'tkd',{res:'그대로',from:cur,to:cur,src:'영상 심사',note:'국기원 심사 대상'}); p.ok=true; p.res=`${cur} 그대로 (국기원 심사)`; PASS[p.n]={day:todayK(),res:p.res,keep:1,mode:'tkd'}; continue; }
-      const i=BELTS.indexOf(cur); if(i<0){ p.why='띠 이름을 모르겠어요: '+cur; continue; }
-      const nx=BELTS[Math.min(BELTS.length-1,i+1)];
+      const nx=nextB(cur); if(!nx){ p.why='띠 이름을 모르겠어요: '+cur; continue; }
       await AT.fs.setDoc(AT.fs.doc(AT.db,'students',s.id),{...exRec(mk,'tkd',{res:'합격',from:cur,to:nx,src:'영상 심사'}),belt:nx,beltManual:true,beltAt:Date.now(),vidPass:{tkd:mk},lastPass:{kind:'태권도 영상심사',at:Date.now(),from:cur,to:nx,ex:mk}},{merge:true});
       p.ok=true; p.res=`합격 ${cur} → ${nx}`; PASS[p.n]={day:todayK(),res:p.res,mode:'tkd'}; toast(`${p.n} 합격! ${cur} → ${nx}`);
     }
@@ -962,6 +971,7 @@ async function runPromo(manual){
 function startShoot(){
   if(!S.checked.length) return;
   if(!S.mode){ toast('먼저 맨 위에서 태권도 / 줄넘기를 골라 주세요'); return; }
+  if(exMon()<monKey()&&!confirm(`지금 ${exLabel(exMon())}로 되어 있어요.\n${exLabel(exMon())}로 찍을까요?\n\n새 달 심사면 [취소]를 누르고 위의 노란 칸을 눌러 바꿔 주세요.`)) return;
   if(window.Android&&Android.setMode) Android.setMode(S.mode);
   S.done=S.done.filter(n=>S.checked.includes(n));
   S.view='shoot'; save(); render(); window.scrollTo(0,0);
@@ -2076,6 +2086,7 @@ window.onUpdateProgress=p=>{
 };
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.opacity=1; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.opacity=0,2600); }
 themeSet(); render();
+const promoLeft=()=>PROMO.some(p=>!p.ok&&!p.need); window.addEventListener('online',()=>{ if(promoLeft()) promoAll(); }); setInterval(()=>{ if(promoLeft()&&!promoBusy) promoAll(); },45000);
 setTimeout(()=>{ try{ if(atGet('jd2_att',null)){ rosterSync(); runPromo(); } }catch(e){} },800);
 </script>
 </body>

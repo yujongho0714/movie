@@ -154,7 +154,7 @@ function render() {
     <h2>합격 <i>${month}월 ${kn}</i></h2>
     ${table(R.done, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['바뀐 ' + (kind === 'tkd' ? '띠' : '급'), fromTo], ['날짜', (o) => day(o.r.day ? Date.parse(o.r.day + 'T12:00:00') : o.r.at)], ['어디서', (o) => esc(o.r.src || '')], ['', (o) => `<button class="ghost" style="height:32px" data-cx="${o.s.id}">취소</button>`]])}
     ${R.cancel.length ? `<h2>취소한 합격 <i>되돌린 아이</i></h2>${table(R.cancel, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['취소 전', fromTo], ['취소한 곳', (o) => esc(o.r.cancelSrc || '')], ['', (o) => `<button class="ghost" style="height:32px" data-rx="${o.s.id}">다시 합격</button>`]])}` : ''}
-    <h2>그대로 <i>${kind === 'tkd' ? '빨검띠 · 품 (국기원 심사)' : '1급 · 주니어 · 무급'}</i></h2>
+    <h2>그대로 <i>${kind === 'tkd' ? '빨검띠 · 품 1급 (국기원 심사)' : '1급 · 주니어 · 무급'}</i></h2>
     ${table(R.keep, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['지금', (o) => esc(o.r.to || o.r.from || '')], ['메모', (o) => esc(o.r.note || '')], ['어디서', (o) => esc(o.r.src || '')]])}
     <h2>미응심 <i>완료 처리 때 합격 체크 안 한 아이</i></h2>
     ${table(R.abs, [['이름', (o) => esc(o.s.name)], ['학년', (o) => esc(o.s.grade)], ['그때 ' + (kind === 'tkd' ? '띠' : '급'), (o) => esc(o.r.from || '')], ['어디서', (o) => esc(o.r.src || '')]])}
