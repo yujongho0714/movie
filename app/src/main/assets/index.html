@@ -222,6 +222,8 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 .row button.go{min-height:40px}.row span.go{min-height:0}.bar .in,.act,.modal .sheet>.act{max-width:480px}body:not(.nv) .bar{background:linear-gradient(#0000,var(--bg) 34%);padding-top:22px}
 .upt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px}.upt i{flex:none;width:80px;height:108px;border-radius:14px;background:var(--soft) center/cover;color:#fff;font:700 13px/1 inherit;font-style:normal;display:flex;align-items:flex-end;justify-content:flex-end;padding:7px;text-shadow:0 1px 4px #000}
 .songd{background:var(--panel);border-radius:20px;padding:4px 16px;margin:12px 0}.songd summary{color:var(--ink);gap:10px;min-height:52px}.songd summary b{color:var(--sub);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.songd .box{padding:4px 0 12px;margin:0}
+.allb{width:100%;border:0;border-radius:24px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;text-align:left;padding:18px 20px;margin-top:10px;min-height:84px;box-shadow:0 4px 0 var(--cta)}.allb span{flex:1}.allb b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}.allb i{font-style:normal;font-size:15px;font-weight:600;display:block;margin-top:3px}
+.alsum{background:var(--panel);border-radius:18px;padding:16px;font-size:16px;line-height:1.55;margin-top:8px;flex:none}.alsum b{display:inline;font-size:18px}.alsum button{border:0;background:var(--soft);color:var(--ink);border-radius:12px;font-weight:700;font-size:14px;min-height:36px;padding:0 12px;margin-left:4px}#allm .rch{flex-wrap:wrap}#allm .rch button{min-height:44px;font-size:15px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('jd2_theme')||'light'}catch(e){}</script>
@@ -291,6 +293,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
     <div class="hd"><h1>만들기</h1></div>
     <button class="hero" onclick="aePick(false)"><b>아무 영상이나<br>골라서 만들기</b><i>태권도, 줄넘기, 놀이를<br>알아서 나눠요</i><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="two"><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up4.jpg)" onclick="aePick(true)">지금 찍어서</button><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up5.jpg)" onclick="mkKid()">아이별로 한 편씩</button></div>
+    <button class="allb" onclick="alOpen()"><span><b>찍어 둔 영상 전부 만들기</b><i>앱으로 찍은 영상을 한 번에 알아서</i></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <h2>찍어 둔 영상 정리</h2>
     <div class="box" id="autobox"></div>
     <button class="ln big" onclick="if(window.Kakao&&Kakao.audioExtract)Kakao.audioExtract();else toast('무비 앱을 새 버전으로 업데이트해 주세요')"><span>영상에서 소리만 뽑기<small>고른 부분만 mp3로 저장해요</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -374,6 +377,11 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 </div></div>
 <div class="bar" id="bar-make"></div><div class="bar" id="bar-set"></div>
 <nav id="nav"><button data-v="check" onclick="tabGo('check')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>촬영</span></button><button data-v="vault" onclick="tabGo('vault')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg><span>영상</span></button><button data-v="make" onclick="tabGo('make')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span>만들기</span></button><button data-v="set" onclick="tabGo('set')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>관리</span></button></nav>
+<div class="modal" id="allm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:21px">전부 만들기</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('allm').classList.remove('on')">닫기</button></div>
+  <div class="names" id="al-body" style="gap:8px"></div>
+  <button class="btn primary" id="al-go" style="margin-top:12px;font-size:17px;min-height:56px" onclick="alGo()"></button>
+</div></div>
 <div class="modal" id="upm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet"><b id="upn" style="font-size:22px;margin:4px 4px 10px"></b><div class="upt" id="upt"></div>
   <button class="opt2" onclick="upAuto()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span><b>알아서 만들기</b><i>태권도, 줄넘기, 놀이를 나눠서 버전 1, 2, 3을 만들어요</i></span></button>
   <button class="opt2" onclick="upCut()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg><span><b>직접 자르기</b><i>필요 없는 부분을 지우고 갤러리에 저장해요</i></span></button>
@@ -867,6 +875,7 @@ function renderGrp(){ const el=$('grpbar'); if(!el) return;
   if(!(window.Android&&Android.recordGroup)){ el.innerHTML=''; return; }
   GSEL=GSEL.filter(n=>S.checked.includes(n));
   el.innerHTML=`<div class="seg"><button class="${GRP?'':'on'}" onclick="setGrp(false)">한 명씩 찍기</button><button class="${GRP?'on':''}" onclick="setGrp(true)">여러 명 · 찍어 둔 영상</button></div>`+
+    (S.mode==='tkd'&&Android.setFollow?`<label class="mute"><input type="checkbox" ${Android.getFollow()?'checked':''} onchange="Android.setFollow(this.checked);toast(this.checked?'칸이 아이를 따라가며 저장돼요':'처음 맞춘 칸 그대로 저장돼요')"><span>칸이 아이를 따라가게 저장하기 <small style="color:var(--sub);font-weight:500">(시험 중 · 저장이 1~2분 더 걸려요)</small></span></label>`:'')+
     (GRP?`<div class="box" style="margin-top:6px"><b style="margin:0">${GSEL.length?'서는 순서 (화면 왼쪽부터)':'같이 찍을 아이를 서는 순서대로 눌러 주세요'}</b>
       <div class="gsel">${GSEL.map((n,i)=>`<span class="gs c${i}">${i+1}  ${esc(n)}</span>`).join('')}</div>
       <div class="sub" style="margin:6px 0 0">촬영 화면에 아이마다 칸이 생기고 칸 위에 이름이 떠요. 칸은 끌어서 옮기고 모서리 점으로 크기를 바꿔요. [완료 · 저장]을 누르면 칸마다 따로 잘라서 아이 이름으로 저장돼요.</div>
@@ -1185,6 +1194,38 @@ const aeSave=()=>{ try{ localStorage.setItem('jd_auto_v1',JSON.stringify(AE)); }
 const aeM=()=>AE.src==='any'?'any':AE.mode, AE_K=['자동','태권도','줄넘기','놀이'];
 /* 아무 영상이나: 누구 것인지 상관없이 골라서, 태권도·줄넘기·노는 영상은 편집기가 스스로 나눠요 */
 function aePick(cam){ if(!(window.Android&&Android.pickAny)) return toast('앱을 새 버전으로 업데이트해 주세요'); Android.pickAny(cam); }
+/* 12/29 찍어 둔 영상 전부 만들기: 기간만 고르면 앱으로 찍은 영상을 하나씩 알아서. 이미 만든 영상은 건너뛰어요 */
+let AL={p:'주',w:'one',k:'골고루'}, ALM={}, alStop=false; try{ AL={...AL,...JSON.parse(localStorage.getItem('jd_all_v1')||'{}')}; ALM=JSON.parse(localStorage.getItem('jd_all_made'))||{}; }catch(e){}
+const alSave=()=>{ try{ localStorage.setItem('jd_all_v1',JSON.stringify(AL)); localStorage.setItem('jd_all_made',JSON.stringify(ALM)); }catch(e){} }, AL_MAX=90, AL_PACK=6;
+function alOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); $('allm').classList.add('on'); loadKids(); alRender(); }
+const alWait=()=>!KK.loaded?-1:KK.kids.filter(k=>!VT.cache[k.n]).length;
+/* 만든 영상(정도 쇼츠 등)과 같은 영상이 두 번 들어가는 것은 빼요 */
+function alList(){ const d=new Date(); d.setHours(0,0,0,0); const from={'오늘':+d,'주':d-6*864e5,'심사':0,'전체':0}[AL.p], by={}, kid={};
+  vtAll().forEach(m=>{ if(m.dur<3000||m.ms<from||/정도 쇼츠|정도 편집|카톡보낸|같이찍은원본/.test(m.folder||'')) return; (by[m.id]=by[m.id]||{...m,who:[]}).who.push(m.owner); });
+  let l=Object.values(by).sort((a,b)=>b.ms-a.ms); if(AL.p==='심사'){ const [y,mo]=exMon().split('-'); l=l.filter(m=>(m.folder||'').includes(`/${y}년 ${mo}월/`)&&/\/(태권도|줄넘기|심사)(\/|$)/.test(m.folder)); }
+  if(AL.w==='one') l=l.filter(m=>{ const k=m.who.join(); return kid[k]?0:(kid[k]=1); });
+  return {all:l,todo:l.filter(m=>!ALM[m.id])}; }
+function alRender(){ if(!$('allm').classList.contains('on')) return; const w=alWait(), {all,todo}=alList(), ch=(o,c,k)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===c?'on':''}" onclick="AL.${k}='${a}';alSave();alRender()">${b}</button>`).join('')}</div>`, n=Math.min(todo.length,AL_MAX), v=AL.k==='셋'?3:1;
+  $('al-body').innerHTML=`<div class="rh">언제 찍은 영상</div>${ch([['오늘','오늘'],['주','일주일'],['심사',exLabel(exMon())],['전체','전부']],AL.p,'p')}
+    <div class="rh">아이마다</div>${ch([['one','가장 최근 것 하나'],['all','찍은 것 모두']],AL.w,'w')}
+    <div class="rh">느낌</div>${ch([['골고루','한 편씩, 느낌은 골고루'],['셋','버전 1, 2, 3 모두']],AL.k,'k')}
+    <div class="alsum">${w?`영상을 찾는 중이에요${w>0?` (${w}명 남음)`:''}`:!all.length?'이 기간에 찍은 영상이 없어요':`<b>${n}개</b> 영상으로 <b>${n*v}편</b>을 만들어요${all.length>todo.length?`<br>이미 만든 ${all.length-todo.length}개는 건너뛰어요 <button onclick="alAgain()">다시 만들기</button>`:''}${todo.length>AL_MAX?`<br>한 번에 ${AL_MAX}개까지예요. 나머지 ${todo.length-AL_MAX}개는 다음에 이어서 해요`:''}`}</div>`;
+  const b=$('al-go'); b.disabled=!!w||!n||reBusy; b.textContent=reBusy?'올리는 중이에요':w?'찾는 중':n?`${n*v}편 만들기`:all.length?'모두 만들었어요':'영상이 없어요'; }
+function alAgain(){ const {all}=alList(); if(!confirm(`이미 만든 영상도 다시 만들까요?`)) return; all.forEach(m=>delete ALM[m.id]); alSave(); alRender(); }
+async function alGo(){ const L=alList().todo.slice(0,AL_MAX), v=AL.k==='셋'?3:1; if(!L.length||reBusy) return;
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)'); if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
+  const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`영상 ${L.length}개로 ${L.length*v}편을 만들까요?\n올리는 동안만 앱을 켜 두세요. 다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  reBusy=true; alStop=false; $('allm').classList.remove('on'); if(Android.awake) Android.awake(true);
+  const stamp=Date.now(), bucket=vaultBucket(), day=new Date(stamp).toISOString().slice(0,10), clean=t=>String(t).replace(/[\\/:*?"<>|]/g,' ').trim(), bad=[]; let part=[], k=0, sent=0;
+  const send=async()=>{ if(!part.length) return; const P=part, base=`videos/_edits/${stamp}/w${k}`, vs=v===3?[1,2,3]:[k%3+1]; part=[]; k++;
+    const er=await edSend({kind:'auto',mode:'each',out:base,vers:vs,seed:(stamp+k)%100000,lines:AE.ment.each.map(x=>x.trim()),school:'용인대 정도 태권도 2관',people:P.map(q=>({name:q.nm,what:q.what,path:q.path}))},`전부 만들기 ${P.length}개`);
+    if(er){ bad.push(er); return; } P.forEach((q,i)=>{ ALM[q.id]=stamp; vs.forEach(x=>{ RQ.push({mid:q.id,out:`${base}_${i}_v${x}.mp4`,file:`자동편집_${clean(q.nm||'여러 명')}_버전${x}_${day}_${stamp%100000}_${q.id}.mp4`,n:`${q.nm||'여러 명'} 버전${x}`,at:Date.now()}); sent++; }); }); alSave(); rqSave(); reWatch(); };
+  try{ for(let i=0;i<L.length&&!alStop;i++){ const x=L[i], o=x.who.length===1?INFO[x.who[0]]||{}:{}, nm=x.who.length===1?o.nm||x.who[0]:'', p=`videos/_edits/${stamp}/w${i}.mp4`; vaultBar(`찍어 둔 영상 올리는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`);
+      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['all_'+x.id]=res; Android.vaultUpload('all_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`w${i}.mp4`,'','소리',''); });
+      if(!r.ok){ bad.push(`${nm||'여러 명'} 영상을 못 올렸어요`); continue; } part.push({id:x.id,nm,what:isRope(x)?'줄넘기':/\/태권도(\/|$)/.test(x.folder||'')||VT.tag[x.id]==='태권도'?'태권도':'자동',path:p}); if(part.length>=AL_PACK) await send(); }
+    await send(); }catch(e){ bad.push(e.message||String(e)); }
+  reBusy=false; if(Android.awake) Android.awake(false); if(!RQ.length) vaultBar(''); if(bad.length) alert(`못 맡긴 것 ${bad.length}개 (다시 누르면 이것만 해요)\n`+[...new Set(bad)].slice(0,5).join('\n')); if(sent) toast(`${sent}편을 맡겼어요. 다 된 것부터 갤러리에 저장돼요`);
+}
 window.onAnyPick=l=>{ const old=AE.src==='any'&&$('aem').classList.contains('on')?ANY:[]; ANY=[...old,...(l||[]).filter(x=>!old.some(o=>o.uri===x.uri))].slice(0,12).map(x=>({k:'자동',...x})); AE.src='any'; if(old.length||!(l||[]).length||!Android.cutAny) return aeOpen(); $('upn').textContent=`올린 영상 ${ANY.length}개`; $('upt').innerHTML=ANY.map(x=>`<i style="background-image:url(${x.th||''})">${mmss(x.dur||0)}</i>`).join(''); $('upm').classList.add('on'); };
 function upAuto(){ $('upm').classList.remove('on'); aeOpen(); }
 function upCut(){ $('upm').classList.remove('on'); Android.cutAny(JSON.stringify(ANY.map(x=>x.uri))); }
@@ -1263,7 +1304,7 @@ async function reTick(){
         if(j.ok){ const url=await S.getDownloadURL(S.ref(st,q.out)); const ok=await new Promise(res=>{ reSaving=res; Android.editSave(url,q.file); setTimeout(()=>{ if(reSaving===res){ reSaving=null; res(false); } },180000); });
           if(!ok){ q.err=(q.err||0)+1; if(q.err<3) continue; toast(`${q.n} 릴스를 폰에 저장하지 못했어요`); }
           else { reGot++; [q.out,q.out+'.json'].forEach(p=>S.deleteObject(S.ref(st,p)).catch(()=>{})); toast(`${q.n} 릴스를 갤러리에 저장했어요`); } }
-        else toast(`${q.n} 릴스 실패: ${j.msg||''}`);
+        else { toast(`${q.n} 릴스 실패: ${j.msg||''}`); if(q.mid){ delete ALM[q.mid]; alSave(); } }
         RQ=RQ.filter(x=>x.out!==q.out); rqSave();
       }
     }
@@ -1378,7 +1419,7 @@ const hm=ms=>{ const d=new Date(ms),p=x=>String(x).padStart(2,'0'); return `${d.
 function kMatch(n,q){ q=q.replace(/\s/g,''); if(!q) return true; if(/^[ㄱ-ㅎ]+$/.test(q)){ const c=cho(n); return c.startsWith(q)||c.slice(1).startsWith(q); } return n.includes(q); }
 function openKakao(){ go('kakao'); if(window.Kakao&&!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); loadKids(); }
 function loadKids(){ if(!window.Kakao) return; KK.loaded=false; renderKakao(); Kakao.listKids(JSON.stringify(allNames())); }
-window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault') KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); };
+window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault'||$('allm').classList.contains('on')) KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); alRender(); };
 window.onMediaPerm=ok=>{ if(ok){ toast('허용됐어요'); loadKids(); } else { toast('허용 안 하면 이 앱에서 저장한 영상만 보여요'); renderKakao(); } };
 function renderKakao(){
   if(S.view!=='kakao') return;
@@ -1607,7 +1648,7 @@ function vtLoad(n){ if(!window.Kakao||VT.cache[n]||VT.wait.has(n)) return; VT.wa
 function vtGot(n,arr){
   VT.wait.delete(n); VT.cache[n]=(arr||[]).map(m=>({...m,owner:n}));
   if(VT.auto.has(n)){ VT.auto.delete(n); vtLastIds(VT.cache[n]).forEach(id=>VT.sel.add(id)); }
-  vtRender();
+  vtRender(); alRender();
 }
 function vtKids(){
   const now=Date.now(), F={'오늘':k=>sameDay(k.last,now),'이번 주':k=>now-k.last<7*864e5,'전체':()=>true};
@@ -1698,7 +1739,7 @@ function autoPanel(){
   const b=$('autobox'); if(!b) return;
   if(!(window.Kakao&&Kakao.autoStart)){ b.innerHTML='<div class="sub" style="margin:0">자동 편집은 무비 앱 새 버전에서 돼요.</div>'; return; }
   const ids=Object.keys(AUTO), ok=ids.filter(i=>AUTO[i].ok).length, busy=AUTOV.run||Kakao.autoBusy();
-  b.innerHTML=`<div class="ahead"><b>자동 편집</b><span>${ids.length?`한 영상 ${ids.length}개 · 확인 ${ok}개`:'아직 안 했어요'}</span></div>
+  b.innerHTML=`<div class="ahead"><b>심사 영상 다듬기</b><span>${ids.length?`한 영상 ${ids.length}개 · 확인 ${ok}개`:'아직 안 했어요'}</span></div>
   <div class="sub" style="margin:4px 0 8px">줄넘기 노래가 들어간 영상은 줄넘기, 소리 없이 찍은 심사는 태권도로 나눠요. 태권도 심사는 한 아이만 따라가며 화면을 맞추고, 줄넘기 노래가 아닌 영상은 원래 소리를 빼고 배경음악을 넣어요. 원본은 그대로예요.</div>
   ${busy?`<div class="ast" id="autoSt">자동 편집 중…</div><button class="btn" style="margin:6px 0 0" onclick="autoStopRun()">멈추기</button>`:
   `<div class="arow"><button class="btn primary" onclick="autoStart('month')">최근 한 달 한꺼번에</button><button class="btn" onclick="autoStart('all')">전체 기간</button></div>

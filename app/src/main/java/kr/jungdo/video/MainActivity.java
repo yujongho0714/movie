@@ -131,12 +131,49 @@ public class MainActivity extends Activity {
     private static class Job {
         Uri src; File temp; String name; long dateMs; String id; boolean replace;
         String kind = "수업"; // 12/7 저장 폴더 종류: 태권도 · 줄넘기 · 수업(분류로 가져온 영상)
+        Follow fol; int folI;   // 12/29 칸이 아이를 따라가기 (같이 찍은 아이들이 결과를 나눠 써요)
         float[] crop;   // 여러 명 같이 찍기: 이 아이 칸 (0~1, 왼쪽·위·오른쪽·아래)
         String song;    // 원래 소리를 끄면 이 노래만 들어가요
         long songOfs;   // 찍을 때 노래가 영상보다 늦게 시작한 시간(ms) → 저장할 때 영상 앞부분을 그만큼 잘라 맞춰요
         int miss = -1, jumps = 0;   // 줄넘기 실시간 판정 (걸린 횟수 · 뛴 횟수)
         long vStart = -1, vEnd = 0; // 가져온 영상: 원장님이 고른 시작점 · 끝점 (ms)
         long[] missT, jumpT;        // 언제 걸렸는지 · 언제 뛰었는지 (영상 시작부터 ms) → 영상에 숫자로 넣어요
+    }
+    private static class Follow { Uri src; long from; boolean keep, done; float[][] crops; PersonTrack.Path[] res; }
+    private boolean followOn() { return "tkd".equals(cfg().getString("mode", "tkd")) && cfg().getBoolean("follow", false); }
+    private Follow newFollow(Uri src, List<Job> l, long from, boolean keep) {
+        if (!followOn()) return null;
+        Follow f = new Follow(); f.src = src; f.from = from; f.keep = keep; f.crops = new float[l.size()][];
+        for (int k = 0; k < l.size(); k++) { if (l.get(k).crop == null) return null; f.crops[k] = l.get(k).crop; }
+        for (int k = 0; k < l.size(); k++) { l.get(k).fol = f; l.get(k).folI = k; }
+        return f;
+    }
+    /** 영상 전체에서 아이들을 찾아 칸마다 길을 만들어 둠. 안 되면 멈춘 칸 그대로 */
+    private void runFollow(Follow f) {
+        com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker pl = null;
+        keepAwake(true);
+        try {
+            if (f.keep) try (InputStream in = getContentResolver().openInputStream(f.src)) {   // 잘못 따라갔을 때 다시 나눌 수 있게 원본 전체도 갤러리에 남겨요
+                ContentValues v = new ContentValues(); v.put(MediaStore.Video.Media.DISPLAY_NAME, "jd_group_" + System.currentTimeMillis() + ".mp4"); v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4"); v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/같이찍은원본");
+                Uri o = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream os = getContentResolver().openOutputStream(o)) { byte[] b = new byte[1 << 18]; int n; while ((n = in.read(b)) > 0) os.write(b, 0, n); }
+            } catch (Exception e) { toast("원본 남기기 실패: " + e.getMessage()); }
+            long dur = 0; int w = 16, h = 9, rot = 0; MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try { r.setDataSource(this, f.src); dur = Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                w = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 16); h = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 9); rot = parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
+            } finally { try { r.release(); } catch (Exception ignored) {} }
+            pl = AutoEdit.pose(this);
+            if (pl != null) {
+                List<PersonTrack.Det[]> fr = AutoEdit.scan(this, f.src, pl, dur, new AutoEdit.Prog() {
+                    @Override public void step(int pct) { js("window.vaultBar&&vaultBar(" + JSONObject.quote("아이를 따라가는 화면 만드는 중 " + pct + "%") + ")"); }
+                    @Override public boolean stopped() { return false; }
+                });
+                f.res = PersonTrack.group(fr, AutoEdit.FPS, rot % 180 == 0 ? w / (float) h : h / (float) w, f.crops, (int) (f.from / 1000.0 * AutoEdit.FPS));
+            }
+        } catch (Throwable e) { f.res = null; }
+        finally { if (pl != null) try { pl.close(); } catch (Exception ignored) {} keepAwake(false); js("window.vaultBar&&vaultBar('')"); f.done = true; }
+        int ok = 0; if (f.res != null) for (PersonTrack.Path p : f.res) if (p != null) ok++;
+        toast(ok == f.crops.length ? "아이를 따라가며 저장해요" : ok == 0 ? "아이를 못 따라가서 처음 칸대로 저장해요" : f.crops.length + "명 중 " + ok + "명은 따라가고, 나머지는 처음 칸대로 저장해요");
     }
     private final ArrayDeque<Job> jobs = new ArrayDeque<>();
     private boolean working = false;
@@ -1431,6 +1468,13 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface
+        public boolean getFollow() { return cfg().getBoolean("follow", false); }
+        @JavascriptInterface
+        public void setFollow(boolean on) { cfg().edit().putBoolean("follow", on).apply(); }
+        @JavascriptInterface
+        public void awake(boolean on) { keepAwake(on); }
+
         /** 12/29 올린 영상 직접 자르기: 한 개씩 자르기 화면을 열고, 다 자르면 갤러리 'Movies/정도 편집'에 저장 */
         @JavascriptInterface
         public void cutAny(final String uris) {
@@ -2160,15 +2204,15 @@ public class MainActivity extends Activity {
         JSONObject sg = selectedSong();
         try {
             JSONArray ns = new JSONArray(nj), rs = new JSONArray(data.getStringExtra(RecordActivity.EX_RECTS));
-            int n = Math.min(ns.length(), rs.length());
+            int n = Math.min(ns.length(), rs.length()); List<Job> grp = new ArrayList<>();
             for (int k = 0; k < n; k++) {
                 JSONArray q = rs.getJSONArray(k);
-                Job g = new Job(); g.name = ns.getString(k); g.kind = modeKind(); g.dateMs = at; g.src = src; g.song = sg != null ? sg.optString("uri") : null; g.replace = cfg().getBoolean("impRep", false);
+                Job g = new Job(); grp.add(g); g.name = ns.getString(k); g.kind = modeKind(); g.dateMs = at; g.src = src; g.song = sg != null ? sg.optString("uri") : null; g.replace = cfg().getBoolean("impRep", false);
                 g.vStart = data.getLongExtra("impStart", 0); g.vEnd = data.getLongExtra("impEnd", 0);
                 g.crop = new float[]{(float) q.getDouble(0), (float) q.getDouble(1), (float) q.getDouble(2), (float) q.getDouble(3)};
                 if (n == 1 && g.crop[0] <= 0.005f && g.crop[1] <= 0.005f && g.crop[2] >= 0.995f && g.crop[3] >= 0.995f) g.crop = null;
-                jobs.add(g);
             }
+            newFollow(src, grp, data.getLongExtra("impStart", 0), false); jobs.addAll(grp);
             toast("저장 중... " + n + "명" + (n > 1 ? " 칸마다 나눠서" : "") + " 저장해요");
             nextJob();
         } catch (Exception e) { toast("가져오기 실패: " + e.getMessage()); }
@@ -2280,6 +2324,7 @@ public class MainActivity extends Activity {
                 JSONArray ns = new JSONArray(namesJson), rs = new JSONArray(rj);
                 int n = Math.min(ns.length(), rs.length());
                 if (n >= 1) {
+                    List<Job> grp = new ArrayList<>();
                     for (int k = 0; k < n; k++) {
                         JSONArray q = rs.getJSONArray(k);
                         Job g = new Job(); g.name = ns.getString(k); g.kind = j.kind; g.dateMs = at; g.replace = single ? replace : grpRep; g.src = j.src; g.song = j.song; g.songOfs = j.songOfs;
@@ -2287,8 +2332,9 @@ public class MainActivity extends Activity {
                         g.crop = new float[]{(float) q.getDouble(0), (float) q.getDouble(1), (float) q.getDouble(2), (float) q.getDouble(3)};
                         if (n == 1 && g.crop[0] <= 0.005f && g.crop[1] <= 0.005f && g.crop[2] >= 0.995f && g.crop[3] >= 0.995f) g.crop = null;   // 화면 가득 = 자르지 않음
                         g.temp = k == n - 1 ? j.temp : null;
-                        jobs.add(g);
+                        grp.add(g);
                     }
+                    newFollow(j.src, grp, 0, true); jobs.addAll(grp);
                     toast(n == 1 ? "저장 중... (칸만큼 잘라서 · 날짜 표시 넣는 중)" : "저장 중... " + n + "명 칸마다 나눠서 저장해요");
                     nextJob();
                     return;
@@ -2312,6 +2358,10 @@ public class MainActivity extends Activity {
             plainSave(j, null);
             return;
         }
+        if (j.fol != null && !j.fol.done) { io.execute(() -> { runFollow(j.fol); main.post(() -> saveNow(j)); }); return; }
+        saveNow(j);
+    }
+    private void saveNow(Job j) {
         try {
             stampAndSave(j);
         } catch (Throwable t) {
@@ -2354,6 +2404,15 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** 저장할 때 영상 앞에서 잘라 내는 시간(ms) — stampAndSave 의 vClip 과 같은 계산 */
+    private long followSkip(Job j) {
+        boolean has = j.song != null && !j.song.isEmpty(), with = (j.vStart >= 0 || cfg().getBoolean("mute", true)) && has;
+        long[] tr = has ? trimOf(j.song) : new long[]{0, 0};
+        long ofs = with ? j.songOfs + (j.vStart >= 0 ? 0 : cfg().getLong("syncMs", 0)) : has ? j.songOfs : 0;
+        if (j.vStart >= 0) ofs = j.vStart - tr[0];
+        return j.vStart >= 0 && !has ? j.vStart : Math.max(0, ofs + tr[0]);
+    }
+
     private void stampAndSave(final Job j) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         int w = 1920, h = 1080, rot = 0, br = 0;
@@ -2374,9 +2433,18 @@ public class MainActivity extends Activity {
             // 이 아이 칸만 잘라내기 (Crop 좌표: -1~1, 위가 +1)
             float x0 = clamp01(j.crop[0]), y0 = clamp01(j.crop[1]), x1 = clamp01(j.crop[2]), y1 = clamp01(j.crop[3]);
             if (x1 - x0 < 0.05f || y1 - y0 < 0.05f) throw new IllegalArgumentException("칸이 너무 작아요");
-            fx.add(new Crop(x0 * 2 - 1, x1 * 2 - 1, 1 - y1 * 2, 1 - y0 * 2));
+            final PersonTrack.Path path = j.fol != null && j.fol.res != null ? j.fol.res[j.folI] : null;
             int cw = Math.max(2, Math.round(dispW * (x1 - x0) / 2f) * 2), ch = Math.max(2, Math.round(dispH * (y1 - y0) / 2f) * 2);
-            fx.add(Presentation.createForWidthAndHeight(cw, ch, Presentation.LAYOUT_SCALE_TO_FIT));
+            if (path == null) { fx.add(new Crop(x0 * 2 - 1, x1 * 2 - 1, 1 - y1 * 2, 1 - y0 * 2)); fx.add(Presentation.createForWidthAndHeight(cw, ch, Presentation.LAYOUT_SCALE_TO_FIT)); }
+            else {   // 칸 크기는 그대로, 자리만 아이를 따라 옮김
+                final float[] box = {x0, y0, x1, y1}; final float kx = 1f / (x1 - x0), ky = 1f / (y1 - y0);
+                final long skip = followSkip(j);
+                fx.add((androidx.media3.effect.MatrixTransformation) us -> {
+                    float[] c = PersonTrack.center(path, box, (us / 1_000_000.0 + skip / 1000.0) * AutoEdit.FPS);
+                    android.graphics.Matrix m = new android.graphics.Matrix(); m.setScale(kx, ky); m.postTranslate(-kx * (2 * c[0] - 1), -ky * (1 - 2 * c[1])); return m;
+                });
+                fx.add(Presentation.createForWidthAndHeight(cw, ch, Presentation.LAYOUT_STRETCH_TO_FIT));
+            }
             bitrate = Math.max(4_000_000, (int) (bitrate * Math.max(0.35f, (x1 - x0) * (y1 - y0))));
             dispH = ch;
         }

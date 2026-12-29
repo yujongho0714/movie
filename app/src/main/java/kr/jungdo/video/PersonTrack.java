@@ -127,6 +127,43 @@ public final class PersonTrack {
         return p;
     }
 
+    /**
+     * 12/29 여러 명 나눠 찍기: 칸마다 그 안에 있던 아이를 따라가요. crops = 아이마다 {왼쪽,위,오른쪽,아래} (0~1).
+     * 못 믿을 때(칸 안에 아이가 없음 · 반 넘게 놓침 · 다른 칸 아이와 같은 사람을 따라감)는 그 아이만 null → 멈춘 칸 그대로 써요.
+     */
+    public static Path[] group(List<Det[]> fr, double fps, float aspect, float[][] crops, int f0) {
+        Path[] out = new Path[crops.length];
+        for (int c = 0; c < crops.length; c++) {
+            float[] q = crops[c]; float mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2; Det s = null; int sf = -1;
+            for (int f = Math.max(0, f0); f < fr.size() && s == null; f++) {
+                double bd = 1e9;
+                for (Det d : fr.get(f)) if (d.x >= q[0] && d.x <= q[2] && d.y >= q[1] && d.y <= q[3]) {
+                    double dd = Math.hypot(d.x - mx, d.y - my); if (dd < bd) { bd = dd; s = d; sf = f; }
+                }
+            }
+            if (s == null) continue;
+            Path p = run(fr, fps, aspect, sf, s.x, s.y);
+            if (p.found >= 0.5f) out[c] = p;
+        }
+        boolean[] bad = new boolean[crops.length];
+        for (int a = 0; a < out.length; a++) for (int b = a + 1; b < out.length; b++) if (out[a] != null && out[b] != null) {
+            int same = 0, n = out[a].x.length;
+            for (int i = 0; i < n; i++) if (Math.abs(out[a].x[i] - out[b].x[i]) < 0.03f && Math.abs(out[a].y[i] - out[b].y[i]) < 0.06f) same++;
+            if (same > n * 0.15f) { bad[a] = true; bad[b] = true; }
+        }
+        for (int c = 0; c < out.length; c++) if (bad[c]) out[c] = null;
+        return out;
+    }
+
+    /** 칸 크기는 그대로 두고 옮긴 칸 가운데 (영상 밖으로 안 나가게) */
+    public static float[] center(Path p, float[] crop, double fi) {
+        int n = p.x.length; fi = Math.max(0, Math.min(n - 1, fi));
+        int i = (int) Math.floor(fi), j = Math.min(n - 1, i + 1); float k = (float) (fi - i), hw = (crop[2] - crop[0]) / 2, hh = (crop[3] - crop[1]) / 2;
+        int s = Math.max(0, Math.min(n - 1, p.start)); float up = Math.max(-0.12f, Math.min(0.12f, (crop[1] + crop[3]) / 2 - p.y[s]));   // 위아래 여유는 처음 칸 그대로
+        float x = p.x[i] + (p.x[j] - p.x[i]) * k, y = p.y[i] + (p.y[j] - p.y[i]) * k + up;
+        return new float[]{Math.max(hw, Math.min(1 - hw, x)), Math.max(hh, Math.min(1 - hh, y))};
+    }
+
     private static void follow(List<Det[]> fr, Det[] hit, int from, int dir, Det s0, float aspect) {
         float lx = s0.x, ly = s0.y, lh = s0.h, lw = s0.w;
         float vx = 0, vy = 0;
