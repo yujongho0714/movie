@@ -575,11 +575,10 @@ function renderCheck(){
   const shot=shotSet(), now=nowSlot(), all=SLT.map(t=>[t,slOf(slD,t)]).filter(([t,l])=>t!=='19:30'||l.length), sum=all.reduce((a,x)=>a+x[1].length,0);
   if(!S.mode){ $('sl-list').innerHTML='<div class="empty">위에서 태권도나 줄넘기를 먼저 골라 주세요</div>'; $('sl-more').innerHTML=''; }
   else{
-    $('sl-list').innerHTML=(atGet('jd2_att',null)?'':`<div class="empty">관리에서 출결 앱을 연결하면 명단이 저절로 채워져요</div>`)+
-      all.map(([t,l])=>{ const k=l.filter(n=>shot.includes(n)).length, p=l.length?k/l.length:0; return `<button class="slc ${t===now?'now':''} ${l.length&&k===l.length?'full':''}" onclick="slOpen('${t}')"><b>${slT(t)}</b><span><em>${l.length?`${l.length}명`:'명단 없음'}${t===now?'<u>지금</u>':''}</em><i>${l.length?l.map(plainName).map(esc).join(', '):'눌러서 아이를 넣어요'}</i>${l.length?`<s><s style="width:${p*100}%"></s></s>`:''}</span><small>${l.length?k===l.length?'다 찍음':`${k} / ${l.length}`:''}</small></button>`; }).join('');
+    $('sl-list').innerHTML=(atGet('jd2_att',null)?'':`<div class="empty">관리에서 출결 앱을 연결하면 오늘 온 아이가 보여요</div>`)+
+      all.map(([t,l])=>{ const k=l.filter(n=>shot.includes(n)).length, p=l.length?k/l.length:0; return `<button class="slc ${t===now?'now':''} ${l.length&&k===l.length?'full':''}" onclick="slOpen('${t}')"><b>${slT(t)}</b><span><em>${l.length?`${l.length}명`:'명단 없음'}${t===now?'<u>지금</u>':''}</em><i>${l.length?l.map(plainName).map(esc).join(', '):'눌러서 볼 아이를 골라요'}</i>${l.length?`<s><s style="width:${p*100}%"></s></s>`:''}</span><small>${l.length?k===l.length?'다 찍음':`${k} / ${l.length}`:''}</small></button>`; }).join('');
     const inAny=new Set(Object.values(slRoot()).flatMap(o=>SLT.flatMap(t=>o[t]||[]))), out=allNames().filter(n=>!inAny.has(n)&&!shot.includes(n)).length;
     $('sl-more').innerHTML=(SH.err?`<div class="sub" style="margin:4px 6px">명단이 이 폰에만 저장되고 있어요 (${esc(SH.err)})</div>`:'')+
-      (sum&&out?`<button class="ln" onclick="edOpen(null,'none')"><span>어느 시간에도 없는 아이 <b>${out}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'')+
       `<button class="ln" onclick="edOpen(null)"><span>명단 없이 바로 골라서 찍기</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
   }
   $('gv-line').innerHTML=gvLine(); const oldM=exMon()<monKey(); $('mon-warn').innerHTML=oldM?`<button class="mw" onclick="exStart();renderCheck()"><b>지금 ${exLabel(exMon())}로 되어 있어요</b><span>${exLabel(exNext(exMon()))}를 보려면 여기를 누르세요</span></button>`:'';
@@ -590,33 +589,22 @@ function renderCheck(){
 /* 출석 기록: 같은 요일 최근 네 번 + 그날. 원생마다 가장 자주 온 시간 (그날 이미 왔으면 그 시간) */
 let EVT={d:'',first:{},un:null,p:null};
 function evToday(){ const d=dKey(); if(EVT.d===d) return EVT.p; if(EVT.un) EVT.un(); EVT={d,first:{},un:null,p:null}; const F=AT.fs, me=EVT;
-  return me.p=new Promise((ok,no)=>{ me.un=F.onSnapshot(F.query(F.collection(AT.db,'events'),F.where('day','==',d)),sn=>{ const f={}; sn.forEach(q=>{ const v=q.data(); if(v.type==='IN'&&v.clientTime&&(!f[v.studentId]||v.clientTime<f[v.studentId])) f[v.studentId]=v.clientTime; }); const more=Object.keys(f).length!==Object.keys(me.first).length; me.first=f; ok(); if(more){ Object.keys(SLA).forEach(k=>delete SLA[k]); if(S.view==='check') setTimeout(slAuto,100); } },e=>{ if(EVT===me) EVT.d=''; no(e); }); }); }
+  return me.p=new Promise((ok,no)=>{ me.un=F.onSnapshot(F.query(F.collection(AT.db,'events'),F.where('day','==',d)),sn=>{ const f={}; sn.forEach(q=>{ const v=q.data(); if(v.type==='IN'&&v.clientTime&&(!f[v.studentId]||v.clientTime<f[v.studentId])) f[v.studentId]=v.clientTime; }); const more=Object.keys(f).length!==Object.keys(me.first).length; me.first=f; ok(); if(more){ Object.keys(SLA).forEach(k=>delete SLA[k]); if(S.view==='edit'&&E.d===dKey()) slLoad(E.d,true).then(()=>S.view==='edit'&&renderEdit()).catch(()=>{}); } },e=>{ if(EVT===me) EVT.d=''; no(e); }); }); }
 async function slLoad(d,quiet){
   if(!await atReady()){ if(!quiet) toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return null; }
-  const F=AT.fs, id2={}; Object.entries(SID).forEach(([n,i])=>id2[i]=n);
-  let h=atGet('jd2_slh',{}); if(h.d!==d){ const base=new Date(d+'T12:00:00'), days=[7,14,21,28].map(k=>dKey(new Date(+base-k*864e5))), first={}, c={};
-    (await F.getDocs(F.query(F.collection(AT.db,'events'),F.where('day','in',days)))).forEach(q=>{ const v=q.data(); if(v.type!=='IN'||!v.clientTime) return; const k=v.studentId+'|'+v.day; if(!first[k]||v.clientTime<first[k]) first[k]=v.clientTime; });
-    Object.entries(first).forEach(([k,ms])=>{ const [id,day]=k.split('|'), t=slotAt(ms); if(!t) return; const o=c[id]=c[id]||{}; o[t]=(o[t]||0)+1+(day===days[0]?.5:0); }); h={d,c}; atSet('jd2_slh',h); }
-  const today={}, pick={}; if(d===dKey()){ await evToday(); Object.entries(EVT.first).forEach(([id,ms])=>{ const t=slotAt(ms); if(t&&id2[id]) today[id2[id]]=[t,ms]; }); }
-  Object.entries(h.c).forEach(([id,o])=>{ if(id2[id]) pick[id2[id]]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]; }); Object.entries(today).forEach(([n,v])=>pick[n]=v[0]);
-  return SLC={d,at:Date.now(),pick,today};
+  const id2={}, today={}; Object.entries(SID).forEach(([n,i])=>id2[i]=n);
+  if(d===dKey()){ await evToday(); Object.entries(EVT.first).forEach(([id,ms])=>{ const t=slotAt(ms); if(t&&id2[id]) today[id2[id]]=[t,ms]; }); }
+  return SLC={d,at:Date.now(),today};
 }
-/* 오늘 명단은 앱을 열면 저절로: 이 요일에 오는 시간대로 + 오늘 새로 온 아이. 뺀 아이(off)는 다시 안 넣어요 */
-let slB=false;
-async function slAuto(){
-  if(slB||!S.mode||S.view!=='check'||slD<dKey()||!Object.keys(SID).length||!(SH.ok||SH.err)) return; const d=slD, md=slMode(); if(SLA[md+d]&&Date.now()-SLA[md+d]<3e3) return;
-  slB=true; SLA[md+d]=Date.now();
-  try{ const c=await slLoad(d,true); if(!c||S.view!=='check'||d!==slD||md!==slMode()) return;
-    const R=slRoot(), had=SLT.some(t=>((R[d]||{})[t]||[]).length)||((R[d]||{}).off||[]).length, day=R[d]=R[d]||{}, off=day.off||[], has=new Set(SLT.flatMap(t=>day[t]||[])), shot=shotSet(); let k=0;
-    const src=had?Object.fromEntries(Object.entries(c.today).map(([n,v])=>[n,v[0]])):c.pick;
-    Object.entries(src).sort((a,b)=>byRoster(a[0],b[0])).forEach(([n,t])=>{ if(has.has(n)||off.includes(n)||shot.includes(n)||!allNames().includes(n)) return; (day[t]=day[t]||[]).push(n); (day.auto=day.auto||[]).push(n); k++; });
-    // 저절로 넣은 아이가 오늘 다른 시간에 왔으면 온 시간으로 옮겨요 (직접 넣은 아이 · 찍은 아이는 그대로)
-    (day.auto||[]).forEach(n=>{ const v=c.today[n], w=SLT.find(t=>(day[t]||[]).includes(n)); if(!v||!w||w===v[0]||shot.includes(n)) return; day[w]=day[w].filter(x=>x!==n); (day[v[0]]=day[v[0]]||[]).push(n); k++; });
-    if(k){ save(); shPut(md,d,day); renderCheck(); }
-  }catch(e){ console.log('slAuto',e); } finally{ slB=false; }
+/* 12/29 관장님: "짐작 그런 거 하지 말자" → 명단은 관장님이 고른 아이만. 전에 저절로 들어간 아이(auto)는 찍은 아이만 남기고 지워요 */
+function slAuto(){
+  if(S.view!=='check'||!Object.keys(SID).length||!(SH.ok||SH.err)) return; const mk=exMon(), root=(S.sl||{})[mk]||{}; let ch=false;
+  ['tkd','jump'].forEach(md=>{ const shot=shotSet(md); Object.entries(root[md]||{}).forEach(([d,day])=>{ const a=day.auto||[]; if(!a.length) return;
+    SLT.forEach(t=>{ if(day[t]) day[t]=day[t].filter(n=>!a.includes(n)||shot.includes(n)); }); day.auto=[]; day.off=[]; shPut(md,d,day,mk); ch=true; }); });
+  if(ch){ save(); renderCheck(); }
 }
 const SLA={};
-function slOpen(t){ const l=slOf(slD,t); E.d=slD; E.t=t; if(!l.length) return edOpen(t); slSheet(); $('slm').classList.add('on'); }
+function slOpen(t){ const l=slOf(slD,t); E.d=slD; E.t=t; if(!l.length) return edOpen(t,'온 아이'); slSheet(); $('slm').classList.add('on'); }
 function slSheet(){ const l=slOf(E.d,E.t).sort(byRoster), shot=shotSet(), md=slMode(), rest=l.filter(n=>!shot.includes(n));
   $('slm-t').textContent=`${slT(E.t)} ${MODE_N[md]} ${l.length}명`;
   $('slm-s').innerHTML=`찍어서 저장한 아이만 ${md==='tkd'?'띠':'급'}가 한 단계 올라가요. 안 찍은 아이는 그대로예요.`.replace('급가','급이');
@@ -625,7 +613,7 @@ function slSheet(){ const l=slOf(E.d,E.t).sort(byRoster), shot=shotSet(), md=slM
 function slStart(){ $('slm').classList.remove('on'); const l=slOf(E.d,E.t); S.slot={d:E.d,t:E.t}; S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); GRP=false; GSEL=[]; startShoot(); }
 function slEdit(){ $('slm').classList.remove('on'); edOpen(E.t); }
 /* 명단 고치기: t=시간 (없으면 명단 없이 바로 고르기) */
-function edOpen(t,tb,from='check',sel){ E={d:from==='shoot'&&S.slot?S.slot.d:slD,t,from,was:t?slOf(from==='shoot'&&S.slot?S.slot.d:slD,t):[],sel:new Set(sel||(t?slOf(from==='shoot'&&S.slot?S.slot.d:slD,t):[]))}; tab=tb||'전체'; $('search').value=''; go('edit'); if(E.d===dKey()&&AT.db) slLoad(E.d).then(()=>S.view==='edit'&&renderEdit()).catch(()=>{}); }
+function edOpen(t,tb,from='check',sel){ E={d:from==='shoot'&&S.slot?S.slot.d:slD,t,from,was:t?slOf(from==='shoot'&&S.slot?S.slot.d:slD,t):[],sel:new Set(sel||(t?slOf(from==='shoot'&&S.slot?S.slot.d:slD,t):[]))}; tab=tb||'전체'; $('search').value=''; go('edit'); const me=E; if(E.d===dKey()&&atGet('jd2_att',null)) slLoad(E.d,true).then(c=>{ if(!c||S.view!=='edit'||E!==me) return; if(tb==='온 아이'&&tab==='전체'&&!E.sel.size&&Object.values(c.today).some(v=>!t||v[0]===t)) tab='온 아이'; renderEdit(); }).catch(()=>{}); }
 function edBack(){ if(E.from==='shoot'){ S.view='shoot'; } else S.view='check'; save(); render(); window.scrollTo(0,0); }
 function edOther(n){ const day=slRoot()[E.d]||{}; return SLT.find(t=>t!==E.t&&(day[t]||[]).includes(n)); }
 function renderEdit(){
@@ -638,16 +626,15 @@ function renderEdit(){
   GRADES.forEach(g=>{ if(GRADES.includes(tab)&&tab!==g) return; const l=(data[g]||[]).filter(n=>(!T[tab]||T[tab].includes(n))&&(!kw||kMatch(n,kw))).sort((a,b)=>a.localeCompare(b,'ko')); if(!l.length) return;
     h+=`<div class="grade">${g}</div><div class="kgr">`+l.map(n=>{ const on=E.sel.has(n), o=E.t&&edOther(n); return `<div class="row ${on?'on':''}" data-n="${enc(n)}" data-g="${g}"><span class="nm">${esc(n)}${shot.includes(n)?'<span class="tag">이번 심사 찍음</span>':o?`<span class="tag" style="color:var(--accent);font-weight:700">${slT(o)} 명단에 있음</span>`:beltTag(n)}</span><span class="chk">${on?'✓':''}</span></div>`; }).join('')+'</div>'; });
   $('check-list').innerHTML=h||'<div class="empty">조건에 맞는 원생이 없어요.</div>';
-  $('chk-clear').textContent=E.t?'출석으로 채우기':'모두 해제'; $('start-btn').textContent=E.t?`${E.sel.size}명 저장`:`${E.sel.size}명 촬영 시작`; $('start-btn').disabled=!E.t&&!E.sel.size; $('chk-clear').style.display=E.t||E.sel.size?'':'none';
+  const came=edCame().length; $('chk-clear').textContent=E.sel.size?'모두 빼기':`온 아이 ${came}명 고르기`; $('start-btn').textContent=E.t?`${E.sel.size}명 저장`:`${E.sel.size}명 촬영 시작`; $('start-btn').disabled=!E.t&&!E.sel.size; $('chk-clear').style.display=E.sel.size||came?'':'none';
 }
-/* 이 시간에 온 아이만 채우기 */
-async function edFill(){ if(!E.t){ E.sel.clear(); return renderEdit(); }
-  toast('출석 기록을 읽는 중이에요'); let c; try{ c=await slLoad(E.d); }catch(e){ return toast('출석 기록을 못 읽었어요: '+(e.code||e.message)); } if(!c) return;
-  let k=0; Object.entries(c.pick).forEach(([n,t])=>{ if(t===E.t&&!E.sel.has(n)&&!edOther(n)&&!shotSet().includes(n)&&allNames().includes(n)){ E.sel.add(n); k++; } }); renderEdit(); toast(k?`${k}명을 넣었어요. 저장을 눌러 주세요`:'더 넣을 아이가 없어요'); }
+/* 이 시간에 온 아이 모두 고르기 (누를 때만) */
+const edCame=()=>{ const td=SLC&&SLC.d===E.d?SLC.today:{}; return allNames().filter(n=>td[n]&&(!E.t||td[n][0]===E.t)&&!shotSet().includes(n)); };
+function edFill(){ if(E.sel.size) E.sel.clear(); else edCame().forEach(n=>E.sel.add(n)); renderEdit(); }
 function edSave(){ const l=[...E.sel].filter(n=>allNames().includes(n)).sort(byRoster);
   if(!E.t){ if(!l.length) return; if(E.from==='shoot'){ S.checked=l; S.done=S.done.filter(n=>l.includes(n)); S.view='shoot'; save(); render(); return; } S.slot=null; S.checked=l; S.done=[]; return startShoot(); }
-  const R=slRoot(), day=R[E.d]=R[E.d]||{}, mv=l.filter(edOther); SLT.forEach(t=>{ if(t!==E.t&&day[t]) day[t]=day[t].filter(n=>!E.sel.has(n)); }); day[E.t]=l; day.auto=(day.auto||[]).filter(n=>!E.sel.has(n)); const was=E.was||[]; day.off=[...new Set([...(day.off||[]),...was])].filter(n=>!SLT.some(t=>(day[t]||[]).includes(n))); shPut(slMode(),E.d,day);
-  if(E.from==='shoot'){ S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); S.view='shoot'; save(); render(); window.scrollTo(0,0); } else { S.view='check'; save(); render(); }
+  const R=slRoot(), day=R[E.d]=R[E.d]||{}, mv=l.filter(edOther); SLT.forEach(t=>{ if(t!==E.t&&day[t]) day[t]=day[t].filter(n=>!E.sel.has(n)); }); day[E.t]=l; day.auto=[]; day.off=[]; shPut(slMode(),E.d,day);
+  if(E.from==='shoot'){ S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); S.view='shoot'; save(); render(); window.scrollTo(0,0); } else { S.view='check'; save(); render(); if(l.length&&E.d===dKey()){ slOpen(E.t); if(!mv.length) return; } }
   toast(mv.length?`${l.length}명 저장했어요. ${mv.length}명은 다른 시간에서 옮겨 왔어요`:`${slT(E.t)} 명단 ${l.length}명 저장했어요`); }
 /* 심사 뒤: 새 띠 나눠 주기(통합관리 '띠 체크'와 같은 체크 · config/simsaShare) + 줄넘기 급수증 */
 let GV={tab:'',iss:{},un:null}; const beltBg={'흰띠':['#f2f2f2'],'흰노띠':['#f2f2f2','#ffd400'],'노랑띠':['#ffd400'],'노초띠':['#ffd400','#2e9e44'],'초록띠':['#2e9e44'],'초파띠':['#2e9e44','#1565c0'],'파랑띠':['#1565c0'],'보라띠':['#6a1b9a'],'밤띠':['#5d3a1a'],'밤빨띠':['#5d3a1a','#c62828'],'빨강띠':['#c62828'],'빨검띠':['#c62828','#141414']};
