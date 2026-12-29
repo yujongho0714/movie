@@ -1197,7 +1197,7 @@ function edConnect(){
 window.edConnect=edConnect;
 const ED_LABEL={'태권도':'태권도 승급심사','줄넘기':'줄넘기 급수심사','심사':'승급심사','수업':'수업 영상'};
 async function edSend(job,label){
-  const t=edTok(); if(!t) return '자동 편집기가 연결 안 됐어요 (심사 상자 아래 [연결하기])';
+  const t=edTok(); if(!t) return '자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)';
   job.token=await AT.user.getIdToken(); job.bucket=vaultBucket();
   return Android.editDispatch(t,JSON.stringify(job),label)||'';
 }
@@ -1214,7 +1214,7 @@ async function edVault(o,x,path,bucket){
 async function vtShorts(){
   const items=vtAll().filter(m=>VT.sel.has(m.id)&&m.dur>=1000);
   if(!items.length) return toast('쇼츠에 넣을 영상을 골라 주세요');
-  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)');
   if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
   const title=prompt(`쇼츠 첫 장면 제목 (영상 ${items.length}개를 이어요 · 구간을 안 정한 영상은 4초씩)`,'용인대 정도 태권도 2관'); if(title===null) return;
   const dz=prompt('분위기: 1 귀여운 · 2 감성적 · 3 미니멀','1'); if(dz===null) return;
@@ -1286,7 +1286,7 @@ async function reGo(){
   const by={}; Object.entries(rePick()).forEach(([n,l])=>l.forEach(x=>{ const k=n+'\n'+(kindOf(x)==='줄넘기'?'줄넘기':'태권도'); (by[k]=by[k]||[]).push(x); })); const names=Object.keys(by), lines=RE.lines.filter(l=>l.on&&l.t.trim()).map(l=>({t:l.t.trim(),st:l.st}));
   if(!names.length||reBusy) return;
   if(!lines.length) return toast('쓸 문구를 하나는 켜 주세요');
-  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)');
   if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
   const wifi=Android.onWifi&&Android.onWifi();
   if(!confirm(`릴스 ${names.length}편을 만들까요?\n아이마다 태권도와 줄넘기를 따로, 한 명에 2~3분쯤 걸려요. 다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
@@ -1421,7 +1421,7 @@ function anyRender(){
   $('ae-go').textContent=reBusy?'올리는 중이에요':n?'만들기':'고른 영상이 없어요'; $('ae-go').disabled=!n||reBusy;
 }
 async function anyGo(){
-  if(!ANY.length||reBusy) return; if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])'); if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
+  if(!ANY.length||reBusy) return; if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)'); if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
   const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`영상 ${ANY.length}개로 만들까요?\n다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요. 만드는 동안 앱을 써도 돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
   reBusy=true; aeClose(); const stamp=Date.now(), bucket=vaultBucket(), L=ANY.slice(), people=[], bad=[];
   try{ for(let i=0;i<L.length;i++){ const x=L[i], p=`videos/_edits/${stamp}/s${i}.mp4`; vaultBar(`자동 편집 재료 올리는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`); const token=await AT.user.getIdToken();
@@ -1434,7 +1434,7 @@ function aeVer(n){ AE.vers=AE.vers.includes(n)?AE.vers.filter(x=>x!==n):[...AE.v
 async function aeGo(){
   if(AE.src==='any') return anyGo();
   const {by,out}=aeN(), names=Object.keys(by); if(!names.length||reBusy) return;
-  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (체크 화면 심사 상자 아래 [연결하기])');
+  if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)');
   if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
   const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`${out}편을 만들까요?\n다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요. 만드는 동안 앱을 써도 돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
   reBusy=true; aeClose(); const stamp=Date.now(), bucket=vaultBucket(), day=new Date(stamp).toISOString().slice(0,10), clean=t=>String(t).replace(/[\\/:*?"<>|]/g,' ').trim(), bad=[]; let sent=0;

@@ -193,8 +193,10 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        web.addJavascriptInterface(new Bridge(), "Android");
-        web.addJavascriptInterface(new KakaoBridge(), "Kakao");
+        // 12/29 두 묶음을 하나로: 화면이 어느 이름으로 불러도 다 되게 (자동 편집기 연결 단추가 폰에서만 안 보이던 원인)
+        Bridge bridge = new Bridge();
+        web.addJavascriptInterface(bridge, "Android");
+        web.addJavascriptInterface(bridge, "Kakao");
         web.setWebChromeClient(new WebChromeClient() {
             // 화면의 <input type=file> (형제명단 엑셀 올리기 등) → 파일 고르기 창
             @Override
@@ -1239,11 +1241,8 @@ public class MainActivity extends Activity {
                 }
             });
         }
-    }
 
-    /* ====================== 카톡 보내기 ====================== */
-
-    private class KakaoBridge {
+        /* ====================== 카톡 보내기 · 자동 편집 ====================== */
         /** 12/19 영상에서 음원 뽑기 시작 (영상 고르기 → 자르기 화면 → m4a 저장) */
         @JavascriptInterface
         public void audioExtract() { main.post(() -> audPick()); }
