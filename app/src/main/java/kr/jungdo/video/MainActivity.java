@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT = 7;
     private static final int REQ_RESYNC = 8;
     private static final int REQ_TRASH = 9;
+    private static final int REQ_OWN = 61;
     private static final int REQ_CLIP = 10;   // 12/8 자르기 화면   // 12/7 보관함에서 고른 영상 휴지통으로
     private android.webkit.ValueCallback<Uri[]> fileCb;
     private static final String KAKAO = "com.kakao.talk";
@@ -1318,6 +1319,13 @@ public class MainActivity extends Activity {
         public void autoRetrack(String id, float x, float y, long ms) { autoRedo(id, "tkd", (int) Math.round(ms / 1000.0 * AutoEdit.FPS), x, y); }
 
         /** 12/7 보관함에서 고른 영상을 폰 휴지통으로 (안드로이드가 한 번 확인 · 30일 안에 갤러리 휴지통에서 되살리기 가능) */
+        /** 12/29 누구 영상인지 바꾸기: [{id,from,to}] → window.onOwnerMoved([{id,uri,from,to,kind,month,stamp,ms,up}], 못 바꾼 개수) */
+        @JavascriptInterface
+        public boolean ownerMove(final String json) {
+            if (ownDone != null) return false;
+            try { JSONArray a = new JSONArray(json); ownDone = new JSONArray(); ownFail = 0; ownAsked = false; ownRun(a); return true; }
+            catch (Exception e) { ownDone = null; return false; }
+        }
         @JavascriptInterface
         public void trashMedia(final String idsJson) {
             main.post(() -> {
@@ -2050,6 +2058,7 @@ public class MainActivity extends Activity {
         else if (requestCode == REQ_IMPORT_PICK) onImportPick(resultCode, data);
         else if (requestCode == REQ_IMPORT) onImportResult(resultCode, data);
         else if (requestCode == REQ_RESYNC) onResyncPick(resultCode, data);
+        else if (requestCode == REQ_OWN) { if (ownJobs != null && resultCode == RESULT_OK) ownRun(ownJobs); else { if (ownJobs != null) ownFail += ownJobs.length(); ownEnd(); } }
         else if (requestCode == REQ_TRASH) js("window.onTrashDone&&window.onTrashDone(" + (resultCode == RESULT_OK) + ")");
         else if (requestCode == REQ_FILE && fileCb != null) {
             Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
@@ -2752,9 +2761,111 @@ public class MainActivity extends Activity {
         sp.edit().putStringSet("done", set).apply();
     }
 
+    /** 영상함에 올릴 때 쓰는 종류와 달 (올리기와 이름 바꾸기가 같은 계산을 써야 같은 자리를 찾아요) */
+    private String vaultKind(String rel, String disp, long id) {
+        String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기"
+                : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"
+                : rel.contains("/수업/") ? "수업"
+                : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
+        // 12/17 자동 편집에서 소리로 정한 종류가 있으면 그걸로 (줄넘기 노래 = 줄넘기, 음소거 심사 = 태권도)
+        JSONObject au = AutoEdit.read(this, id);
+        if (au != null) { String cl = au.optString("cls"); if ("rope".equals(cl)) kind = "줄넘기"; else if ("tkd".equals(cl) && !"태권도".equals(kind)) kind = "태권도"; }
+        return kind;
+    }
+    private String vaultMonth(String rel, String kind, long at) {
+        SimpleDateFormat fm = new SimpleDateFormat("yyyy-MM", Locale.KOREA);
+        String mo = fm.format(new Date(at));
+        java.util.regex.Matcher fmm = java.util.regex.Pattern.compile("(20\\d\\d)년 (\\d{2})월").matcher(rel);
+        if (fmm.find()) { String fmo = fmm.group(1) + "-" + fmm.group(2); if (fmo.compareTo(mo) < 0) mo = fmo; }
+        String ex = cfg().getString("exMon", "");
+        if (!"수업".equals(kind) && !ex.isEmpty() && ex.compareTo(mo) < 0) mo = ex;
+        return mo;
+    }
+
+    /* ---------- 12/29 누구 영상인지 바꾸기 ---------- */
+    private JSONArray ownJobs = null, ownDone = null;
+    private int ownFail = 0;
+    private boolean ownAsked = false;
+    private void ownRun(final JSONArray jobs) {
+        io.execute(() -> {
+            JSONArray denied = new JSONArray(); List<Uri> ask = new ArrayList<>();
+            for (int k = 0; k < jobs.length(); k++) {
+                try {
+                    JSONObject j = jobs.getJSONObject(k);
+                    long id = Long.parseLong(j.getString("id").replaceAll("[^0-9]", ""));
+                    Uri u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+                    try { JSONObject r = ownMove(id, u, j.getString("from"), j.getString("to")); if (r != null) ownDone.put(r); else ownFail++; }
+                    catch (SecurityException se) { denied.put(j); ask.add(u); }
+                } catch (Exception e) { ownFail++; }
+            }
+            if (!ask.isEmpty() && !ownAsked && Build.VERSION.SDK_INT >= 30) {
+                // 다른 앱(또는 다시 깔기 전 앱)이 만든 영상은 폰이 한 번 물어봐요
+                ownAsked = true; ownJobs = denied;
+                main.post(() -> {
+                    try { startIntentSenderForResult(MediaStore.createWriteRequest(getContentResolver(), ask).getIntentSender(), REQ_OWN, null, 0, 0, 0); }
+                    catch (Exception e) { ownFail += ownJobs.length(); ownEnd(); }
+                });
+                return;
+            }
+            ownFail += denied.length();
+            ownEnd();
+        });
+    }
+    private void ownEnd() {
+        JSONArray d = ownDone == null ? new JSONArray() : ownDone; int f = ownFail;
+        ownJobs = null; ownDone = null; ownFail = 0; ownAsked = false;
+        js("window.onOwnerMoved&&window.onOwnerMoved(" + d + "," + f + ")");
+    }
+    /** 이름 폴더와 파일 이름을 새 이름으로. 못 바꾸면 null, 허락이 필요하면 SecurityException */
+    private JSONObject ownMove(long id, Uri u, String from, String to) throws Exception {
+        String rel = null, disp = null; long at = 0;
+        try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, MediaStore.Files.FileColumns._ID + "=?", new String[]{String.valueOf(id)}, null)) {
+            if (c != null && c.moveToFirst()) { rel = c.getString(1); disp = c.getString(8); at = takenMs(c); }
+        }
+        if (rel == null || disp == null || !ownersOf(rel, disp).contains(from)) return null;
+        String kind = vaultKind(rel, disp, id), month = vaultMonth(rel, kind, at);
+        String safe = to.replaceAll("[\\\\/:*?\"<>|]", "_"), pf = plain(from);
+        StringBuilder nr = new StringBuilder();
+        for (String seg : rel.split("/")) {
+            if (seg.isEmpty()) continue;
+            String t = seg.trim();
+            nr.append(t.equals(from) || t.equals(pf) ? safe : hasWord(t, from) ? t.replace(from, safe) : hasWord(t, pf) ? t.replace(pf, safe) : seg).append("/");
+        }
+        int dot = disp.lastIndexOf('.'); String base = dot > 0 ? disp.substring(0, dot) : disp, ext = dot > 0 ? disp.substring(dot) : ".mp4";
+        String nb = base.startsWith(from + "_") ? safe + base.substring(from.length()) : hasWord(base, from) ? base.replace(from, safe) : hasWord(base, pf) ? base.replace(pf, safe) : base;
+        java.util.Set<String> now = ownersOf(nr.toString(), nb + ext);
+        if (now.size() != 1 || !now.contains(to)) return null;
+        // 둘이 같은 시각에 찍은 영상을 서로 바꾸면 파일 이름이 겹칠 수 있어서, 겹치면 끝에 _2 _3 을 붙여요
+        Exception last = null; boolean ok = false;
+        for (int n = 1; n <= 5 && !ok; n++) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Video.Media.RELATIVE_PATH, nr.toString());
+            v.put(MediaStore.Video.Media.DISPLAY_NAME, nb + (n > 1 ? "_" + n : "") + ext);
+            try { ok = getContentResolver().update(u, v, null, null) > 0; }
+            catch (SecurityException se) { throw se; }
+            catch (Exception e) { last = e; }
+        }
+        if (!ok) { if (last != null) android.util.Log.w("own", last); return null; }
+        try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, MediaStore.Files.FileColumns._ID + "=?", new String[]{String.valueOf(id)}, null)) {
+            if (c == null || !c.moveToFirst() || !ownersOf(c.getString(1), c.getString(8)).contains(to)) return null;
+        }
+        // 영상함에 올렸다는 표시와 '다시 찍기' 때 지울 영상 기억도 새 이름으로
+        SharedPreferences sp = getSharedPreferences("vault", MODE_PRIVATE);
+        java.util.Set<String> set = new java.util.HashSet<>(sp.getStringSet("done", new java.util.HashSet<String>()));
+        boolean up = set.remove(id + ":" + from); set.remove(id + ":" + to);
+        sp.edit().putStringSet("done", set).commit();
+        SharedPreferences sv = getSharedPreferences("saved", MODE_PRIVATE);
+        for (Map.Entry<String, ?> e : sv.getAll().entrySet())
+            if (e.getKey().startsWith("last_") && e.getKey().endsWith("_" + from) && String.valueOf(e.getValue()).endsWith("/" + id)) sv.edit().remove(e.getKey()).commit();
+        JSONObject r = new JSONObject();
+        r.put("id", "k" + id); r.put("uri", u.toString()); r.put("from", from); r.put("to", to); r.put("kind", kind); r.put("month", month); r.put("up", up);
+        r.put("stamp", new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(at))); r.put("ms", at);
+        return r;
+    }
+
     private String vaultScanJson() throws Exception {
         java.util.Set<String> done = getSharedPreferences("vault", MODE_PRIVATE).getStringSet("done", new java.util.HashSet<String>());
-        SimpleDateFormat fm = new SimpleDateFormat("yyyy-MM", Locale.KOREA), fs = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA);
+        SimpleDateFormat fs = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA);
         JSONArray a = new JSONArray();
         try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY, null, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
             if (c != null) while (c.moveToNext()) {
@@ -2765,13 +2876,7 @@ public class MainActivity extends Activity {
                 long id = c.getLong(0), at = takenMs(c);
                 if (at < System.currentTimeMillis() - 31L * 24 * 3600 * 1000) continue;   // 12/7 영상함은 한 달만 → 한 달 넘은 영상은 안 올려요
                 // 종류: 새 폴더(월/종류/이름)면 그 종류, 예전 심사 폴더(정도태권도2관/이름)면 '심사', 그 밖은 수업
-                String kind = rel.contains("/줄넘기/") || (disp != null && disp.contains("_줄넘기_")) ? "줄넘기"
-                        : rel.contains("/태권도/") || (disp != null && disp.contains("_태권도_")) ? "태권도"
-                        : rel.contains("/수업/") ? "수업"
-                        : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
-                // 12/17 자동 편집에서 소리로 정한 종류가 있으면 그걸로 (줄넘기 노래 = 줄넘기, 음소거 심사 = 태권도)
-                JSONObject au = AutoEdit.read(this, id);
-                if (au != null) { String cl = au.optString("cls"); if ("rope".equals(cl)) kind = "줄넘기"; else if ("tkd".equals(cl) && !"태권도".equals(kind)) kind = "태권도"; }
+                String kind = vaultKind(rel, disp, id);
                 for (String n : owners) {
                     if (done.contains(id + ":" + n)) continue;
                     JSONObject o = new JSONObject();
@@ -2779,11 +2884,7 @@ public class MainActivity extends Activity {
                     o.put("uri", ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString());
                     o.put("name", n);
                     o.put("kind", kind);
-                    String mo = fm.format(new Date(at));
-                    java.util.regex.Matcher fmm = java.util.regex.Pattern.compile("(20\\d\\d)년 (\\d{2})월").matcher(rel);
-                    if (fmm.find()) { String fmo = fmm.group(1) + "-" + fmm.group(2); if (fmo.compareTo(mo) < 0) mo = fmo; }
-                    String ex = cfg().getString("exMon", "");
-                    if (!"수업".equals(kind) && !ex.isEmpty() && ex.compareTo(mo) < 0) mo = ex;
+                    String mo = vaultMonth(rel, kind, at);
                     o.put("month", mo);
                     o.put("stamp", fs.format(new Date(at)));
                     a.put(o);

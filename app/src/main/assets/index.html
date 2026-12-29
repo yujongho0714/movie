@@ -15,7 +15,8 @@
 <meta name="author" content="유종호 · 용인대 정도 태권도 2관">
 <meta name="copyright" content="© 2026 유종호. All rights reserved.">
 <meta name="robots" content="noai, noimageai">
-<style>:root{--yjh104f7d-c671:0}</style>
+<style>:root{--yjh104f7d-c671:0}.omr{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:8px;margin-bottom:8px}.omt{flex:none;width:76px;height:76px;border:0;border-radius:10px;background:#222 center/cover;color:#fff;font-size:18px}.omt i{font-style:normal;text-shadow:0 1px 4px #000}.omr s{color:var(--sub);font-size:15px;margin-right:8px}.omr b{font-size:20px}.omr small{display:block;color:var(--sub);font-size:14px;margin-top:3px}.omf{background:var(--panel);border-radius:14px;padding:14px 16px;font-size:16px;line-height:1.5}.omf b{font-size:18px}
+</style>
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>정도태권도 2관 영상촬영</title>
@@ -398,7 +399,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
   <button class="btn" onclick="loadKids()">새로고침</button>
 </div></div>
 <div class="bar" id="bar-vault"><div class="act"><span id="vinfo" data-sq-count></span>
-  <button class="k" id="vsend" onclick="vtSend()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12L20 4l-5 16-3.5-6.5z"/></svg>카톡 보내기</button><button id="vedit" onclick="vtEdit()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg>자르기</button><button id="vshorts" onclick="mkPick()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg>만들기</button><button id="vtrash" onclick="vtTrash()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>지우기</button>
+  <button class="k" id="vsend" onclick="vtSend()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12L20 4l-5 16-3.5-6.5z"/></svg>카톡 보내기</button><button id="vedit" onclick="vtEdit()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg>자르기</button><button id="vown" onclick="omOpen()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M2.5 19c0-3.2 2.4-5.2 5.5-5.2 1.2 0 2.3.3 3.2.9M14 9h7l-2.5-2.5M21 16h-7l2.5 2.5"/></svg>이름</button><button id="vshorts" onclick="mkPick()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg>만들기</button><button id="vtrash" onclick="vtTrash()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>지우기</button>
 </div></div>
 <div class="bar" id="bar-make"></div><div class="bar" id="bar-set"></div>
 <nav id="nav"><button data-v="check" onclick="tabGo('check')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>촬영</span></button><button data-v="vault" onclick="tabGo('vault')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg><span>영상</span></button><button data-v="make" onclick="tabGo('make')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span>만들기</span></button><button data-v="set" onclick="tabGo('set')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>관리</span></button></nav>
@@ -427,6 +428,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
   <button class="opt2" onclick="upAuto()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span><b>알아서 만들기</b><i>태권도, 줄넘기, 놀이를 나눠서 버전 1, 2, 3을 만들어요</i></span></button>
   <button class="opt2" onclick="upCut()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg><span><b>직접 자르기</b><i>필요 없는 부분을 지우고 갤러리에 저장해요</i></span></button>
 </div></div>
+<div class="modal" id="omm" style="z-index:235" onclick="if(event.target===this)omClose()"><div class="sheet"><b style="font-size:21px;margin:4px 4px 8px">누구 영상인지 바꾸기</b><div class="names" id="om-body" style="gap:8px"></div><button class="btn primary" id="om-go" style="margin-top:12px;font-size:17px;min-height:56px" onclick="omGo()"></button><button class="btn" onclick="omClose()">닫기</button></div></div>
 <div class="modal" id="mkm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet"><b style="font-size:20px;margin:4px 4px 10px">고른 영상으로 만들기</b>
   <button class="opt2" onclick="$('mkm').classList.remove('on');AE.src='kid';aeOpen()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span><b>알아서 만들기</b><i>좋은 장면을 찾아 버전 1, 2, 3을 만들어요</i></span></button>
   <button class="opt2" onclick="$('mkm').classList.remove('on');reOpen()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.5-4 3.5-6 7-6s6.5 2 7 6"/></svg><span><b>아이별 릴스</b><i>문구 하나로 아이마다 이름을 넣어 만들어요</i></span></button>
@@ -1164,6 +1166,7 @@ async function vaultAutoRun(){
 function vaultEditOf(x){ const mid=String(x.id).split(':')[1]||'', c=KK.clips['k'+mid]; return c?JSON.stringify({s:c.s||0,e:c.e||0,cuts:c.cuts||[],crop:c.crop||''}):''; }
 async function vaultBacklog(manual){
   if(vaultBackRun) return; if(!Android.onWifi()&&!manual) return;
+  if(MVQ.length){ mvRun(manual); if(manual) toast('이름을 바꾼 영상을 먼저 정리하고 있어요. 잠시 뒤 다시 눌러 주세요'); return; }
   let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
   const all=L.length, noKey=[...new Set(L.filter(x=>!(INFO[x.name]&&INFO[x.name].vidKey)).map(x=>x.name))];
   L=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
@@ -1987,7 +1990,7 @@ function vtRender(){
     if(open) h+=`<div class="names" style="padding:6px 0 10px">`+(list?`<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vlast="${enc(k.n)}">최근 날 것 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vall="${enc(k.n)}">전부 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px;${dn?'':'background:#2f6f3e;border-color:#2f6f3e;color:#fff'}" data-vdone="${enc(k.n)}">${dn?'수정완료 취소':'수정 완료'}</button></div><div class="kgrid">${fl.map(vtCard).join('')}</div>`:'<div class="empty">영상 불러오는 중…</div>')+`</div>`;
     return h; }).join(''):'<div class="empty">영상이 있는 아이가 없어요. 위에서 [이번 주]나 [전체]를 눌러 보세요.</div>';
   const n=VT.sel.size, owners=new Set(vtAll().filter(m=>VT.sel.has(m.id)).map(m=>m.owner));
-  $('bar-vault').classList.toggle('none',!n&&!VT.busy&&!VT.auto.size&&!VT.wait.size); ['vtrash','vshorts'].forEach(b=>$(b).disabled=!n||VT.busy);
+  $('bar-vault').classList.toggle('none',!n&&!VT.busy&&!VT.auto.size&&!VT.wait.size); ['vtrash','vshorts','vown'].forEach(b=>$(b).disabled=!n||VT.busy);
   $('vinfo').textContent=VT.busy?'영상 만드는 중…':((VT.auto.size||VT.wait.size)?`불러오는 중… (${VT.auto.size||VT.wait.size}명 남음)`:`${[...owners][0]||''}${owners.size>1?` 외 ${owners.size-1}명`:''} · 영상 ${n}개`);
   $('vsend').disabled=!n||VT.busy; $('vedit').disabled=!n||VT.busy;
 }
@@ -2020,6 +2023,93 @@ function clipApplyAll(s,e){
     if(s<=0&&ee>=m.dur&&!cuts.length) delete KK.clips[id]; else KK.clips[id]={s,e:ee,cuts:cuts.filter(c=>c[0]<ee).map(c=>[c[0],Math.min(c[1],ee)])}; ok++; });
   closeClip(); vtRender(); toast(`${ok}개에 같은 구간을 적용했어요`+(skip?` (${skip}개는 너무 짧아 건너뜀)`:''));
 }
+/* 12/29 누구 영상인지 바꾸기: 두 아이 영상을 같이 고르면 서로 바꾸고, 한 아이 것만 고르면 다른 아이에게 옮겨요.
+   폰의 폴더와 파일 이름, 정도필름(잘못 올라간 것은 지우고 맞는 아이에게 다시 올리기)까지 같이 바꿔요 */
+let OM={items:[],own:[],to:'',busy:0,fin:null};
+let MVQ=[]; try{ MVQ=JSON.parse(localStorage.getItem('jd_mvq_v1'))||[]; }catch(e){}
+let MVSW=[]; try{ MVSW=JSON.parse(localStorage.getItem('jd_mvsw_v1'))||[]; }catch(e){}
+const mvSave=()=>{ try{ localStorage.setItem('jd_mvq_v1',JSON.stringify(MVQ)); localStorage.setItem('jd_mvsw_v1',JSON.stringify(MVSW)); }catch(e){} };
+/* 자동 편집기가 예전 이름으로 꾸미던 영상을 지운 자리에 다시 넣을 수 있어서, 한 시간 동안 그 자리를 다시 비워요 */
+async function mvSweep(){ if(mvOn||!MVSW.length||!vaultBucket()||!await atReady()) return; await rvDel(MVSW.map(w=>w.p)).catch(e=>console.log('sweep',e)); MVSW=MVSW.filter(w=>Date.now()-w.t<36e5); mvSave(); }
+function omClose(){ if(!OM.busy) $('omm').classList.remove('on'); }
+function omOpen(){
+  if(!(window.Android&&Android.ownerMove)) return toast('앱을 새 버전으로 업데이트해 주세요');
+  const all=vtAll().filter(m=>VT.sel.has(m.id)), items=[...new Map(all.filter(m=>!/정도 쇼츠/.test(m.folder||'')).map(m=>[m.id,m])).values()], own=[...new Set(items.map(m=>m.owner))];
+  if(!all.length) return toast('이름을 바꿀 영상을 먼저 골라 주세요');
+  if(!items.length) return toast('만든 쇼츠는 영상 안에 이름이 들어 있어요. 원본 이름을 바꾼 다음 다시 만들어 주세요');
+  if(own.length>2) return toast('한 번에 두 명까지만 바꿀 수 있어요');
+  OM={items,own,to:'',busy:0,fin:null,skip:all.length-items.length}; omRender(); $('omm').classList.add('on');
+}
+const omTo=m=>OM.own.length===2?OM.own.find(n=>n!==m.owner):OM.to;
+function omRender(){
+  const sw=OM.own.length===2, b=$('om-go'); b.style.display='';
+  if(OM.fin){ $('om-body').innerHTML=OM.fin; b.style.display='none'; return; }
+  $('om-body').innerHTML=(sw?'':`<div class="rh" style="margin:0 2px">${esc(OM.own[0])} 영상이 아니라 누구 영상이에요?</div><input type="text" id="om-in" list="om-names" value="${esc(OM.to)}" placeholder="아이 이름" oninput="omSet(this.value)"><datalist id="om-names">${allNames().filter(n=>n!==OM.own[0]).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="sub" style="margin:0 2px">두 아이가 서로 바뀌었으면, 닫고 두 아이 영상을 같이 골라 주세요. 한 번에 바꿔 드려요.</div>`)
+    +`<div id="om-list">${omList()}</div>`+(OM.skip?`<div class="sub" style="margin:0 2px">만든 쇼츠 ${OM.skip}개는 안에 이름이 들어 있어서 빼 뒀어요. 바꾼 다음 다시 만들어 주세요.</div>`:'');
+  omBtn();
+}
+const omList=()=>OM.items.slice().sort((a,b)=>OM.own.indexOf(a.owner)-OM.own.indexOf(b.owner)||b.ms-a.ms).map(m=>`<div class="omr"><button class="omt" style="background-image:url(${m.thumb||''})" onclick="vtPlay('${m.id}')" aria-label="보기"><i>▶</i></button><span><s>${esc(m.owner)}</s><b>${esc(omTo(m)||'?')}</b><small>${esc(m.date||'')}${/태권도|줄넘기/.test(kindOf(m))?' · '+kindOf(m):''}</small></span></div>`).join('');
+function omSet(v){ OM.to=v.trim(); $('om-list').innerHTML=omList(); omBtn(); }
+function omBtn(){ const b=$('om-go'), sw=OM.own.length===2, ok=sw||(OM.to!==OM.own[0]&&allNames().includes(OM.to)); b.disabled=!!OM.busy||!ok; b.textContent=OM.busy?'바꾸는 중이에요':sw?`${OM.own[0]}, ${OM.own[1]} 서로 바꾸기`:ok?`${OM.to} 영상으로 바꾸기`:OM.to?'명단에 없는 이름이에요':'이름을 써 주세요'; }
+function omGo(){ if(OM.busy) return; const L=OM.items.map(m=>({id:String(m.id),from:m.owner,to:omTo(m)})); if(L.some(x=>!x.to||!allNames().includes(x.to))) return;
+  OM.busy=1; omBtn(); pushRoster(); if(!Android.ownerMove(JSON.stringify(L))){ OM.busy=0; omBtn(); toast('다른 이름을 바꾸는 중이에요. 잠시 뒤 다시 눌러 주세요'); } }
+window.onOwnerMoved=(done,fail)=>{
+  done=done||[]; OM.busy=0; const names=[...new Set(done.flatMap(x=>[x.from,x.to]))];
+  // 아직 정도필름 일이 남은 영상을 또 바꾸면, 새로 넣지 않고 마지막 이름으로 고쳐요
+  done.forEach(x=>{ const o=MVQ.find(q=>q.id===x.id); if(!o) MVQ.push({...x,n:0}); else if(!o.gone&&o.from===x.to) MVQ=MVQ.filter(q=>q!==o); else o.to=x.to; }); mvSave();
+  names.forEach(n=>{ delete VT.cache[n]; VT.wait.delete(n); if(S.vdone) delete S.vdone[n]; }); VT.sel.clear();
+  if(!done.length){ omBtn(); toast('이름을 바꾸지 못했어요'); loadKids(); return; }
+  // 이번 달 찍은 아이 목록: 맞는 아이는 넣고, 잘못 들어간 아이는 그 종류 영상이 하나도 없을 때만 빼요
+  const key=x=>x.month+'|'+x.kind, got={}; done.forEach(x=>(got[x.to]=got[x.to]||new Set()).add(key(x)));
+  const even=done.every(x=>(got[x.from]||new Set()).has(key(x)));
+  done.forEach(x=>{ if(x.kind==='수업') return; const l=MON[x.month]=MON[x.month]||[]; if(!l.includes(x.to)) l.push(x.to); }); try{ localStorage.setItem(MON_KEY,JSON.stringify(MON)); }catch(e){}
+  save(); if(window.Kakao&&Kakao.listKids){ KK.loaded=false; Kakao.listKids(JSON.stringify(allNames())); }
+  const ex=done.some(x=>x.kind!=='수업');
+  OM.fin=`<div class="omf"><b>영상 ${done.length}개 이름을 바꿨어요${fail?` · ${fail}개는 못 바꿨어요`:''}</b>${[...new Set(done.map(x=>`${x.from} → ${x.to}`))].map(t=>`<div>${esc(t)}</div>`).join('')}<div id="om-cloud" class="sub" style="margin-top:8px">정도필름에 올라간 영상이 있는지 보고 있어요</div></div>`
+    +(ex&&!even?`<div class="omf"><b>합격 처리도 한 번 봐 주세요</b><div class="sub">띠와 급은 저절로 안 바꿔요. 잘못 올라간 아이는 취소하고, 맞는 아이는 합격으로 눌러 주세요.</div><button class="btn" onclick="$('omm').classList.remove('on');pmOpen()">합격 처리 열기</button></div>`:'');
+  const sh=RVL.filter(x=>rvSt(x)==='up'&&rvWho(x).some(n=>done.some(d=>d.from===n&&x.ms>=d.ms)));
+  if(sh.length) OM.fin+=`<div class="omf"><b>정도필름에 올린 쇼츠 ${sh.length}개도 봐 주세요</b><div class="sub">바꾸기 전 이름으로 만든 쇼츠일 수 있어요. 틀린 것은 내리고 다시 만들어 주세요.</div><button class="btn" onclick="$('omm').classList.remove('on');rvOpen();rvF='up';rvRender()">올린 쇼츠 보기</button></div>`;
+  omRender(); mvRun(1);
+};
+let mvOn=false;
+/* 정도필름 자리 바꾸기: 잘못된 아이에게 올라간 영상을 먼저 지우고, 맞는 아이에게 올려요. 끊기면 남겨 뒀다가 다음에 이어서 */
+async function mvRun(show){
+  if(mvOn||!MVQ.length) return; mvOn=true; const say=t=>{ const e=$('om-cloud'); if(e) e.textContent=t; else if(show) toast(t); };
+  let moved=0, none=0, bad='', wait=0;
+  try{
+    const bucket=vaultBucket(); if(!bucket||!await atReady()){ say('출결 앱 연결이 안 돼서 정도필름은 아직 못 봤어요. 연결되면 저절로 이어서 해요'); return; }
+    const F=await import(AT_SDK+'firebase-storage.js'), st=F.getStorage(AT.db.app,'gs://'+bucket);
+    for(const q of [...MVQ]){
+      const a=INFO[q.from];
+      try{
+        if(!q.gone){
+          if(!a||!a.vidKey){ if(q.up) throw new Error(`${q.from} 영상함 번호가 없어요`); MVQ=MVQ.filter(x=>x!==q); mvSave(); none++; continue; }
+          // 올린 뒤에 심사 달이나 종류가 바뀌었을 수 있어서, 앞뒤 달과 모든 종류에서 같은 시각 영상을 찾아요
+          const y=+q.stamp.slice(0,4), m=+q.stamp.slice(4,6)-1, mons=[...new Set([q.month,...[-1,0,1].map(i=>monKey(new Date(y,m+i,1)))])];
+          const hit=(await Promise.all(mons.flatMap(mo=>Object.values(VAULT_KIND).map(async kk=>{ const p=`videos/${a.vidKey}/${mo}/${kk}/${q.stamp}.mp4`; try{ await F.getMetadata(F.ref(st,p)); return p; }catch(e){ if(e.code==='storage/object-not-found') return ''; throw e; } })))).filter(Boolean);
+          if(!hit.length){ MVQ=MVQ.filter(x=>x!==q); mvSave(); none++; continue; }
+          say(`정도필름에서 ${q.from} 자리에 있던 영상을 지우는 중이에요`);
+          for(const p of hit){ try{ await F.deleteObject(F.ref(st,p)); }catch(e){ if(e.code!=='storage/object-not-found') throw e; } if(edTok()) MVSW.push({p,t:Date.now()}); }
+          q.gone=1; mvSave();
+        }
+      }catch(e){ bad=e.message||String(e); q.n=(q.n||0)+1; mvSave(); }
+    }
+    for(const q of [...MVQ].filter(x=>x.gone)){
+      const b=INFO[q.to], k=VAULT_KIND[q.kind]||'class'; if(!b||!b.vidKey){ wait++; continue; }
+      if(MVQ.some(x=>!x.gone&&x.from===q.to&&x.stamp===q.stamp)) continue;   // 그 자리의 틀린 영상을 아직 못 지웠으면 기다려요
+      say(`정도필름에 ${q.to} 영상으로 다시 올리는 중이에요`);
+      const mid=String(q.id).replace(/[^0-9]/g,''), id=`m:${mid}:${q.to}`, p=`videos/${b.vidKey}/${q.month}/${k}/${q.stamp}.mp4`, token=await AT.user.getIdToken();
+      const r=await new Promise(res=>{ VAULT_WAIT[id]=res; Android.vaultUpload(id,q.uri,bucket,p,token,`jungdo2_${q.month}_${k}_${q.stamp}.mp4`,b.nm,q.kind,vaultEditOf({id})); });
+      if(r.ok){ MVQ=MVQ.filter(x=>x!==q); MVSW=MVSW.filter(w=>w.p!==p); mvSave(); moved++; try{ edVault(b,{name:q.to,kind:q.kind,month:q.month,stamp:q.stamp},p,bucket); }catch(e){} }
+      else { bad=r.msg||'올리지 못했어요'; q.n=(q.n||0)+1; mvSave(); }
+    }
+    const left=MVQ.length;
+    say(left?`정도필름 ${left}개는 아직 못 바꿨어요${wait?' (정도필름 번호가 없는 아이가 있어요)':''}. 앱을 켜 두거나 다음에 켜면 이어서 해요`:moved?`정도필름도 ${moved}개를 맞는 아이에게 옮겼어요`:'정도필름에는 올라간 적이 없어서 그대로 두면 돼요');
+    if(bad) console.log('mv',bad);
+  }catch(e){ say('정도필름은 아직 못 바꿨어요. 다음에 앱을 켜면 이어서 해요'); console.log('mv',e); }
+  finally{ mvOn=false; }
+}
+setTimeout(()=>mvRun(0),12000); setInterval(()=>{ if(document.hidden) return; if(MVQ.length) mvRun(0); else mvSweep(); },180000);
 /* 일괄 보내기 (한 방에 한꺼번에 · 또는 아이별로 차례로) */
 /* 12/7 고른 영상 지우기: 폰 휴지통으로 (30일 안에 갤러리 휴지통에서 되살릴 수 있어요) */
 let vtTrashIds=[];
