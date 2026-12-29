@@ -740,13 +740,16 @@ public class MainActivity extends Activity {
                 : rel.startsWith("Movies/" + ROOT + "/") ? "심사" : "수업";
     }
 
+    /** 앱이 '만든' 영상이 있는 폴더 → 찍은 원본으로 치지 않아요 (다시 편집 · 학부모 영상함 자동 게시에서 빠짐) */
+    private static boolean madeDir(String rel) { return rel != null && (rel.startsWith("Movies/정도 쇼츠") || rel.startsWith("Movies/정도 편집") || rel.startsWith("Movies/같이찍은원본")); }
+
     /** 자동 편집할 영상들: 명단 이름 폴더 영상 중 sinceMs 이후 */
     private List<JSONObject> autoTargets(long sinceMs, java.util.Set<String> only) throws Exception {
         List<JSONObject> out = new ArrayList<>();
         try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY, null, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
             if (c != null) while (c.moveToNext()) {
                 String rel = c.getString(1), disp = c.getString(8);
-                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
+                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || madeDir(rel) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
                 java.util.Set<String> owners = ownersOf(rel, disp);
                 if (owners.isEmpty()) continue;
                 long id = c.getLong(0), at = takenMs(c);
@@ -941,7 +944,7 @@ public class MainActivity extends Activity {
             JSONObject a = AutoEdit.read(this, mid);
             if (a != null) return "rope".equals(a.optString("cls"));
             try (Cursor c = getContentResolver().query(u, new String[]{MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
-                if (c != null && c.moveToFirst()) return "줄넘기".equals(folderKind(c.getString(0), c.getString(1)));
+                if (c != null && c.moveToFirst()) return madeDir(c.getString(0)) || "줄넘기".equals(folderKind(c.getString(0), c.getString(1)));
             }
         } catch (Exception ignored) {}
         return false;
@@ -1477,6 +1480,8 @@ public class MainActivity extends Activity {
 
         /** 12/29 올린 영상 직접 자르기: 한 개씩 자르기 화면을 열고, 다 자르면 갤러리 'Movies/정도 편집'에 저장 */
         @JavascriptInterface
+        public void cutAny2(final String uris, final String name, final String kind) { main.post(() -> { cutName = name == null ? "" : name.trim(); cutKind = "태권도".equals(kind) || "줄넘기".equals(kind) ? kind : "수업"; cutAny(uris); }); }
+        @JavascriptInterface
         public void cutAny(final String uris) {
             main.post(() -> {
                 try { JSONArray a = new JSONArray(uris); cutQ.clear(); cutDone.clear(); for (int k = 0; k < a.length(); k++) cutQ.add(Uri.parse(a.getString(k))); cutTotal = cutQ.size(); cutNext(); }
@@ -1509,7 +1514,13 @@ public class MainActivity extends Activity {
 
         /** 12/9 편집 결과(주소)를 폰 갤러리 'Movies/정도 쇼츠'에 저장 → window.onEditSaved(ok, msg) */
         @JavascriptInterface
-        public void editSave(final String url, final String fileName) {
+        public void editSave(final String url, final String fileName) { editSaveTo(url, fileName, ""); }
+        /** 12/29 종류 · 이름 폴더까지: Movies/정도 쇼츠/태권도/김도윤/김도윤_태권도_버전1_….mp4 */
+        @JavascriptInterface
+        public void editSaveTo(final String url, final String fileName, final String sub) {
+            StringBuilder sb = new StringBuilder("Movies/정도 쇼츠");
+            for (String g : String.valueOf(sub).split("/")) { g = g.replaceAll("[\\\\:*?\"<>|.]", "_").trim(); if (!g.isEmpty()) sb.append("/").append(g); }
+            final String dest = sb.toString();
             io.execute(() -> {
                 String err = "";
                 try {
@@ -1519,7 +1530,7 @@ public class MainActivity extends Activity {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Video.Media.DISPLAY_NAME, fileName);
                     v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-                    v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/정도 쇼츠");
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH, dest);
                     v.put(MediaStore.Video.Media.IS_PENDING, 1);
                     ContentResolver cr = getContentResolver();
                     Uri out = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
@@ -2028,7 +2039,7 @@ public class MainActivity extends Activity {
     /* ---------- 12/29 올린 영상 직접 자르기 ---------- */
     private final ArrayDeque<Uri> cutQ = new ArrayDeque<>();
     private final ArrayList<JSONObject> cutDone = new ArrayList<>();
-    private int cutTotal = 0;
+    private int cutTotal = 0; private String cutName = "", cutKind = "";
     private void cutNext() {
         if (cutQ.isEmpty()) {
             if (cutDone.isEmpty()) { toast("저장한 영상이 없어요"); return; }
@@ -2064,10 +2075,11 @@ public class MainActivity extends Activity {
     private void cutSaved(final ArrayList<Uri> outs) {
         js("window.vaultBar&&vaultBar('')");
         if (outs.isEmpty()) return;
-        new AlertDialog.Builder(this).setTitle(outs.size() + "개 저장했어요").setMessage("갤러리의 '정도 편집' 폴더에 있어요. 원본은 그대로예요.")
+        new AlertDialog.Builder(this).setTitle(outs.size() + "개 저장했어요").setMessage((cutName.isEmpty() ? "갤러리의 '정도 편집' 폴더에 있어요." : cutName + " · " + (cutKind.isEmpty() ? "수업" : cutKind) + " 앨범에 넣었어요.") + " 원본은 그대로예요.")
                 .setPositiveButton("확인", null).setNegativeButton("카톡으로 보내기", (d, w) -> { pendingText = ""; sendToKakao(outs, "video/*"); }).show();
     }
     private Uri saveCut(File f, String name) throws Exception {
+        if (!cutName.isEmpty()) { Uri a; try (InputStream in = new java.io.FileInputStream(f)) { a = copyToAlbum(in, cutName, "줄넘기".equals(cutKind) || "태권도".equals(cutKind) ? cutKind : "수업", System.currentTimeMillis()); } f.delete(); return a; }
         ContentValues v = new ContentValues();
         v.put(MediaStore.Video.Media.DISPLAY_NAME, name + ".mp4"); v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
         v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/정도 편집"); v.put(MediaStore.Video.Media.IS_PENDING, 1);
@@ -2725,7 +2737,7 @@ public class MainActivity extends Activity {
         try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY, null, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
             if (c != null) while (c.moveToNext()) {
                 String rel = c.getString(1), disp = c.getString(8);
-                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
+                if (rel == null || rel.startsWith("DCIM") || rel.startsWith(SHARE_DIR) || madeDir(rel) || (disp != null && (disp.startsWith("resync_") || disp.startsWith("jd_send_") || disp.startsWith("tmp_")))) continue;
                 java.util.Set<String> owners = ownersOf(rel, disp);
                 if (owners.isEmpty()) continue;
                 long id = c.getLong(0), at = takenMs(c);
