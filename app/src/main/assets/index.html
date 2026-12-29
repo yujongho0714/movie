@@ -226,6 +226,9 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 .rv{display:flex;gap:14px;background:var(--panel);border-radius:20px;padding:12px;flex:none}.rvt{flex:none;width:96px;height:128px;border:0;border-radius:14px;background:var(--soft) center/cover;display:grid;place-items:center}.rvt i{width:44px;height:44px;border-radius:50%;background:#000a;color:#fff;font-style:normal;display:grid;place-items:center;font-size:17px}.rvi{flex:1;min-width:0;display:flex;flex-direction:column}.rvi>b{font-size:18px}.rvi>span{font-size:14.5px;color:var(--sub);margin-top:2px}.rvi .abtn{margin-top:auto;padding-top:10px}.rvi .abtn .btn{min-height:44px;padding:0 13px;font-size:15px}.rvi input{margin-top:8px;min-height:44px!important}
 .nm .tag{border:0;padding:0;margin-left:7px;color:var(--sub);background:none!important;font-size:13px;font-weight:600}.kgr .nm .tag{display:block;margin:1px 0 0}.kgr .row{padding-top:8px;padding-bottom:8px}
 .qm{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--sub);font-size:20px;font-weight:800}.hd h1:has(+.qm){flex:0 1 auto}.hd .qm+.pill{margin-left:auto}.hpp{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent)!important;color:var(--accent-ink)!important;display:grid!important;place-items:center;margin:0!important}
+.slh{display:flex;align-items:center;gap:8px;margin:22px 2px 10px}.slh h2{margin:0;flex:1}.sld{position:relative;display:flex;align-items:center;min-height:44px;padding:0 15px;border-radius:99px;background:var(--soft);font-size:15px;font-weight:700}.sld input{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-height:0!important}.sld input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+.slc{width:100%;border:0;border-radius:20px;background:var(--panel);color:var(--ink);display:flex;align-items:center;gap:14px;text-align:left;padding:13px 16px;margin-bottom:8px;min-height:76px}.slc>b{flex:none;width:58px;font-size:24px;font-weight:800;letter-spacing:-.03em}.slc>span{flex:1;min-width:0}.slc em{font-style:normal;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}.slc u{text-decoration:none;font-size:12.5px;background:var(--accent);color:var(--accent-ink);border-radius:99px;padding:3px 9px}.slc i{display:block;font-style:normal;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.slc>span>s{display:block;height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.slc s s{display:block;height:100%;background:var(--ok);border-radius:9px}.slc small{flex:none;font-size:15px;font-weight:700;color:var(--sub)}.slc.now{background:var(--pick)}.slc.full small{color:var(--ok)}
+.slr{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);flex:none}.slr b{flex:1;font-size:17px}.slr span{font-size:15px;color:var(--sub);font-weight:600}.slr em{font-style:normal;font-size:14px;font-weight:700;color:var(--ok);width:34px;text-align:right}#slm .names{gap:0}
 .alsum{background:var(--panel);border-radius:18px;padding:16px;font-size:16px;line-height:1.55;margin-top:8px;flex:none}.alsum b{display:inline;font-size:18px}.alsum button{border:0;background:var(--soft);color:var(--ink);border-radius:12px;font-weight:700;font-size:14px;min-height:36px;padding:0 12px;margin-left:4px}#allm .rch{flex-wrap:wrap}#allm .rch button{min-height:44px;font-size:15px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
@@ -241,16 +244,25 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
     <button class="upc" onclick="aePick(false)"><span><b>있는 영상 올리기</b><i>안 찍어도 바로 편집해요</i></span><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="mode" id="modebox"></div>
     <div id="pendbox2"></div>
+    <div class="slh"><h2>시간별 심사 명단</h2><label class="sld"><span id="sl-day"></span><input type="date" id="sl-date" onchange="slDay(this.value)" aria-label="심사 날짜"></label></div>
+    <div id="sl-list"></div>
+    <div id="sl-more"></div>
     <div id="unshot-entry"></div>
     <div id="missed-banner"></div>
-    <input type="search" id="search" placeholder="이름 찾기" oninput="renderCheck()">
+  </section>
+
+  <!-- 명단 고치기 -->
+  <section id="v-edit">
+    <div class="hd"><button class="bk" onclick="edBack()" aria-label="뒤로"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ed-t"></h1></div>
+    <div class="sub" id="ed-s"></div>
+    <input type="search" id="search" placeholder="이름이나 초성으로 찾기" oninput="renderEdit()">
     <div class="tabs" id="tabs"></div>
     <div class="list" id="check-list"></div>
   </section>
 
   <!-- ② 촬영 -->
   <section id="v-shoot">
-    <div class="hd"><h1>찍을 아이</h1><button class="qm" onclick="hpOpen('shoot')" aria-label="사용법 영상">?</button></div>
+    <div class="hd"><h1 id="sh-t">찍을 아이</h1><button class="qm" onclick="hpOpen('shoot')" aria-label="사용법 영상">?</button></div>
     <div class="sub" id="shoot-sub"></div>
     <details class="opt songd"><summary>노래 <b id="songnow"></b></summary><div class="box" id="songbox"></div></details>
     <div id="pendbox"></div>
@@ -314,7 +326,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
         <select id="add-grade" style="margin-top:8px"></select>
         <button class="btn primary" onclick="addOne()">+ 추가</button>
         <button class="btn" onclick="resetRoster()">명단 처음 상태로 되돌리기</button>
-        <div class="sub" style="margin-top:8px">지울 때는 촬영 화면에서 이름을 길게 누르세요.</div>
+        <div class="sub" style="margin-top:8px">퇴관한 아이는 출결 앱에서 퇴관 처리하면 다음 달부터 빠져요.</div>
       </div>
     </details>
     <details id="sibbox">
@@ -347,7 +359,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
   <!-- 이번 달 안 찍은 명단 -->
   <section id="v-unshot">
     <div class="hd"><button class="bk" onclick="goUp()" aria-label="뒤로"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>안 찍은 아이</h1></div>
-    <div class="sub">전체 명단 중 선택한 달에 아직 촬영 기록이 없는 아이들이에요. 앱에서 촬영(✓)한 기록 기준이고, 매달 1일에 새로 시작돼요.</div>
+    <div class="sub">전체 명단 중 선택한 달에 아직 촬영 기록이 없는 아이들이에요. 앱에서 찍은 기록 기준이에요.</div>
     <div class="nav"><button class="btn" onclick="umonMove(-1)">이전 달</button><button class="btn" id="umon-label" style="font-weight:800" disabled></button><button class="btn" onclick="umonMove(1)">다음 달</button></div>
     <div id="unshot-body"></div>
   </section>
@@ -361,13 +373,11 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 </div>
 
 <!-- 하단 바 -->
-<div class="bar" id="bar-check"><div class="in">
-  <button class="btn" id="chk-clear" onclick="clearChecks()" style="flex:none;width:auto;padding:11px 16px">해제</button><span id="chk-info" hidden></span>
-  <button class="btn primary" id="start-btn" onclick="startShoot()">심사 시작 ▶</button>
-</div></div>
+<div class="bar" id="bar-check"></div>
+<div class="bar" id="bar-edit"><div class="in"><button class="btn" id="chk-clear" onclick="edFill()" style="flex:none;width:auto;padding:11px 16px"></button><button class="btn primary" id="start-btn" onclick="edSave()"></button></div></div>
 <div class="bar" id="bar-shoot"><div id="grpgo" style="display:none;max-width:720px;margin:0 auto 8px"></div><div class="in">
-  <button class="btn" onclick="backToCheck()" style="flex:none;width:auto;padding:11px 14px">체크 수정</button>
-  <button class="btn primary" onclick="nextSlot()">다음 타임 준비</button>
+  <button class="btn" onclick="backToCheck()" style="flex:none;width:auto;padding:11px 14px">명단 고치기</button>
+  <button class="btn primary" id="next-btn" onclick="nextSlot()">다음 타임 준비</button>
 </div></div>
 
 <div class="bar" id="bar-unshot"><div class="in">
@@ -381,6 +391,12 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 </div></div>
 <div class="bar" id="bar-make"></div><div class="bar" id="bar-set"></div>
 <nav id="nav"><button data-v="check" onclick="tabGo('check')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>촬영</span></button><button data-v="vault" onclick="tabGo('vault')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg><span>영상</span></button><button data-v="make" onclick="tabGo('make')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span>만들기</span></button><button data-v="set" onclick="tabGo('set')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>관리</span></button></nav>
+<div class="modal" id="slm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b id="slm-t" style="flex:1;font-size:21px"></b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="slEdit()">명단 고치기</button></div>
+  <div class="sub" id="slm-s" style="margin:8px 2px 0"></div><div class="names" id="slm-l"></div>
+  <button class="btn primary" id="slm-go" style="margin-top:12px;font-size:18px;min-height:58px" onclick="slStart()"></button></div></div>
+<div class="modal" id="bkm" style="z-index:236"><div class="sheet"><b id="bkm-t" style="font-size:21px"></b><div class="sub" style="margin:8px 2px 0">오늘 안 온 아이면 되돌리세요. 나중에 찍을 때 다시 올라가요.</div><div class="names" id="bkm-l"></div>
+  <button class="btn primary" id="bkm-go" style="margin-top:12px;font-size:18px;min-height:58px" onclick="bkGo()"></button><button class="btn" style="margin-top:8px" onclick="$('bkm').classList.remove('on')">합격 그대로 두기</button></div></div>
 <div class="modal" id="hpm" style="z-index:260" onclick="if(event.target===this)hpClose()"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b id="hp-t" style="flex:1;font-size:21px"></b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="hpClose()">닫기</button></div>
   <div id="hp-v"></div><div class="names" id="hp-l" style="gap:8px"></div></div></div>
@@ -490,16 +506,17 @@ const allNames=()=>GRADES.flatMap(g=>data[g]||[]);
 const byRoster=(a,b)=>{ const ga=GRADES.indexOf(gradeOf(a)), gb=GRADES.indexOf(gradeOf(b)); return ga-gb || a.localeCompare(b,'ko'); };
 const isMissed=n=>S.missed.some(m=>m.n===n);
 
-const UP={kakao:'vault',unshot:'check',missed:'check',vault:'check',make:'check',set:'check'};
+const UP={kakao:'vault',unshot:'check',missed:'check',vault:'check',make:'check',set:'check',edit:'check'};
 function goUp(){ go(UP[S.view]||'check'); }
 /* 아래 메뉴: 같은 단추를 또 누르면 맨 위로 */
 function tabGo(v){ if(S.view===v) return window.scrollTo({top:0,behavior:'smooth'}); if(v==='vault'&&window.Kakao) return openVault(); go(v); }
 /* 폰의 뒤로 가기: 열린 창 닫기 → 앞 화면 → 촬영. 촬영 화면에서만 앱이 닫혀요 */
-window.addEventListener('popstate',()=>{ const m=[...document.querySelectorAll('.modal.on')].pop();
-  if(m){ if(m.id==='kmodal') closeMedia(); else if(m.id==='autom') autoClose(); else if(m.id==='hpm') hpClose(); else m.classList.remove('on'); }
-  else if(UP[S.view]){ S.view=UP[S.view]; save(); render(); window.scrollTo(0,0); }
+window.addEventListener('popstate',()=>{ if(histB){ clearTimeout(histB); histB=0; return setTimeout(histFix,0); } const m=[...document.querySelectorAll('.modal.on')].pop();
+  if(m){ if(m.id==='kmodal') closeMedia(); else if(m.id==='autom') autoClose(); else if(m.id==='passm') pmClose(); else if(m.id==='hpm') hpClose(); else m.classList.remove('on'); }
+  else if(S.view==='edit') edBack(); else if(UP[S.view]){ S.view=UP[S.view]; save(); render(); window.scrollTo(0,0); }
   setTimeout(histFix,0); });
-function histFix(){ const need=S.view!=='check'&&S.view!=='shoot'||!!document.querySelector('.modal.on'); if(need&&!history.state) history.pushState({a:1},''); else if(!need&&history.state) history.back(); }
+function histFix(){ const need=S.view!=='check'&&S.view!=='shoot'||!!document.querySelector('.modal.on'); if(need&&!history.state) history.pushState({a:1},''); else if(!need&&history.state&&!histB){ histB=setTimeout(()=>{ histB=0; },400); history.back(); } }
+let histB=0;
 new MutationObserver(histFix).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 function mkKid(){ if(VT.sel.size) return mkPick(); tabGo('vault'); toast('아이 영상을 고르고 [만들기]를 눌러 주세요'); }
 function mkPick(){ if(!VT.sel.size) return toast('영상을 먼저 골라 주세요'); $('mkm').classList.add('on'); }
@@ -507,69 +524,116 @@ function themeSet(){ let t='light'; try{ t=localStorage.getItem('jd2_theme')||'l
 function themeFlip(){ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; try{ localStorage.setItem('jd2_theme',t); }catch(e){} themeSet(); }
 function sndSt(){ let o=false; try{ o=localStorage.getItem('jd2-sound')==='off'; }catch(e){} $('snd-st').textContent=o?'꺼짐':'켜짐'; return o; }
 function sndFlip(){ const o=sndSt(); try{ o?localStorage.removeItem('jd2-sound'):localStorage.setItem('jd2-sound','off'); }catch(e){} sndSt(); }
-function renderSet(){ renderExMon(); try{ renderAtt(); }catch(e){} $('rcnt').textContent=allNames().length+'명'; sndSt(); themeSet(); }
+function renderSet(){ renderExMon(); try{ renderAtt(); }catch(e){} $('rcnt').textContent=allNames().length+'명'; sndSt(); themeSet(); $('add-grade').innerHTML=GRADES.map(g=>`<option>${g}</option>`).join(''); }
 function go(v){ S.view=v; save(); render(); window.scrollTo(0,0); }
 let ROSTER_SENT='';function pushRoster(){ try{ const j=JSON.stringify(allNames()); if(j!==ROSTER_SENT&&window.Android&&Android.roster){ Android.roster(j); ROSTER_SENT=j; } }catch(e){} }
 function render(){ pushRoster();
   const V=S.view, nav=['check','vault','make','set'].includes(V); $('nav').style.display=nav?'flex':'none'; document.body.classList.toggle('nv',nav); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); setTimeout(histFix,0);
-  ['check','shoot','missed','unshot','kakao','vault','make','set'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
-  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else if(S.view==='make'){ autoLoad(); autoPanel(); rvLoad(); } else if(S.view==='set') renderSet(); else renderMissed();
+  ['check','edit','shoot','missed','unshot','kakao','vault','make','set'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
+  if(S.view==='check') renderCheck(); else if(S.view==='edit') renderEdit(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else if(S.view==='make'){ autoLoad(); autoPanel(); rvLoad(); } else if(S.view==='set') renderSet(); else renderMissed();
 }
 
 /* ---------- ① 체크 ---------- */
-function renderCheck(){ exSeenAdd();
+/* 12/29 시간별 심사 명단: 날짜 → 시간(1:30 … 6:30) → 아이들. 명단을 먼저 정하고 그 시간을 눌러 한 명씩 찍든 같이 찍든 해요.
+   S.sl[심사 달][tkd|jump][날짜][시간]=[이름] · S.shot2[심사 달][tkd|jump]=[찍은 아이] */
+const SLT=['13:30','14:30','15:30','16:30','17:30','18:30'], slT=t=>{ const [h,m]=t.split(':'); return `${h>12?h-12:h}:${m}`; }, dKey=(d=new Date())=>`${monKey(d)}-${String(d.getDate()).padStart(2,'0')}`, dLab=k=>{ const [y,m,d]=k.split('-').map(Number); return `${m}월 ${d}일 ${'일월화수목금토'[new Date(y,m-1,d).getDay()]}`; };
+const slMode=()=>S.mode==='jump'?'jump':'tkd';
+function slRoot(){ const mk=exMon(), a=S.sl=S.sl||{}, b=a[mk]=a[mk]||{}; return b[slMode()]=b[slMode()]||{}; }
+function slOf(d,t){ return ((slRoot()[d]||{})[t]||[]).filter(n=>allNames().includes(n)); }
+function shotSet(md=slMode()){ const a=S.shot2=S.shot2||{}, b=a[exMon()]=a[exMon()]||{}; return b[md]=b[md]||[]; }
+function shotAdd(n){ const l=shotSet(); if(!l.includes(n)) l.push(n); }
+/* 온 시각 → 몇 시 수업인지: 수업 40분 전 ~ 시작 20분 뒤 */
+const slotAt=ms=>{ const d=new Date(ms), m=d.getHours()*60+d.getMinutes(), i=Math.floor((m-770)/60); return i>=0&&i<SLT.length&&m>=770?SLT[i]:null; };
+let slD=dKey(), slDt=dKey(), SLC=null, E={d:null,t:null,sel:new Set(),from:'check'};
+const nowSlot=()=>slD===dKey()?slotAt(Date.now()):null;
+function slDay(v){ if(/^\d{4}-\d{2}-\d{2}$/.test(v)){ slD=v; renderCheck(); } }
+function renderCheck(){
+  if(slDt!==dKey()){ slDt=slD=dKey(); }
   renderMode(); try{ renderAtt(); }catch(e){}
-  const total=allNames().length;
-  $('tabs').innerHTML=['전체',...GRADES].map(g=>{
-    const n=g==='전체'?total:(data[g]||[]).length, c=(g==='전체'?S.checked:S.checked.filter(x=>gradeOf(x)===g)).length;
-    return `<button class="tab ${tab===g?'active':''}" onclick="setTab('${g}')">${g}<small>${c?c+'/':''}${n}</small></button>`;
-  }).join('');
-  $('add-grade').innerHTML=GRADES.map(g=>`<option>${g}</option>`).join('');
-  const kw=$('search').value.trim(); let html='';
-  (tab==='전체'?GRADES:[tab]).forEach(g=>{
-    const arr=(data[g]||[]).filter(n=>!kw||n.includes(kw)).sort((a,b)=>a.localeCompare(b,'ko'));
-    if(!arr.length) return;
-    if(tab==='전체') html+=`<div class="grade">${g}</div>`;
-    html+='<div class="kgr">'+arr.map(n=>{ const on=S.checked.includes(n);
-      return `<div class="row ${on?'on':''}" data-n="${enc(n)}" data-g="${g}"><span class="nm">${esc(n)}${beltTag(n)}</span>${isMissed(n)?'<span class="tag">못 찍음</span>':''}<span class="chk">${on?'✓':''}</span></div>`; }).join('')+'</div>';
-  });
-  $('check-list').innerHTML=html||'<div class="empty">조건에 맞는 원생이 없어요.</div>';
-  $('chk-info').textContent=S.checked.length+'명';
-  $('start-btn').disabled=S.checked.length===0||!S.mode;
-  $('start-btn').textContent=S.mode?`${S.checked.length}명 ${MODE_N[S.mode]} 촬영 시작`:'위에서 태권도나 줄넘기를 골라 주세요';
+  $('expill').textContent=exLabel(exMon()); $('sl-date').value=slD; $('sl-day').textContent=slD===dKey()?`오늘 (${dLab(slD)})`:dLab(slD);
+  const shot=shotSet(), now=nowSlot(), all=SLT.map(t=>[t,slOf(slD,t)]), sum=all.reduce((a,x)=>a+x[1].length,0);
+  if(!S.mode){ $('sl-list').innerHTML='<div class="empty">위에서 태권도나 줄넘기를 먼저 골라 주세요</div>'; $('sl-more').innerHTML=''; }
+  else{
+    $('sl-list').innerHTML=(sum?'':`<button class="allb" style="margin:0 0 10px" onclick="slFill()"><span><b>출석 기록으로 명단 채우기</b><i>이 요일에 오는 시간대로 나눠 넣어요</i></span></button>`)+
+      all.map(([t,l])=>{ const k=l.filter(n=>shot.includes(n)).length, p=l.length?k/l.length:0; return `<button class="slc ${t===now?'now':''} ${l.length&&k===l.length?'full':''}" onclick="slOpen('${t}')"><b>${slT(t)}</b><span><em>${l.length?`${l.length}명`:'명단 없음'}${t===now?'<u>지금</u>':''}</em><i>${l.length?l.map(plainName).map(esc).join(', '):'눌러서 아이를 넣어요'}</i>${l.length?`<s><s style="width:${p*100}%"></s></s>`:''}</span><small>${l.length?k===l.length?'다 찍음':`${k} / ${l.length}`:''}</small></button>`; }).join('');
+    const inAny=new Set(Object.values(slRoot()).flatMap(o=>Object.values(o).flat())), out=allNames().filter(n=>!inAny.has(n)&&!shot.includes(n)).length, wait=slMode()==='jump'?slWait().length:0;
+    $('sl-more').innerHTML=(wait?`<button class="ln big" onclick="slPass()"><span>줄넘기 합격 처리할 아이 <b>${wait}명</b><small>합격하면 급이 한 단계 올라가요 (5급 → 4급)</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'')+
+      (sum?`<button class="ln" onclick="slFill()"><span>출석 기록으로 빠진 아이 채우기</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'')+
+      (sum&&out?`<button class="ln" onclick="edOpen(null,'none')"><span>어느 시간에도 없는 아이 <b>${out}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'')+
+      `<button class="ln" onclick="edOpen(null)"><span>명단 없이 바로 골라서 찍기</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  }
   const um=unshotList(exMon()).length;
   $('unshot-entry').innerHTML=`<button class="ln" onclick="umon=exMon();go('unshot')"><span>${exLabel(exMon())} 안 찍은 아이 <b>${um}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
-  $('missed-banner').innerHTML=S.missed.length?`<button class="ln" onclick="go('missed')"><span>앞 타임에서 못 찍은 아이 <b>${S.missed.length}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'';
-  $('expill').textContent=exLabel(exMon()); $('chk-clear').style.display=S.checked.length?'':'none'; $('bar-check').classList.toggle('none',!S.checked.length);
+  $('missed-banner').innerHTML=S.missed.length?`<button class="ln" onclick="go('missed')"><span>앞 시간에서 못 찍은 아이 <b>${S.missed.length}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'';
 }
-function setTab(g){ tab=g; renderCheck(); }
-function clearChecks(){ if(!S.checked.length) return; if(confirm('체크를 모두 해제할까요?')){ S.checked=[]; save(); renderCheck(); } }
-
-$('check-list').addEventListener('pointerdown',e=>{
-  const r=e.target.closest('.row'); if(!r) return; longFired=false;
-  pressT=setTimeout(()=>{ longFired=true; const n=dec(r.dataset.n);
-    if(confirm(`"${n}" 을(를) 명단에서 삭제할까요?`)){ data[r.dataset.g]=data[r.dataset.g].filter(x=>x!==n); S.checked=S.checked.filter(x=>x!==n); save(); renderCheck(); } },700);
-});
-['pointerup','pointermove','pointercancel'].forEach(ev=>$('check-list').addEventListener(ev,()=>{ if(pressT){ clearTimeout(pressT); pressT=null; } }));
-$('check-list').addEventListener('click',e=>{
-  const r=e.target.closest('.row'); if(!r) return;
-  if(longFired){ longFired=false; return; }
-  const n=dec(r.dataset.n), i=S.checked.indexOf(n);
-  if(i>=0) S.checked.splice(i,1); else S.checked.push(n);
-  save(); renderCheck();
-});
+/* 출석 기록: 같은 요일 최근 네 번 + 그날. 원생마다 가장 자주 온 시간 (그날 이미 왔으면 그 시간) */
+async function slLoad(d){
+  if(SLC&&SLC.d===d&&Date.now()-SLC.at<60e3) return SLC;
+  if(!await atReady()){ toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return null; }
+  const base=new Date(d+'T12:00:00'), days=[0,7,14,21,28].map(k=>dKey(new Date(+base-k*864e5))), F=AT.fs, id2={}; Object.entries(SID).forEach(([n,i])=>id2[i]=n);
+  const sn=await F.getDocs(F.query(F.collection(AT.db,'events'),F.where('day','in',days))), first={}, cnt={}, today={};
+  sn.forEach(q=>{ const v=q.data(); if(v.type!=='IN'||!v.clientTime||!id2[v.studentId]) return; const k=v.studentId+'|'+v.day; if(!first[k]||v.clientTime<first[k]) first[k]=v.clientTime; });
+  Object.entries(first).forEach(([k,ms])=>{ const [id,day]=k.split('|'), n=id2[id], t=slotAt(ms); if(!t) return; if(day===d) today[n]=[t,ms]; const c=cnt[n]=cnt[n]||{}; c[t]=(c[t]||0)+1+(day===days[1]?.5:0); });
+  const pick={}; Object.entries(cnt).forEach(([n,c])=>pick[n]=today[n]?today[n][0]:Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]);
+  return SLC={d,at:Date.now(),pick,today};
+}
+async function slFill(){
+  toast('출석 기록을 읽는 중이에요'); let c; try{ c=await slLoad(slD); }catch(e){ return toast('출석 기록을 못 읽었어요: '+(e.code||e.message)); } if(!c) return;
+  const R=slRoot(), day=R[slD]=R[slD]||{}, has=new Set(Object.values(day).flat()), shot=shotSet(); let k=0;
+  Object.entries(c.pick).sort((a,b)=>byRoster(a[0],b[0])).forEach(([n,t])=>{ if(has.has(n)||shot.includes(n)||!allNames().includes(n)) return; (day[t]=day[t]||[]).push(n); k++; });
+  save(); if(S.view==='edit'&&E.t){ slOf(E.d,E.t).forEach(n=>E.sel.add(n)); renderEdit(); } else renderCheck();
+  toast(k?`${k}명을 시간별로 넣었어요. 눌러서 확인해 주세요`:'더 넣을 아이가 없어요');
+}
+function slOpen(t){ const l=slOf(slD,t); E.d=slD; E.t=t; if(!l.length) return edOpen(t); slSheet(); $('slm').classList.add('on'); }
+function slSheet(){ const l=slOf(E.d,E.t).sort(byRoster), shot=shotSet(), md=slMode(), rest=l.filter(n=>!shot.includes(n)), up=l.filter(n=>!pmSkip(n,md)&&!pmNext(n,md).keep).length;
+  $('slm-t').textContent=`${slT(E.t)} ${MODE_N[md]} ${l.length}명`;
+  $('slm-s').innerHTML=md==='tkd'?(up?`촬영을 시작하면 <b>${up}명 띠가 한 단계 올라가고</b> 통합관리에도 바로 들어가요. 안 볼 아이는 명단에서 먼저 빼 주세요.`:'이 명단에는 띠가 올라갈 아이가 없어요.'):'다 찍고 나서 합격할 아이를 고르면 급이 올라가고(숫자가 하나 줄어요) 통합관리에도 바로 들어가요.';
+  $('slm-l').innerHTML=l.map(n=>{ const d=pmDone(n,md), rc=pmRec(n,md)||{}; return `<div class="slr"><b>${esc(n)}</b><span>${d?`${esc(rc.from||'')} → ${esc(rc.to||'')} 처리됨`:pmSkip(n,md)?'합격 취소됨':esc(pmNext(n,md).t)}</span><em>${shot.includes(n)?'찍음':''}</em></div>`; }).join('');
+  $('slm-go').textContent=rest.length?`${rest.length}명 촬영 시작`:'다 찍었어요 · 다시 찍기'; }
+function slStart(){ $('slm').classList.remove('on'); const l=slOf(E.d,E.t); S.slot={d:E.d,t:E.t}; S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); GRP=false; GSEL=[]; startShoot(); }
+function slEdit(){ $('slm').classList.remove('on'); edOpen(E.t); }
+/* 명단 고치기: t=시간 (없으면 명단 없이 바로 고르기) */
+function edOpen(t,tb,from='check',sel){ E={d:from==='shoot'&&S.slot?S.slot.d:slD,t,from,sel:new Set(sel||(t?slOf(from==='shoot'&&S.slot?S.slot.d:slD,t):[]))}; tab=tb||'전체'; $('search').value=''; go('edit'); if(E.d===dKey()&&AT.db) slLoad(E.d).then(()=>S.view==='edit'&&renderEdit()).catch(()=>{}); }
+function edBack(){ if(E.from==='shoot'){ S.view='shoot'; } else S.view='check'; save(); render(); window.scrollTo(0,0); }
+function edOther(n){ const day=slRoot()[E.d]||{}; return SLT.find(t=>t!==E.t&&(day[t]||[]).includes(n)); }
+function renderEdit(){
+  const td=SLC&&SLC.d===E.d&&E.d===dKey()?SLC.today:null, inAny=new Set(Object.values(slRoot()).flatMap(o=>Object.values(o).flat())), shot=shotSet();
+  $('ed-t').textContent=E.t?`${slT(E.t)} 명단`:'골라서 찍기'; $('ed-s').textContent=E.t?`${dLab(E.d)} ${MODE_N[slMode()]} 심사예요. 볼 아이만 노랗게 해 주세요.`:'찍을 아이를 눌러 주세요.';
+  const T={}; if(td) T['온 아이']=allNames().filter(n=>td[n]&&(!E.t||td[n][0]===E.t)); if(!E.t||tab==='none') T['없는 아이']=allNames().filter(n=>!inAny.has(n)&&!shot.includes(n));
+  if(tab==='none') tab='없는 아이'; if(!T[tab]&&!GRADES.includes(tab)) tab='전체';
+  $('tabs').innerHTML=['전체',...Object.keys(T),...GRADES].map(g=>{ const l=T[g]||(g==='전체'?allNames():data[g]||[]), c=l.filter(n=>E.sel.has(n)).length; return `<button class="tab ${tab===g?'active':''}" onclick="setTab('${g}')">${g==='온 아이'?(E.t?'이 시간에 온 아이':'오늘 온 아이'):g==='없는 아이'?'시간 없는 아이':g}<small>${c?c+'/':''}${l.length}</small></button>`; }).join('');
+  const kw=$('search').value.trim(); let h='';
+  GRADES.forEach(g=>{ if(GRADES.includes(tab)&&tab!==g) return; const l=(data[g]||[]).filter(n=>(!T[tab]||T[tab].includes(n))&&(!kw||kMatch(n,kw))).sort((a,b)=>a.localeCompare(b,'ko')); if(!l.length) return;
+    h+=`<div class="grade">${g}</div><div class="kgr">`+l.map(n=>{ const on=E.sel.has(n), o=E.t&&edOther(n); return `<div class="row ${on?'on':''}" data-n="${enc(n)}" data-g="${g}"><span class="nm">${esc(n)}${shot.includes(n)?'<span class="tag">이번 심사 찍음</span>':o?`<span class="tag" style="color:var(--accent);font-weight:700">${slT(o)} 명단에 있음</span>`:beltTag(n)}</span><span class="chk">${on?'✓':''}</span></div>`; }).join('')+'</div>'; });
+  $('check-list').innerHTML=h||'<div class="empty">조건에 맞는 원생이 없어요.</div>';
+  $('chk-clear').textContent=E.t?'출석으로 채우기':'모두 해제'; $('start-btn').textContent=E.t?`${E.sel.size}명 저장`:`${E.sel.size}명 촬영 시작`; $('start-btn').disabled=!E.t&&!E.sel.size; $('chk-clear').style.display=E.t||E.sel.size?'':'none';
+}
+/* 이 시간에 온 아이만 채우기 */
+async function edFill(){ if(!E.t){ E.sel.clear(); return renderEdit(); }
+  toast('출석 기록을 읽는 중이에요'); let c; try{ c=await slLoad(E.d); }catch(e){ return toast('출석 기록을 못 읽었어요: '+(e.code||e.message)); } if(!c) return;
+  let k=0; Object.entries(c.pick).forEach(([n,t])=>{ if(t===E.t&&!E.sel.has(n)&&!edOther(n)&&!shotSet().includes(n)&&allNames().includes(n)){ E.sel.add(n); k++; } }); renderEdit(); toast(k?`${k}명을 넣었어요. 저장을 눌러 주세요`:'더 넣을 아이가 없어요'); }
+function edSave(){ const l=[...E.sel].filter(n=>allNames().includes(n)).sort(byRoster);
+  if(!E.t){ if(!l.length) return; if(E.from==='shoot'){ S.checked=l; S.done=S.done.filter(n=>l.includes(n)); S.view='shoot'; save(); render(); return autoPassOnShoot(); } S.slot=null; S.checked=l; S.done=[]; return startShoot(); }
+  const old=slOf(E.d,E.t), R=slRoot(), day=R[E.d]=R[E.d]||{}, mv=l.filter(edOther); SLT.forEach(t=>{ if(t!==E.t&&day[t]) day[t]=day[t].filter(n=>!E.sel.has(n)); }); day[E.t]=l;
+  if(E.from==='shoot'){ S.checked=[...l]; S.done=l.filter(n=>shotSet().includes(n)); S.view='shoot'; save(); render(); window.scrollTo(0,0); autoPassOnShoot(); if(S.mode==='tkd') (async()=>{ for(const n of old.filter(n=>!l.includes(n)&&!shotSet().includes(n)&&(pmRec(n,'tkd')||{}).res==='합격')) await pmCancel(n,'tkd',false,'못 찍음'); })(); } else { S.view='check'; save(); render(); }
+  toast(mv.length?`${l.length}명 저장했어요. ${mv.length}명은 다른 시간에서 옮겨 왔어요`:`${slT(E.t)} 명단 ${l.length}명 저장했어요`); }
+/* 줄넘기: 찍었는데 아직 합격을 안 정한 아이 */
+const slWait=()=>shotSet('jump').filter(n=>SID[n]&&!pmRec(n,'jump')&&!((S.jno||{})[exMon()]||[]).includes(n));
+function slPass(only){ const l=(only||slWait()).filter(n=>slWait().includes(n)); if(!l.length) return; pmOpen(); PM.mode='jump'; PM.sel.jump=new Set(l); pmRender(); }
+function setTab(g){ tab=g; renderEdit(); }
+$('check-list').addEventListener('click',e=>{ const r=e.target.closest('.row'); if(!r) return; const n=dec(r.dataset.n); E.sel.has(n)?E.sel.delete(n):E.sel.add(n); renderEdit(); });
 $('check-list').addEventListener('contextmenu',e=>e.preventDefault());
 
 function addOne(){
   const v=$('add-input').value.trim(), g=$('add-grade').value; if(!v) return;
   if(!data[g].includes(v)) data[g].push(v);
-  $('add-input').value=''; save(); renderCheck(); toast(`${v} 추가했어요`);
+  $('add-input').value=''; save(); render(); toast(`${v} 추가했어요`);
 }
-function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 되돌릴까요?')) return; data=JSON.parse(JSON.stringify(ROSTER)); save(); renderCheck(); }
+function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 되돌릴까요?')) return; data=JSON.parse(JSON.stringify(ROSTER)); save(); render(); }
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ exPush(); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사</button>`).join('')+`<p>${S.mode==='tkd'?'촬영을 시작하면 합격 처리되고 띠가 올라가요':S.mode==='jump'?'합격은 관리에서 명단으로 처리해요':'어떤 심사인지 먼저 골라 주세요'}</p>`; }
+function renderMode(){ exPush(); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사</button>`).join('')+`<p>${S.mode==='tkd'?'촬영을 시작하면 합격 처리되고 띠가 한 단계 올라가요':S.mode==='jump'?'다 찍고 합격할 아이를 고르면 급이 올라가요 (5급 → 4급)':'어떤 심사인지 먼저 골라 주세요'}</p>`; }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
 /* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
 function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
@@ -724,7 +788,7 @@ function pmOpen(){
     if(md==='tkd'){ PM.seen=PM.seen||{}; PM.seen[md]=PM.seen[md]||new Set(); pmNames(md).forEach(n=>{ if(!PM.seen[md].has(n)){ PM.seen[md].add(n); if(!pmDone(n,md)) PM.sel[md].add(n); } }); } });
   PM.mode=S.mode==='jump'?'jump':'tkd'; $('passm').classList.add('on'); pmRender();
 }
-function pmClose(){ $('passm').classList.remove('on'); }
+function pmClose(){ $('passm').classList.remove('on'); if(S.view==='check') renderCheck(); }
 function pmMode(m){ PM.mode=m; pmRender(); }
 function pmAll(on){ const L=pmNames(PM.mode).filter(n=>!pmDone(n,PM.mode)); PM.sel[PM.mode]=new Set(on?L:[]); pmRender(); }
 function pmRender(){
@@ -739,15 +803,17 @@ function pmRender(){
   $('pm-list').querySelectorAll('[data-pmx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); pmCancel(dec(b.dataset.pmx),md); });
   $('pm-list').querySelectorAll('[data-pm]').forEach(c=>c.onchange=()=>{ const n=dec(c.dataset.pm); c.checked?sel.add(n):sel.delete(n); pmRender(); });
   const k=[...sel].filter(n=>!pmDone(n,md)).length;
-  $('pm-go').textContent=k?`${md==='tkd'?'태권도':'줄넘기'} ${k}명 합격 처리`:'체크한 아이가 없어요'; $('pm-go').disabled=!k;
+  const kc=[...PM.sel[md]].filter(n=>!pmNext(n,md).keep).length; $('pm-go').textContent=k?`${k}명 합격 처리 · ${kc}명 ${md==='tkd'?'띠':'급'} 올리기`:'체크한 아이가 없어요'; $('pm-go').disabled=!k;
 }
 /* 합격 취소: 띠·급을 합격 전으로 되돌리고 심사 기록은 '취소'로 남김 (다른 곳에서 그 뒤에 또 바꿨으면 띠는 안 건드림) */
-async function pmCancel(n,md){
+/* 못 찍어서 되돌린 아이는 다음에 찍을 때 다시 올라가요. 관리에서 일부러 취소한 아이는 안 올라가요 */
+const pmSkip=(n,md)=>{ const r=pmRec(n,md); return !!r&&!(r.res==='취소'&&r.cancelSrc==='못 찍음'); };
+async function pmCancel(n,md,quiet,src){
   const sid=SID[n], mk=exMon(), r=pmRec(n,md); if(!sid||!r) return;
-  if(!confirm(`${n} ${md==='tkd'?'태권도':'줄넘기'} 합격을 취소할까요?\n${r.to||''} → ${r.from||''} 로 되돌려요.`)) return;
+  if(!quiet&&!confirm(`${n} ${md==='tkd'?'태권도':'줄넘기'} 합격을 취소할까요?\n${r.to||''} → ${r.from||''} 로 되돌려요.`)) return;
   try{ if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요');
     const ref=AT.fs.doc(AT.db,'students',sid), d=await AT.fs.getDoc(ref); if(!d.exists()) return; const v=d.data(), del=AT.fs.deleteField();
-    const up={exams:{[mk]:{[md]:{...r,res:'취소',was:r.res,cancelAt:Date.now(),cancelSrc:'무비앱'}}}};
+    const up={exams:{[mk]:{[md]:{...r,res:'취소',was:r.res,cancelAt:Date.now(),cancelSrc:src||'무비앱'}}}};
     if(r.res==='합격'&&r.from){
       if(md==='jump'){ if(String(v.jumpGrade||'').trim()===r.to){ up.jumpGrade=r.from; up.jumpAt=Date.now(); } else toast(`${n} 줄넘기 급이 그사이 ${v.jumpGrade}(으)로 바뀌어서 급은 그대로 뒀어요`); }
       else{ if(normBelt(v.belt)===r.to){ up.belt=r.from; up.beltManual=true; up.beltAt=Date.now(); } else toast(`${n} 띠가 그사이 ${v.belt}(으)로 바뀌어서 띠는 그대로 뒀어요`); }
@@ -763,7 +829,7 @@ async function pmCancel(n,md){
 /* 12/14 태권도: 명단에 넣고 [촬영 시작]을 누르면 그 아이들은 바로 합격 처리 (안 될 아이는 나중에 취소) */
 async function autoPassOnShoot(){
   if(S.mode!=='tkd') return;
-  const mk=exMon(), L=S.checked.filter(n=>SID[n]&&!pmRec(n,'tkd')&&!PROMO.some(p=>p.n===n&&p.mode==='tkd'&&p.ex===mk&&!p.ok));
+  const mk=exMon(), L=S.checked.filter(n=>SID[n]&&!pmSkip(n,'tkd')&&!PROMO.some(p=>p.n===n&&p.mode==='tkd'&&p.ex===mk&&!p.ok));
   if(!L.length) return;
   if(!await atReady()){ toast('출결 앱 연결이 안 돼서 합격 처리는 못 했어요 (관리 › 출결 앱 연결)'); return; }
   L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:'tkd',ex:mk}; PROMO.push({n,mode:'tkd',ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
@@ -775,6 +841,7 @@ async function pmGo(){
   const md=PM.mode, mk=exMon(), L=[...PM.sel[md]].filter(n=>!pmDone(n,md)); if(!L.length) return;
   if(!confirm(`${exLabel(mk)} ${md==='tkd'?'태권도':'줄넘기'} ${L.length}명을 합격 처리할까요?\n${md==='tkd'?'띠':'줄넘기 급'}이 한 단계씩 올라가고(국기원·주니어 대상은 그대로), 통합관리 띠 체크 · 심사 기록 · 심사발표에 바로 반영돼요.\n나중에 영상을 올려도 이번 회차에는 다시 올라가지 않아요.`)) return;
   if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
+  if(md==='jump'){ const o=S.jno=S.jno||{}; o[mk]=[...new Set([...(o[mk]||[]).filter(n=>!L.includes(n)),...slWait().filter(n=>!L.includes(n))])]; save(); }
   L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:md,ex:mk}; PROMO.push({n,mode:md,ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
   atSet('jd2_pass_v1',PASS); atSet('jd2_promo_v1',PROMO);
   $('pm-go').disabled=true; $('pm-go').textContent='저장 중…';
@@ -868,11 +935,12 @@ function exSeenAdd(){
 function renderShoot(){
   renderSongs();
   exSeenAdd();
+  const sl=S.slot; $('sh-t').textContent=sl?`${slT(sl.t)} 찍을 아이`:'찍을 아이'; $('next-btn').textContent=sl?`${slT(sl.t)} 촬영 끝내기`:'촬영 끝내기';
   const list=S.checked.filter(n=>allNames().includes(n));
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
   $('shoot-sub').innerHTML=window.Android
-    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (명단 아이들은 촬영 시작 때 합격 처리됐어요 · 안 될 아이는 [관리 › 합격 처리]에서 취소)':S.mode==='jump'?' (줄넘기 합격은 [관리 › 합격 처리]에서)':''}. 중간에 취소하면 저장 안 돼요.`
+    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (명단 아이들은 촬영 시작 때 합격 처리됐어요 · 안 될 아이는 [관리 › 합격 처리]에서 취소)':S.mode==='jump'?' (다 찍고 끝내기를 누르면 합격할 아이를 골라요)':''}. 중간에 취소하면 저장 안 돼요.`
     :'이름을 누르면 카메라가 열려요. 촬영 후 확인을 누르면 <b>이름_날짜시각.mp4</b>로 저장돼요.';
   $('prog-text').textContent=`촬영 ${done.length} / ${list.length}명 완료`;
   $('prog-bar').style.width=(list.length?done.length/list.length*100:0)+'%';
@@ -880,7 +948,7 @@ function renderShoot(){
   const row=(n,d)=>`<div class="row ${d?'done':''} ${GRP&&gi(n)>=0?'gon':''}" data-n="${enc(n)}">${GRP?`<span class="gn ${gi(n)>=0?'c'+gi(n):'off'}">${gi(n)>=0?gi(n)+1:''}</span>`:''}<span class="nm">${esc(n)}${judgeTag(n)}${PASS[n]&&PASS[n].day===todayK()?'':beltTag(n)}${PASS[n]&&PASS[n].day===todayK()?`<span class="pass ${PASS[n].keep?'keep':''}">${esc(PASS[n].res)}</span>`:''}</span>${counts[n]?`<span class="cnt">✓${counts[n]}</span>`:''}${d&&window.Kakao?(sentToday(n)?`<button class="kk" data-kk="${enc(n)}" style="background:var(--soft);border-color:var(--ok);color:var(--ok)">보냄</button>`:`<button class="kk" data-kk="${enc(n)}">카톡</button>`):''}<span class="go">${GRP?(gi(n)>=0?'빼기':'고르기'):d?'다시 촬영 ›':'촬영 ›'}</span></div>`;
   let html='';
   if(pend.length) html+=`<div class="grade">아직 안 찍음 ${pend.length}명</div>`+pend.map(n=>row(n,false)).join('');
-  else html+='<div class="empty">모두 촬영했어요!<br>다음 타임 준비를 눌러주세요.</div>';
+  else html+='<div class="empty">모두 촬영했어요!<br>아래 끝내기를 눌러 주세요.</div>';
   if(done.length) html+=`<div class="grade">촬영 완료 ${done.length}명</div>`+done.map(n=>row(n,true)).join('');
   $('shoot-list').innerHTML=html;
   renderGrp();
@@ -930,23 +998,28 @@ $('shoot-list').addEventListener('click',e=>{
     Android.record(cur); return; }
   $('cam').value=''; $('cam').click();
 });
-function backToCheck(){ go('check'); }
+function backToCheck(){ edOpen(S.slot?S.slot.t:null,'전체','shoot',S.checked); }
 
 function markDone(n){
   if(!S.done.includes(n)) S.done.push(n);
   S.missed=S.missed.filter(m=>m.n!==n);
-  counts[n]=(counts[n]||0)+1; logShot(n); save(); render();
+  counts[n]=(counts[n]||0)+1; logShot(n); shotAdd(n); save(); render();
 }
 
+/* 태권도는 촬영 시작 때 띠가 올라가서, 결석해 못 찍은 아이는 끝낼 때 되돌릴지 물어봐요 */
+let BK=[];
+function bkOpen(l){ BK=l.filter(n=>!shotSet('tkd').includes(n)&&(pmRec(n,'tkd')||{}).res==='합격'); if(!BK.length) return;
+  $('bkm-t').textContent=`못 찍은 ${BK.length}명도 띠가 올라가 있어요`; $('bkm-l').innerHTML=BK.map(n=>{ const r=pmRec(n,'tkd'); return `<div class="slr"><b>${esc(n)}</b><span>${esc(r.from)} → ${esc(r.to)}</span></div>`; }).join('');
+  $('bkm-go').textContent=`${BK.length}명 띠 되돌리기`; $('bkm').classList.add('on'); }
+async function bkGo(){ $('bkm').classList.remove('on'); const l=BK; BK=[]; for(const n of l) await pmCancel(n,'tkd',true,'못 찍음'); const no=l.filter(n=>(pmRec(n,'tkd')||{}).res==='합격'); toast(no.length?`${no.join(', ')} 띠를 못 되돌렸어요. 관리 › 합격 처리에서 취소해 주세요`:`${l.length}명 띠를 되돌렸어요. 나중에 찍으면 그때 올라가요`); }
 function nextSlot(){
-  const list=S.checked, rest=list.filter(n=>!S.done.includes(n));
-  const msg=rest.length?`아직 못 찍은 ${rest.length}명은 '못 찍은 아이들' 명단에 저장돼요.\n다음 타임을 준비할까요?`:'다음 타임을 준비할까요?';
-  if(!confirm(msg)) return;
-  const d=new Date(), p=x=>String(x).padStart(2,'0');
-  const label=`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())} 타임`;
+  const list=S.checked, rest=list.filter(n=>!S.done.includes(n)), shot=list.filter(n=>S.done.includes(n)), sl=S.slot, nm=sl?slT(sl.t)+' 촬영을':'촬영을';
+  if(!confirm(rest.length?`아직 못 찍은 아이가 ${rest.length}명 있어요 (${rest.slice(0,4).join(', ')}${rest.length>4?' 외':''}).\n못 찍은 아이 명단에 적어 두고 ${nm} 끝낼까요?`:`${nm} 끝낼까요?`)) return;
+  const d=new Date(), p=x=>String(x).padStart(2,'0'), label=sl?`${dLab(sl.d)} ${slT(sl.t)}`:`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
   rest.forEach(n=>{ S.missed=S.missed.filter(m=>m.n!==n); S.missed.push({n,label}); });
-  S.checked=[]; S.done=[]; S.view='check'; save(); render(); window.scrollTo(0,0);
-  toast(rest.length?`${rest.length}명을 못 찍은 명단에 저장했어요`:'다음 타임을 준비하세요');
+  const jump=S.mode==='jump'; S.checked=[]; S.done=[]; S.slot=null; GRP=false; GSEL=[]; S.view='check'; save(); render(); window.scrollTo(0,0);
+  if(jump) slPass(shot); else bkOpen(rest);
+  if(!document.querySelector('.modal.on')) toast(rest.length?`${rest.length}명을 못 찍은 명단에 적었어요`:'수고하셨어요');
 }
 
 /* ---------- 월별 안 찍은 명단 ---------- */
@@ -963,7 +1036,7 @@ function renderUnshot(){
   $('unshot-body').innerHTML=html;
 }
 function markShotMonth(e){ const n=dec(e); (MON[umon]=MON[umon]||[]); if(!MON[umon].includes(n)) MON[umon].push(n); save(); renderUnshot(); }
-function unshotToCheck(){ const l=unshotList(); if(!l.length){ toast('안 찍은 아이가 없어요'); return; } S.checked=[...l]; S.done=[]; S.view='check'; save(); render(); window.scrollTo(0,0); toast(l.length+'명을 체크했어요. 영상촬영 시작을 누르세요'); }
+function unshotToCheck(){ const l=unshotList(); if(!l.length){ toast('안 찍은 아이가 없어요'); return; } edOpen(null,'전체','check',l); toast(l.length+'명을 골랐어요. 촬영 시작을 누르세요'); }
 function copyUnshot(){
   const t=unshotList().sort(byRoster).map(n=>`${gradeOf(n)} ${n}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>toast('복사에 실패했어요'));
@@ -975,14 +1048,14 @@ function renderMissed(){
   const groups={}; S.missed.forEach(m=>{ (groups[m.label]=groups[m.label]||[]).push(m.n); });
   let html=Object.keys(groups).map(l=>`<div class="mg"><h3>${esc(l)} · ${groups[l].length}명</h3><div class="list" style="margin-top:0">`+
     groups[l].sort(byRoster).map(n=>`<div class="row"><span class="nm">${esc(n)}<span style="color:var(--sub);font-weight:600;font-size:12px"> ${gradeOf(n)}</span></span><button class="go" style="background:none;border:none;color:var(--danger);font-size:16px" onclick="rmMissed('${enc(n)}')">✕</button></div>`).join('')+`</div></div>`).join('');
-  html+=`<button class="btn primary" onclick="missedToCheck()">전부 다음 체크에 추가</button>
+  html+=`<button class="btn primary" onclick="missedToCheck()">이 아이들 찍기</button>
          <button class="btn" onclick="copyMissed()">명단 복사하기</button>
          <button class="btn danger" onclick="clearMissed()">명단 모두 비우기</button>`;
   $('missed-body').innerHTML=html;
 }
 function rmMissed(e){ const n=dec(e); S.missed=S.missed.filter(m=>m.n!==n); save(); renderMissed(); }
 function clearMissed(){ if(confirm('못 찍은 명단을 모두 비울까요?')){ S.missed=[]; save(); renderMissed(); } }
-function missedToCheck(){ S.missed.forEach(m=>{ if(!S.checked.includes(m.n)) S.checked.push(m.n); }); S.view='check'; save(); render(); toast('체크에 추가했어요'); }
+function missedToCheck(){ edOpen(null,'전체','check',S.missed.map(m=>m.n)); toast('못 찍은 아이를 골라 뒀어요. 촬영 시작을 누르세요'); }
 function copyMissed(){
   const t=[...new Set(S.missed.map(m=>m.n))].sort(byRoster).map(n=>`${gradeOf(n)} ${n}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>toast('복사에 실패했어요'));
@@ -1011,7 +1084,7 @@ $('cam').addEventListener('change',async e=>{
     markDone(cur);
   }catch(err){ toast('저장 실패: '+(err.message||err)); }
 });
-window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); /* 12/7 승급은 [영상 전체 게시]로 학부모 영상함에 올라갈 때 */ if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
+window.onNativeSaved=(n,rep)=>{ GSEL=GSEL.filter(x=>x!==n); /* 12/7 승급은 [영상 전체 게시]로 학부모 영상함에 올라갈 때 */ if(rep){ if(!S.done.includes(n)) S.done.push(n); logShot(n); shotAdd(n); save(); render(); toast(`${n} 영상을 새로 찍은 걸로 바꿨어요`); } else { markDone(n); toast(`${n} 앨범에 저장했어요`); } };
 window.onNativeCanceled=()=>toast('촬영이 취소됐어요');
 /* 12/7 학부모 영상함: 앨범에 저장된 영상을 Firebase 저장 공간에도 올려요 (videos/아이 영상함 번호/월/종류/날짜.mp4) */
 const VAULT_KIND={'태권도':'tkd','줄넘기':'rope','수업':'class','심사':'exam'};
