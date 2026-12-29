@@ -223,6 +223,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 .upt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px}.upt i{flex:none;width:80px;height:108px;border-radius:14px;background:var(--soft) center/cover;color:#fff;font:700 13px/1 inherit;font-style:normal;display:flex;align-items:flex-end;justify-content:flex-end;padding:7px;text-shadow:0 1px 4px #000}
 .songd{background:var(--panel);border-radius:20px;padding:4px 16px;margin:12px 0}.songd summary{color:var(--ink);gap:10px;min-height:52px}.songd summary b{color:var(--sub);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.songd .box{padding:4px 0 12px;margin:0}
 .allb{width:100%;border:0;border-radius:24px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;text-align:left;padding:18px 20px;margin-top:10px;min-height:84px;box-shadow:0 4px 0 var(--cta)}.allb span{flex:1}.allb b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}.allb i{font-style:normal;font-size:15px;font-weight:600;display:block;margin-top:3px}
+.rv{display:flex;gap:14px;background:var(--panel);border-radius:20px;padding:12px;flex:none}.rvt{flex:none;width:96px;height:128px;border:0;border-radius:14px;background:var(--soft) center/cover;display:grid;place-items:center}.rvt i{width:44px;height:44px;border-radius:50%;background:#000a;color:#fff;font-style:normal;display:grid;place-items:center;font-size:17px}.rvi{flex:1;min-width:0;display:flex;flex-direction:column}.rvi>b{font-size:18px}.rvi>span{font-size:14.5px;color:var(--sub);margin-top:2px}.rvi .abtn{margin-top:auto;padding-top:10px}.rvi .abtn .btn{min-height:44px;padding:0 13px;font-size:15px}.rvi input{margin-top:8px;min-height:44px!important}
 .alsum{background:var(--panel);border-radius:18px;padding:16px;font-size:16px;line-height:1.55;margin-top:8px;flex:none}.alsum b{display:inline;font-size:18px}.alsum button{border:0;background:var(--soft);color:var(--ink);border-radius:12px;font-weight:700;font-size:14px;min-height:36px;padding:0 12px;margin-left:4px}#allm .rch{flex-wrap:wrap}#allm .rch button{min-height:44px;font-size:15px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
@@ -294,6 +295,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
     <button class="hero" onclick="aePick(false)"><b>아무 영상이나<br>골라서 만들기</b><i>태권도, 줄넘기, 놀이를<br>알아서 나눠요</i><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="two"><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up4.jpg)" onclick="aePick(true)">지금 찍어서</button><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up5.jpg)" onclick="mkKid()">아이별로 한 편씩</button></div>
     <button class="allb" onclick="alOpen()"><span><b>찍어 둔 영상 전부 만들기</b><i>앱으로 찍은 영상을 한 번에 알아서</i></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ln big" id="rvbtn" onclick="rvOpen()" style="display:none"></button>
     <h2>찍어 둔 영상 정리</h2>
     <div class="box" id="autobox"></div>
     <button class="ln big" onclick="if(window.Kakao&&Kakao.audioExtract)Kakao.audioExtract();else toast('무비 앱을 새 버전으로 업데이트해 주세요')"><span>영상에서 소리만 뽑기<small>고른 부분만 mp3로 저장해요</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -377,6 +379,13 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 </div></div>
 <div class="bar" id="bar-make"></div><div class="bar" id="bar-set"></div>
 <nav id="nav"><button data-v="check" onclick="tabGo('check')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>촬영</span></button><button data-v="vault" onclick="tabGo('vault')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg><span>영상</span></button><button data-v="make" onclick="tabGo('make')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span>만들기</span></button><button data-v="set" onclick="tabGo('set')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>관리</span></button></nav>
+<div class="modal" id="rvm" style="z-index:235" onclick="if(event.target===this)rvClose()"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:21px">쇼츠 검수</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="rvClose()">닫기</button></div>
+  <div class="sub" style="margin:8px 2px 0">보고 나서 [검수 완료]를 누른 것만 정도필름에 올라가요. 그 아이 학부모님만 볼 수 있어요.</div>
+  <div class="tabs" id="rv-tabs"></div>
+  <div class="names" id="rv-body" style="gap:10px"></div>
+  <button class="btn primary" id="rv-all" style="margin-top:12px;font-size:17px;min-height:56px" onclick="rvAll()"></button>
+</div></div>
 <div class="modal" id="allm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:21px">전부 만들기</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('allm').classList.remove('on')">닫기</button></div>
   <div class="names" id="al-body" style="gap:8px"></div>
@@ -499,7 +508,7 @@ let ROSTER_SENT='';function pushRoster(){ try{ const j=JSON.stringify(allNames()
 function render(){ pushRoster();
   const V=S.view, nav=['check','vault','make','set'].includes(V); $('nav').style.display=nav?'flex':'none'; document.body.classList.toggle('nv',nav); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); setTimeout(histFix,0);
   ['check','shoot','missed','unshot','kakao','vault','make','set'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
-  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else if(S.view==='make'){ autoLoad(); autoPanel(); } else if(S.view==='set') renderSet(); else renderMissed();
+  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else if(S.view==='make'){ autoLoad(); autoPanel(); rvLoad(); } else if(S.view==='set') renderSet(); else renderMissed();
 }
 
 /* ---------- ① 체크 ---------- */
@@ -1196,6 +1205,35 @@ const aeSave=()=>{ try{ localStorage.setItem('jd_auto_v1',JSON.stringify(AE)); }
 const aeM=()=>AE.src==='any'?'any':AE.mode, AE_K=['자동','태권도','줄넘기','놀이'];
 /* 아무 영상이나: 누구 것인지 상관없이 골라서, 태권도·줄넘기·노는 영상은 편집기가 스스로 나눠요 */
 function aePick(cam){ if(!(window.Android&&Android.pickAny)) return toast('앱을 새 버전으로 업데이트해 주세요'); Android.pickAny(cam); }
+/* 12/29 쇼츠 검수: 관장님이 보고 [검수 완료]를 누른 것만 정도필름(학부모)에 올라가요. st = up 올림 · no 안 올림 / seen = 본 것 */
+let RV={}, RVL=[], rvF='new', rvBusy=''; try{ RV=JSON.parse(localStorage.getItem('jd_review_v1'))||{}; }catch(e){}
+const rvSave=()=>{ try{ localStorage.setItem('jd_review_v1',JSON.stringify(RV)); }catch(e){} }, rvSt=x=>(RV[x.id]||{}).st||'new', rvNew=()=>RVL.filter(x=>rvSt(x)==='new');
+function rvLoad(){ if(window.Android&&Android.madeList) Android.madeList(Object.keys(RV).filter(k=>RV[k].st).join()); }
+window.onMadeList=l=>{ RVL=l||[]; rvBtn(); rvRender(); };
+function rvBtn(){ const b=$('rvbtn'), n=rvNew().length; b.style.display=RVL.length?'':'none'; b.innerHTML=`<span>쇼츠 검수하고 올리기<small>${n?`아직 안 본 쇼츠 ${n}개`:'다 검수했어요'}</small></span>${n?`<span class="vbadge">${n}</span>`:''}`; }
+function rvOpen(){ rvF='new'; $('rvm').classList.add('on'); rvLoad(); rvRender(); }
+function rvClose(){ $('rvm').classList.remove('on'); }
+const rvWho=x=>{ if(x.who) return [x.who]; const e=$('rw'+x.id); return (e?e.value:(RV[x.id]||{}).who||'').split(',').map(t=>t.trim()).filter(Boolean); };
+function rvRender(){ if(!$('rvm').classList.contains('on')) return; const T=[['new','검수할 것'],['up','올린 것'],['no','안 올린 것']], L=RVL.filter(x=>rvSt(x)===rvF), y=$('rv-body').scrollTop;
+  $('rv-tabs').innerHTML=T.map(([k,l])=>`<button class="tab ${rvF===k?'active':''}" onclick="rvF='${k}';rvRender()">${l}<small>${RVL.filter(x=>rvSt(x)===k).length}</small></button>`).join('');
+  $('rv-body').innerHTML=L.length?L.slice(0,60).map(x=>{ const o=RV[x.id]||{}, d=new Date(x.ms), v=(x.file.match(/버전\d|릴스/)||[''])[0]; return `<div class="rv"><button class="rvt" style="background-image:url(${x.thumb||''})" onclick="rvPlay('${x.id}')" aria-label="보기"><i>▶</i></button><div class="rvi"><b>${esc(x.who||'여러 명')}</b><span>${[x.kind,v,`${d.getMonth()+1}월 ${d.getDate()}일`].filter(Boolean).map(esc).join(' · ')}</span>
+      ${!x.who&&rvF!=='up'?`<input type="text" id="rw${x.id}" list="upnames2" value="${esc(o.who||'')}" placeholder="올릴 아이 이름 (여럿이면 쉼표)" onchange="(RV['${x.id}']=RV['${x.id}']||{}).who=this.value;rvSave()">`:''}
+      <div class="abtn">${rvBusy===x.id?'<span class="sub">올리는 중이에요</span>':rvF==='new'?(o.seen?`<button class="btn primary" onclick="rvUp('${x.id}')">검수 완료, 올리기</button>`:`<button class="btn" onclick="rvPlay('${x.id}')">먼저 보기</button>`)+`<button class="btn" onclick="rvNo('${x.id}')">안 올리기</button>`:rvF==='up'?`<button class="btn" onclick="rvDown('${x.id}')">정도필름에서 내리기</button>`:`<button class="btn" onclick="rvBack('${x.id}')">다시 검수하기</button>`}</div></div></div>`; }).join('')+`<datalist id="upnames2">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:`<div class="empty">${{new:'검수할 쇼츠가 없어요',up:'아직 올린 쇼츠가 없어요',no:'안 올린 쇼츠가 없어요'}[rvF]}</div>`;
+  $('rv-body').scrollTop=y; const S0=rvNew().filter(x=>(RV[x.id]||{}).seen), b=$('rv-all'); b.style.display=rvF==='new'&&S0.length>1?'':'none'; b.disabled=!!rvBusy; b.textContent=rvBusy?'올리는 중이에요':`본 것 ${S0.length}개 모두 올리기`; }
+function rvPlay(id){ (RV[id]=RV[id]||{}).seen=1; rvSave(); Kakao.playMedia(id); setTimeout(rvRender,600); }
+function rvNo(id){ (RV[id]=RV[id]||{}).st='no'; rvSave(); rvBtn(); rvRender(); }
+function rvBack(id){ if(RV[id]) delete RV[id].st; rvSave(); rvLoad(); rvBtn(); rvRender(); }
+async function rvUp(id,quiet){ const x=RVL.find(q=>q.id===id); if(!x||rvBusy||rvSt(x)!=='new') return false; if(!(RV[id]||{}).seen){ toast('먼저 영상을 봐 주세요'); return false; }
+  const who=rvWho(x); if(!who.length){ toast('올릴 아이 이름을 써 주세요'); return false; } const no=who.filter(n=>!allNames().includes(n)); if(no.length){ toast(`명단에 없는 이름이에요: ${no.join(', ')}`); return false; }
+  if(!await atReady()){ toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return false; } const nk=who.filter(n=>!(INFO[n]&&INFO[n].vidKey)); if(nk.length){ toast(`${nk.join(', ')}: 정도필름 번호가 아직 없어요. 잠시 뒤 다시 눌러 주세요`); return false; }
+  rvBusy=id; rvRender(); const d=new Date(x.ms), z=n=>String(n).padStart(2,'0'), mo=`${d.getFullYear()}-${z(d.getMonth()+1)}`, st=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`, k={'태권도':'tkd','줄넘기':'rope'}[x.kind]||'etc', done=[];
+  try{ for(const n of who){ const path=`videos/${INFO[n].vidKey}/${mo}/short/${st}_${k}_${id}.mp4`, token=await AT.user.getIdToken(); const r=await new Promise(res=>{ VAULT_WAIT['rv_'+id+n]=res; Android.vaultUpload('rv_'+id+n,x.uri,vaultBucket(),path,token,`jungdo2_${mo}_short_${st}.mp4`,INFO[n].nm,'소리',''); }); if(!r.ok) throw new Error(r.msg||'올리지 못했어요'); done.push(path); }
+    RV[id]={...RV[id],st:'up',paths:done,at:Date.now()}; if(!quiet) toast(`${who.join(', ')} 정도필름에 올렸어요`); }
+  catch(e){ if(done.length) await rvDel(done).catch(()=>{}); toast('못 올렸어요: '+(e.message||e)); }
+  rvBusy=''; rvSave(); rvBtn(); rvRender(); return rvSt(x)==='up'; }
+async function rvAll(){ const L=rvNew().filter(x=>(RV[x.id]||{}).seen); if(!L.length||rvBusy||!confirm(`보신 쇼츠 ${L.length}개를 각 아이 정도필름에 올릴까요?`)) return; let n=0; for(const x of L) if(await rvUp(x.id,1)) n++; toast(`${n}개를 올렸어요${n<L.length?` · ${L.length-n}개는 못 올렸어요`:''}`); }
+async function rvDel(paths){ const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket()); for(const p of paths) try{ await S.deleteObject(S.ref(st,p)); }catch(e){ if(e.code!=='storage/object-not-found') throw e; } }
+async function rvDown(id){ const o=RV[id]; if(!o||!confirm('정도필름에서 내릴까요? 폰에 있는 영상은 그대로예요.')) return; if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요'); try{ await rvDel(o.paths||[]); delete o.st; delete o.paths; rvSave(); rvBtn(); rvRender(); toast('내렸어요'); }catch(e){ toast('못 내렸어요: '+(e.message||e)); } }
 /* 12/29 찍어 둔 영상 전부 만들기: 기간만 고르면 앱으로 찍은 영상을 하나씩 알아서. 이미 만든 영상은 건너뛰어요 */
 let AL={p:'주',w:'one',k:'골고루'}, ALM={}, alStop=false; try{ AL={...AL,...JSON.parse(localStorage.getItem('jd_all_v1')||'{}')}; ALM=JSON.parse(localStorage.getItem('jd_all_made'))||{}; }catch(e){}
 const alSave=()=>{ try{ localStorage.setItem('jd_all_v1',JSON.stringify(AL)); localStorage.setItem('jd_all_made',JSON.stringify(ALM)); }catch(e){} }, AL_MAX=90, AL_PACK=6;
@@ -1316,7 +1354,7 @@ async function reTick(){
     }
   }catch(e){ console.log('reel',e); }
   if(RQ.length){ if(!reBusy) vaultBar(`릴스 만드는 중 · ${reGot}편 저장 · ${RQ.length}편 남음 (앱을 써도 돼요)`); reWatch(); }
-  else { if(!reBusy) vaultBar(''); if(reGot) toast(`릴스 ${reGot}편을 갤러리 "정도 쇼츠" 앨범에 저장했어요`); reGot=0; }
+  else { if(!reBusy) vaultBar(''); if(reGot){ toast(`쇼츠 ${reGot}편이 완성됐어요. 만들기에서 검수해 주세요`); rvLoad(); } reGot=0; }
 }
 if(RQ.length) setTimeout(reWatch,3000);
 /* 12/7 [영상 전체 게시]: 아직 안 올라간 최근 한 달 영상을 한꺼번에 학부모 영상함에 올려요 */

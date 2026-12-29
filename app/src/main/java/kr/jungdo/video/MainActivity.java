@@ -1478,6 +1478,29 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void awake(boolean on) { keepAwake(on); }
 
+        /** 12/29 완성한 쇼츠 목록 (검수용) → window.onMadeList([...]) */
+        @JavascriptInterface
+        public void madeList(final String skipThumbs) {
+            lister.execute(() -> {
+                JSONArray out = new JSONArray(); int th = 0;
+                java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList(String.valueOf(skipThumbs).split(",")));
+                try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"), MEDIA_COLS, VIDEO_ONLY + " AND " + MediaStore.Files.FileColumns.RELATIVE_PATH + " LIKE ?", new String[]{"Movies/정도 쇼츠%"}, MediaStore.Files.FileColumns.DATE_ADDED + " DESC")) {
+                    if (c != null) while (c.moveToNext() && out.length() < 400) {
+                        long id = c.getLong(0); String k = "k" + id, rel = c.getString(1), disp = c.getString(8); if (rel == null || disp == null) continue;
+                        Uri u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+                        shareUris.put(k, u); shareMime.put(k, "video/mp4");
+                        String[] g = rel.split("/"); java.util.Set<String> ow = ownersOf(rel, disp);
+                        JSONObject o = new JSONObject(); o.put("id", k); o.put("uri", u.toString()); o.put("file", disp);
+                        o.put("kind", g.length > 2 ? g[2] : disp.contains("줄넘기") ? "줄넘기" : ""); o.put("who", ow.size() == 1 ? ow.iterator().next() : "");
+                        o.put("ms", c.isNull(4) ? takenMs(c) : c.getLong(4) * 1000L); o.put("dur", c.isNull(5) ? 0 : c.getLong(5));
+                        if (th < 60 && !skip.contains(k)) try { o.put("thumb", b64(getContentResolver().loadThumbnail(u, new Size(240, 240), null))); th++; } catch (Exception ignored) {}
+                        out.put(o);
+                    }
+                } catch (Exception e) { toast("쇼츠 목록을 못 읽었어요: " + e.getMessage()); }
+                js("window.onMadeList&&window.onMadeList(" + out + ")");
+            });
+        }
+
         /** 12/29 올린 영상 직접 자르기: 한 개씩 자르기 화면을 열고, 다 자르면 갤러리 'Movies/정도 편집'에 저장 */
         @JavascriptInterface
         public void cutAny2(final String uris, final String name, final String kind) { main.post(() -> { cutName = name == null ? "" : name.trim(); cutKind = "태권도".equals(kind) || "줄넘기".equals(kind) ? kind : "수업"; cutAny(uris); }); }
