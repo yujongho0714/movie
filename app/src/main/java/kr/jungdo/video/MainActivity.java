@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
 
     /* ====================== 12/19 영상에서 음원 뽑기 ======================
        영상 고르기 → 자르기 화면에서 나누고 지우기 → 남긴 부분의 소리만 m4a 로 저장 (음악 › 정도 음원) → 카톡 등으로 보내기 */
-    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32, REQ_ANY_PICK = 33, REQ_ANY_CAM = 34;
+    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32, REQ_ANY_PICK = 33, REQ_ANY_CAM = 34, REQ_ANY_CLIP = 35;
     private Uri audSrc = null;
     private String audName = "음원";
     private final java.util.HashMap<Integer, String> audNames = new java.util.HashMap<>();
@@ -1075,6 +1075,16 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* 12/29 위아래 시스템 줄 색을 화면 밝기에 맞추기 (밝은 화면이면 흰 줄 + 검은 글씨) */
+        @JavascriptInterface
+        public void bars(final boolean light) {
+            main.post(() -> {
+                int c = light ? 0xFFFFFFFF : 0xFF0F1115;
+                getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c); web.setBackgroundColor(c);
+                android.view.View v = getWindow().getDecorView(); int f = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                v.setSystemUiVisibility(light ? v.getSystemUiVisibility() | f : v.getSystemUiVisibility() & ~f);
+            });
+        }
         /* 심사 종류 (tkd 태권도 · jump 줄넘기) */
         @JavascriptInterface
         public void setMode(String m) { cfg().edit().putString("mode", m).apply(); }
@@ -1421,6 +1431,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** 12/29 올린 영상 직접 자르기: 한 개씩 자르기 화면을 열고, 다 자르면 갤러리 'Movies/정도 편집'에 저장 */
+        @JavascriptInterface
+        public void cutAny(final String uris) {
+            main.post(() -> {
+                try { JSONArray a = new JSONArray(uris); cutQ.clear(); cutDone.clear(); for (int k = 0; k < a.length(); k++) cutQ.add(Uri.parse(a.getString(k))); cutTotal = cutQ.size(); cutNext(); }
+                catch (Exception e) { toast("영상을 열 수 없어요: " + e.getMessage()); }
+            });
+        }
+
         /** 12/9 비공개 자동 편집기(jungdo-edit)에 편집 맡기기. 성공이면 "" */
         @JavascriptInterface
         public String editDispatch(String ghToken, String job, String label) {
@@ -1557,19 +1576,22 @@ public class MainActivity extends Activity {
 
     private void exportNext(final ArrayDeque<JSONObject> q, final ArrayList<Uri> outs, final File dir, final boolean mute, final int total) {
         final JSONObject it = q.poll();
+        final boolean keep = "cut".equals(dir.getName());   // 직접 자르기: 카톡이 아니라 갤러리에 저장
+        if (it == null && keep) { cutSaved(outs); return; }
         if (it == null) {
             if (outs.isEmpty()) { js("window.onKakaoExportDone(false)"); return; }
             sendToKakao(outs, "video/*");
             js("window.onKakaoExportDone(true)");
             return;
         }
-        js("window.onKakaoExportProgress(" + (total - q.size()) + "," + total + ")");
+        if (keep) js("window.vaultBar&&vaultBar(" + JSONObject.quote("자른 영상 저장하는 중 " + (total - q.size()) + " / " + total) + ")");
+        else js("window.onKakaoExportProgress(" + (total - q.size()) + "," + total + ")");
         try {
             String id = it.getString("id");
             Uri src = shareUris.get(id);
             String mime = shareMime.get(id);
             // 12/17 자동 편집 결과(음소거 + 배경음악 · 따라가는 화면)가 있으면 그 영상으로 보냄
-            File autoOut = AutoEdit.readyOut(this, AutoEdit.midOf(id));
+            File autoOut = keep ? null : AutoEdit.readyOut(this, AutoEdit.midOf(id));
             if (autoOut != null) { src = Uri.fromFile(autoOut); mime = "video/mp4"; }
             if (src == null) { exportNext(q, outs, dir, mute, total); return; }
             if (mime != null && mime.startsWith("image")) {           // 사진은 그대로
@@ -1615,7 +1637,7 @@ public class MainActivity extends Activity {
                 if (!aps.isEmpty() || !vfx.isEmpty()) eb.setEffects(new Effects(aps, vfx));
                 pieces.add(eb.build());
             }
-            String nm = it.optString("name", "video").replaceAll("[\\\\/:*?\"<>|]", "_");
+            final String nm = it.optString("name", "video").replaceAll("[\\\\/:*?\"<>|]", "_");
             final File out = new File(dir, nm + "_" + (total - q.size()) + ".mp4");
             Transformer t = new Transformer.Builder(this)
                     .setVideoMimeType(MimeTypes.VIDEO_H264)
@@ -1627,7 +1649,7 @@ public class MainActivity extends Activity {
                             lister.execute(new Runnable() {
                                 @Override public void run() {
                                     Uri su = null;
-                                    try { su = saveShareCopy(out, total - q.size()); } catch (Exception e) { toast("보내기용 저장 실패: " + e.getMessage()); }
+                                    try { su = keep ? saveCut(out, nm) : saveShareCopy(out, total - q.size()); } catch (Exception e) { toast(keep ? "저장 실패: " + e.getMessage() : "보내기용 저장 실패: " + e.getMessage()); }
                                     final Uri fsu = su;
                                     main.post(new Runnable() { @Override public void run() {
                                         if (fsu != null) outs.add(fsu);
@@ -1934,6 +1956,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_AUD_PICK) { onAudPick(resultCode, data); return; }
         if (requestCode == REQ_ANY_PICK || requestCode == REQ_ANY_CAM) { onAnyPick(resultCode, data); return; }
+        if (requestCode == REQ_ANY_CLIP) { onAnyClip(resultCode, data); return; }
         if (requestCode == REQ_AUD_CLIP) { onAudClip(resultCode, data); return; }
         if (requestCode == REQ_CLIP) {
             if (resultCode == RESULT_OK && data != null) {
@@ -1956,6 +1979,59 @@ public class MainActivity extends Activity {
             fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
             fileCb = null;
         }
+    }
+
+    /* ---------- 12/29 올린 영상 직접 자르기 ---------- */
+    private final ArrayDeque<Uri> cutQ = new ArrayDeque<>();
+    private final ArrayList<JSONObject> cutDone = new ArrayList<>();
+    private int cutTotal = 0;
+    private void cutNext() {
+        if (cutQ.isEmpty()) {
+            if (cutDone.isEmpty()) { toast("저장한 영상이 없어요"); return; }
+            final ArrayDeque<JSONObject> q = new ArrayDeque<>(cutDone); cutDone.clear();
+            File dir = new File(getCacheDir(), "cut"); dir.mkdirs();
+            File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete();
+            toast("자른 영상을 저장하는 중이에요");
+            exportNext(q, new ArrayList<>(), dir, false, q.size());
+            return;
+        }
+        Uri u = cutQ.peek();
+        Intent i = new Intent(this, ClipEditActivity.class);
+        i.putExtra(ClipEditActivity.EX_ID, "cut");
+        i.putExtra(ClipEditActivity.EX_URI, u.toString());
+        i.putExtra(ClipEditActivity.EX_DUR, 0L); i.putExtra(ClipEditActivity.EX_S, 0L); i.putExtra(ClipEditActivity.EX_E, 0L);
+        i.putExtra(ClipEditActivity.EX_CUTS, "[]"); i.putExtra(ClipEditActivity.EX_ALL, false); i.putExtra(ClipEditActivity.EX_NAV, ""); i.putExtra(ClipEditActivity.EX_CROP, "");
+        i.putExtra("mute", false);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { startActivityForResult(i, REQ_ANY_CLIP); } catch (Exception e) { toast("자르기 화면을 열 수 없어요"); }
+    }
+    private void onAnyClip(int resultCode, Intent d) {
+        Uri u = cutQ.poll(); if (u == null) return;
+        if (resultCode == RESULT_OK && d != null) try {
+            String id = "cut" + (cutTotal - cutQ.size());
+            shareUris.put(id, u); shareMime.put(id, "video/mp4");
+            JSONObject o = new JSONObject(); o.put("id", id); o.put("keep", true); o.put("name", "정도편집_" + new java.text.SimpleDateFormat("MMdd_HHmmss", java.util.Locale.US).format(new java.util.Date()));
+            o.put("s", d.getLongExtra(ClipEditActivity.EX_S, 0)); o.put("e", d.getLongExtra(ClipEditActivity.EX_E, 0));
+            o.put("cuts", new JSONArray(String.valueOf(d.getStringExtra(ClipEditActivity.EX_CUTS)))); String cr = d.getStringExtra(ClipEditActivity.EX_CROP); o.put("crop", cr == null ? "" : cr);
+            cutDone.add(o);
+        } catch (Exception e) { toast("자른 내용을 못 읽었어요: " + e.getMessage()); }
+        cutNext();
+    }
+    private void cutSaved(final ArrayList<Uri> outs) {
+        js("window.vaultBar&&vaultBar('')");
+        if (outs.isEmpty()) return;
+        new AlertDialog.Builder(this).setTitle(outs.size() + "개 저장했어요").setMessage("갤러리의 '정도 편집' 폴더에 있어요. 원본은 그대로예요.")
+                .setPositiveButton("확인", null).setNegativeButton("카톡으로 보내기", (d, w) -> { pendingText = ""; sendToKakao(outs, "video/*"); }).show();
+    }
+    private Uri saveCut(File f, String name) throws Exception {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Video.Media.DISPLAY_NAME, name + ".mp4"); v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+        v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/정도 편집"); v.put(MediaStore.Video.Media.IS_PENDING, 1);
+        ContentResolver cr = getContentResolver(); Uri o = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+        if (o == null) throw new Exception("저장 위치를 못 만들었어요");
+        try (InputStream in = new java.io.FileInputStream(f); OutputStream os = cr.openOutputStream(o)) { byte[] b = new byte[1 << 18]; int n; while ((n = in.read(b)) > 0) os.write(b, 0, n); }
+        catch (Exception e) { cr.delete(o, null, null); throw e; }
+        v.clear(); v.put(MediaStore.Video.Media.IS_PENDING, 0); cr.update(o, v, null, null); f.delete(); return o;
     }
 
     /* ---------- 12/28 자동 편집: 갤러리에서 아무 영상이나 (아이 이름과 상관없음) → window.onAnyPick([{uri,name,dur,th}]) ---------- */

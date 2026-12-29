@@ -20,10 +20,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>정도태권도 2관 영상촬영</title>
 <style>
-:root{--bg:#0f1115;--panel:#181b22;--soft:#1f232c;--line:#2b3040;--ink:#f2f3f6;--sub:#9aa1b2;--accent:#ffcf3f;--accent-ink:#141414;--ok:#3ddc84;--danger:#ff5c5c}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f5f6f9;--panel:#fff;--soft:#eef0f5;--line:#dde1ea;--ink:#181a20;--sub:#666e80;--accent:#c98a00;--accent-ink:#fff;--ok:#1ea35a}}
+:root{--bg:#fff;--panel:#F7F8FA;--soft:#F1F2F5;--line:#E5E8EE;--ink:#17191F;--sub:#667084;--accent:#C98A00;--accent-ink:#fff;--ok:#1B8A4C;--danger:#D43A3A;--pick:#FFF1CC;--cta:#966700;--sheet:#fff;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0f1115;--panel:#181b22;--soft:#1f232c;--line:#2b3040;--ink:#f2f3f6;--sub:#9aa1b2;--accent:#ffcf3f;--accent-ink:#141414;--ok:#3ddc84;--danger:#ff6b6b;--pick:#3A3115;--cta:#a07c10;--sheet:#0f1115;color-scheme:dark}
+@font-face{font-family:Pret;src:url(pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden;user-select:none;-webkit-user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pret,"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden;user-select:none;-webkit-user-select:none}
 .wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
 h1{font-size:19px;margin:4px 0 4px}
 .sub{font-size:12.5px;color:var(--sub);line-height:1.55;margin:0 0 12px}
@@ -192,7 +193,38 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 .rh{flex:none;font-size:13px;font-weight:800;margin:6px 2px 0}
 /* 12/28 말랑한 버튼 (B안): 둥글게. 눌리고 튀는 움직임은 squish.js */
 .btn{border-radius:22px}.row{border-radius:20px}.seg button{border-radius:22px}.mode button{border-radius:26px}.kk{border-radius:18px}.sync button{border-radius:16px}.box{border-radius:18px}.srow .sg button{border-radius:18px}
+
+/* 12/29 화면 정리: 아래 메뉴 4개 (촬영 · 영상 · 만들기 · 관리) */
+body.nv .wrap{padding-bottom:calc(190px + env(safe-area-inset-bottom))}.wrap{padding:20px 20px calc(110px + env(safe-area-inset-bottom))}
+.hd{display:flex;align-items:center;gap:8px;margin:2px 0 14px}.hd h1,h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:0;flex:1}h2{font-size:18px;font-weight:800;margin:26px 2px 10px}.sub{font-size:14.5px;line-height:1.55}
+.bk{border:0;background:none;color:inherit;width:44px;height:44px;margin-left:-12px;display:grid;place-items:center}.pill{border:0;border-radius:99px;background:var(--pick);color:var(--ink);font-weight:700;font-size:15px;min-height:44px;padding:0 17px}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom));justify-content:center}#nav button{flex:1;max-width:150px;min-height:58px;border:0;background:none;color:var(--sub);font-size:13.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}#nav .on{color:var(--ink)}#nav .on svg{stroke-width:2.5}
+.bar{background:none;border:0;padding:0 20px calc(12px + env(safe-area-inset-bottom))}.nv .bar{bottom:calc(73px + env(safe-area-inset-bottom));padding-bottom:12px}.bar.none{visibility:hidden}.bar:empty{display:none!important}.bar .in .btn{min-height:58px;border-radius:20px;font-size:16px}.bar .in .btn:not(.primary){background:var(--soft);box-shadow:0 3px 12px #0002}.bar .in .btn.primary{font-size:18px;font-weight:800;box-shadow:0 4px 0 var(--cta),0 8px 18px #0002}
+.act{max-width:520px;margin:0 auto;background:#17191F;color:#fff;border-radius:24px;padding:9px;display:flex;flex-wrap:wrap;gap:4px;box-shadow:0 8px 24px #0004}.act>span{flex:0 0 100%;text-align:center;font-size:14px;font-weight:700;color:#C6CAD4;padding:1px 0 3px}.act button{flex:1;border:0;background:none;color:#fff;font-size:13.5px;font-weight:700;min-height:56px;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.act .k{background:#FEE500;color:#191919;flex:1.35}.act button:disabled{opacity:.4}
+.upc{width:100%;height:104px;border:0;border-radius:26px;background:#1D2A44;color:#fff;text-align:left;padding:0 20px;position:relative;overflow:hidden;display:block;margin-bottom:12px}.upc b,.hero b{display:block;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.28}.upc i,.hero i{display:block;font-style:normal;font-size:15px;font-weight:600;color:#D5DCEB;margin-top:4px;line-height:1.4}
+.upc u,.hero u{position:absolute;border:3px solid #fff;border-radius:9px;background:#33415f center/cover;box-shadow:0 5px 14px #0005}.upc u{width:54px;height:72px;right:78px;top:17px;rotate:-9deg}.upc u+u{right:16px;rotate:9deg}.upc u+u+u{right:47px;top:12px;rotate:0deg}
+.hero{width:100%;min-height:172px;border:0;border-radius:26px;background:#1D2A44;color:#fff;text-align:left;padding:22px 20px;position:relative;overflow:hidden;display:block}.hero b{font-size:23px}.hero i{margin-top:8px}.hero u{width:84px;height:112px;border-radius:12px;right:86px;top:34px;rotate:-9deg}.hero u+u{right:10px;top:36px;rotate:9deg}.hero u+u+u{right:48px;top:22px;rotate:0deg}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.ph{border:0;border-radius:22px;height:128px;background:#33415f center/cover;color:#fff;font-size:17px;font-weight:800;text-align:left;display:flex;align-items:flex-end;padding:15px}
+.mode{flex-wrap:wrap;gap:0;background:var(--soft);border-radius:20px;padding:4px;margin:0 0 4px}.mode button{border:0;background:none;border-radius:17px;padding:0;min-height:50px;font-size:17px;font-weight:700;color:var(--sub)}.mode button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 5px #14182229}.mode p{flex:0 0 100%;order:9;margin:7px 0 6px;text-align:center;font-size:14.5px;font-weight:600;color:var(--sub)}
+.ln{width:100%;border:0;background:none;color:var(--sub);display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 4px;font-size:16px;font-weight:600;text-align:left}.ln b{color:var(--ink)}.ln svg,.st svg{color:var(--sub);flex:none}.ln.big{background:var(--panel);border-radius:20px;color:var(--ink);font-weight:700;padding:0 18px;min-height:62px;margin:0 0 6px;font-size:17px}.ln.big small{display:block;color:var(--sub);font-size:14px;font-weight:500;margin-top:2px}#v-make .ln.big{margin-top:10px}
+input[type=search]{border:0;border-radius:17px;min-height:52px;font-size:17px;padding:0 17px;margin-top:4px}input[type=text],input[type=email],input[type=password],select{font-size:16px}
+.tabs{gap:7px;padding:12px 0 4px;margin:0 -20px;padding-left:20px;padding-right:20px}.modal .tabs{margin:0;padding-left:0;padding-right:0}.tab{border:0;font-size:15px;min-height:44px;padding:0 16px;color:var(--sub)}.tab.active{background:var(--ink);color:var(--bg)}
+.grade{font-size:15px;margin:16px 4px 8px}.kgr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kgr .row{padding:0 12px 0 15px;min-height:58px;gap:6px}.kgr .nm{min-width:0;font-size:17px;overflow-wrap:anywhere}.row{border:0;border-radius:18px;font-size:17px}.row.on{background:var(--pick)}.chk{border-radius:50%;width:27px;height:27px}.kgr .tag{font-size:12px;border:0;padding:0}.list{margin-top:2px}
+.box{border:0;border-radius:20px;padding:16px;font-size:15px;margin:8px 0}.btn{border:0;font-size:15.5px;min-height:48px}.btn.danger{border:1px solid var(--danger)}.arow .btn{font-size:15px}.mute{border:0!important;font-size:15px}.seg button{border:0;font-size:15px;min-height:46px}
+.grp{background:var(--panel);border-radius:22px;padding:2px 18px}.grp>details,.grp>div>details{margin:0;border-bottom:1px solid var(--line)}.grp>*:last-child,.grp>details:last-child{border-bottom:0}.grp summary,.st{list-style:none;display:flex;align-items:center;min-height:58px;font-size:17px;font-weight:700;color:var(--ink);gap:8px}.grp summary::-webkit-details-marker{display:none}.grp summary span,.st small{margin-left:auto;color:var(--sub);font-size:15px;font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}.grp summary::after{content:"";width:9px;height:9px;border:solid var(--sub);border-width:0 2.4px 2.4px 0;rotate:45deg;margin:-4px 3px 0 4px;flex:none}.grp details[open]>summary::after{rotate:225deg;margin-top:5px}.grp summary>:only-child{margin-left:auto}.grp .box{padding:2px 0 18px;margin:0;background:none}
+.st{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;text-decoration:none;padding:0;justify-content:space-between}
+.opt{margin:8px 0 4px}.opt summary{font-size:15.5px;font-weight:700;min-height:44px;display:flex;align-items:center;list-style-position:inside}.opt2{border:0;border-radius:20px;background:var(--panel);color:var(--ink);display:flex;gap:15px;align-items:center;text-align:left;padding:18px;margin-bottom:10px}.opt2 b{font-size:18px;display:block}.opt2 i{font-style:normal;font-size:14.5px;color:var(--sub);display:block;margin-top:3px}
+.modal .sheet{background:var(--sheet);border-radius:28px 28px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}#toast{bottom:170px;font-size:15px;border-radius:16px;padding:13px 18px}.empty{font-size:15.5px}.kk{border:0;font-size:15px;min-height:42px;padding:0 15px}.ahead b{font-size:17px}.ahead span{font-size:14px}.ast{border-left:0;border-radius:14px;font-size:15px}
+.chev,.opt summary::after{content:"";width:10px;height:10px;border:solid var(--sub);border-width:0 2.4px 2.4px 0;rotate:45deg;margin:-5px 5px 0 6px;flex:none}.chev.up,.opt[open] summary::after{rotate:225deg;margin-top:5px}.opt summary{list-style:none}.opt summary::after{margin-left:auto}
+.kgrid{grid-template-columns:1fr 1fr;gap:8px}.kc{border-radius:18px}.kc .ck{width:32px;height:32px;border-radius:50%;left:8px;top:8px}.kc .pl,.kc .cut{min-height:38px;min-width:44px;padding:0 13px;font-size:14px;right:8px}.kc .pl{top:8px}.kc .cut{top:50px;padding:0 9px;min-height:36px}.kc .mt{font-size:13px;padding:6px 9px}.kc .cb{top:auto;bottom:34px}.kc .achip{left:8px;top:48px;max-width:46%}
+.kk{display:inline-flex;align-items:center;justify-content:center}.vrow{white-space:nowrap;overflow:hidden}.vrow>span{overflow:hidden;text-overflow:ellipsis}.box .sub b{display:inline;margin:0}#v-shoot h1{margin-bottom:10px}
+input[type=email],input[type=password],input[type=month]{width:100%;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:0 14px;min-height:50px;font:inherit;font-size:16px}input[type=text],select{border-radius:14px;min-height:50px}.row .go{font-size:14.5px;min-height:40px}input[type=checkbox]{accent-color:var(--accent)}
+.row button.go{min-height:40px}.row span.go{min-height:0}.bar .in,.act,.modal .sheet>.act{max-width:480px}body:not(.nv) .bar{background:linear-gradient(#0000,var(--bg) 34%);padding-top:22px}
+.upt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px}.upt i{flex:none;width:80px;height:108px;border-radius:14px;background:var(--soft) center/cover;color:#fff;font:700 13px/1 inherit;font-style:normal;display:flex;align-items:flex-end;justify-content:flex-end;padding:7px;text-shadow:0 1px 4px #000}
+.songd{background:var(--panel);border-radius:20px;padding:4px 16px;margin:12px 0}.songd summary{color:var(--ink);gap:10px;min-height:52px}.songd summary b{color:var(--sub);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.songd .box{padding:4px 0 12px;margin:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('jd2_theme')||'light'}catch(e){}</script>
 <script src="squish.js"></script>
 </head>
 <body>
@@ -200,59 +232,22 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 
   <!-- ① 출석 체크 -->
   <section id="v-check">
-    <h1>🥋 ① 출석 체크</h1>
-    <div class="sub">먼저 심사 종류를 고르고, 이번 타임에 온 아이들을 눌러 체크하세요.</div>
+    <div class="hd"><h1>촬영</h1><button class="pill" id="expill" onclick="go('set')"></button></div>
+    <button class="upc" onclick="aePick(false)"><span><b>있는 영상 올리기</b><i>안 찍어도 바로 편집해요</i></span><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="mode" id="modebox"></div>
-    <div id="exmonbox"></div>
     <div id="pendbox2"></div>
     <div id="unshot-entry"></div>
     <div id="missed-banner"></div>
-    <div id="kakao-entry"></div>
-    <div id="vault-entry"></div>
-    <input type="search" id="search" placeholder="🔍 이름 검색" oninput="renderCheck()">
+    <input type="search" id="search" placeholder="이름 찾기" oninput="renderCheck()">
     <div class="tabs" id="tabs"></div>
     <div class="list" id="check-list"></div>
-    <details>
-      <summary>명단 관리</summary>
-      <div class="box">
-        <input type="text" id="add-input" placeholder="이름 입력">
-        <select id="add-grade" style="margin-top:8px"></select>
-        <button class="btn primary" onclick="addOne()">+ 추가</button>
-        <button class="btn" onclick="resetRoster()">명단 처음 상태로 되돌리기</button>
-        <div class="sub" style="margin-top:8px">이름을 길게 누르면 명단에서 삭제돼요.</div>
-      </div>
-    </details>
-    <details id="attbox">
-      <summary>출결 앱 연결 (명단 · 띠 · 줄넘기 급 같이 움직이기) <span id="attst"></span></summary>
-      <div class="box">
-        <div class="sub" style="margin-bottom:8px">출결 앱의 <b>연결 코드</b>(JD1-…)와 원장님 출결 계정을 한 번만 넣어 두면, 심사 영상을 [완료 · 저장]할 때 태권도는 띠, 줄넘기는 급이 한 단계 올라가요 (빨검띠 · 1품 · 2품 · 3품 · 줄넘기 1급은 그대로). 명단도 출결 앱 명단을 따라가서 퇴관한 아이는 다음 달부터 안 보여요.</div>
-        <input type="text" id="at-code" placeholder="연결 코드 JD1-…">
-        <input type="email" id="at-email" placeholder="출결 계정 이메일 (PC 출결 로그인하는 계정 · schp2118@gmail.com)" style="margin-top:6px">
-        <input type="password" id="at-pw" placeholder="비밀번호" style="margin-top:6px">
-        <button class="btn primary" onclick="atSave()">연결하기 (로그인)</button>
-        <button class="btn" id="at-out" onclick="atLogout()" style="display:none">로그아웃</button>
-        <div class="sub" id="at-msg" style="margin-top:6px"></div>
-        <div id="promo-left"></div>
-      </div>
-    </details>
-    <button class="btn" data-sq-sound style="margin-top:16px">누를 때 소리 끄기</button>
-    <details id="sibbox">
-      <summary>👨‍👩‍👧 형제 묶음 <span id="sibcnt"></span></summary>
-      <div class="box">
-        <div class="sub" style="margin-bottom:8px">형제는 카톡 보낼 때 한 번에 같이 보내져요. 형제 중 오늘 안 찍은 아이는 빼고 찍은 아이만 보내요.</div>
-        <label class="btn primary" style="display:block;text-align:center">📊 엑셀로 형제명단 올리기 (바뀐 것 적용)<input type="file" id="sibfile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="sibImport(this)"></label>
-        <div class="sub" style="margin:6px 0">엑셀은 한 칸(세로줄)에 형제 이름을 위아래로 쓰면 돼요. 지금 쓰는 '형제명단' 엑셀 그대로 올리면 돼요.</div>
-        <div style="display:flex;gap:6px"><input type="text" id="sibadd" placeholder="직접 추가: 장윤우, 장연우" style="flex:1"><button class="btn" style="width:auto;margin:0" onclick="sibAddOne()">추가</button></div>
-        <div id="siblist" style="margin-top:8px"></div>
-      </div>
-    </details>
   </section>
 
   <!-- ② 촬영 -->
   <section id="v-shoot">
-    <h1>🎥 ② 영상촬영</h1>
+    <h1>찍을 아이</h1>
     <div class="sub" id="shoot-sub"></div>
-    <div class="box" id="songbox"></div>
+    <details class="opt songd"><summary>노래 <b id="songnow"></b></summary><div class="box" id="songbox"></div></details>
     <div id="pendbox"></div>
     <div id="dirbox"></div>
     <div id="prog-text" style="font-weight:800;font-size:14px"></div>
@@ -264,54 +259,95 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 
   <!-- 카톡 보내기 -->
   <section id="v-kakao">
-    <h1>💬 찍은 영상 카톡 보내기</h1>
-    <div class="sub">갤러리 <b>전체 폴더</b>에서 명단 이름이 붙은 폴더(예: <b>김시우</b>, <b>3학년/김시우</b>)와 <b>이름_날짜</b> 영상을 자동으로 찾아 아이별로 모아요. 이름을 누르면 오늘 찍은 영상이 골라져 있고, <b>카톡으로 보내기</b>를 누르면 카카오톡에서 받을 채팅방만 고르면 돼요.</div>
+    <div class="hd"><button class="bk" onclick="goUp()" aria-label="뒤로"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>카톡 보내기</h1></div>
+    <div class="sub">이름을 누르면 오늘 찍은 영상이 골라져 있어요. 보내기를 누르고 카톡에서 받을 분만 고르면 돼요.</div>
     <div id="kperm"></div>
-    <input type="search" id="ksearch" placeholder="🔍 이름 또는 초성 (예: ㄱㅅㅇ)" oninput="renderKakao()">
+    <input type="search" id="ksearch" placeholder="이름 또는 초성 (예: ㄱㅅㅇ)" oninput="renderKakao()">
     <div class="tabs" id="ktabs"></div>
     <div class="list" id="klist"></div>
   </section>
 
   <!-- 영상 보관함 -->
   <section id="v-vault">
-    <h1>🗄️ 영상 보관함</h1>
-    <div class="sub">아이들 찍은 영상을 이름별로 모아 봐요. 아이 이름을 눌러 영상을 펼치고, 여러 아이의 영상을 한꺼번에 골라 <b>같은 구간으로 자르고</b> <b>일괄로 카톡에 보낼</b> 수 있어요. 줄넘기처럼 같은 노래로 시작한 영상은 한 영상에서 구간을 정하고 <b>선택한 영상 모두에 적용</b>을 누르면 똑같이 잘려요. 원본은 그대로 남아요.</div>
+    <div class="hd"><h1>영상</h1></div>
+    <button class="ln big" onclick="openKakao()">오늘 찍은 영상 카톡 보내기<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="vperm"></div>
     <div id="vnext"></div>
-    <input type="search" id="vsearch" placeholder="🔍 이름 또는 초성 (예: ㄱㅅㅇ)" oninput="vtRender()">
+    <input type="search" id="vsearch" placeholder="이름 또는 초성 (예: ㄱㅅㅇ)" oninput="vtRender()">
     <div class="tabs" id="vtabs"></div>
     <div class="tabs" id="vfil"></div>
-    <div class="box" style="margin:8px 0">
-      <div style="display:flex;gap:6px"><button class="btn" style="margin:0;padding:9px" onclick="vtPickAll()">보이는 영상 모두 선택</button><button class="btn" style="margin:0;padding:9px" onclick="vtClear()">선택 해제</button></div>
-      <label class="mute" style="display:block;margin-top:8px"><input type="checkbox" id="vmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
-      <label class="mute" style="display:block;margin-top:4px"><input type="checkbox" id="vsep" checked> 👤 아이별로 따로 보내기 (형제는 같이 묶어서)</label>
-      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('태권도')">🥋 태권도로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('줄넘기')">🪢 줄넘기로 지정</button><button class="btn" style="margin:0;padding:9px" onclick="vtSetTag('')">해제</button></div>
-    </div>
-    <div class="box" id="reelbox"><div class="ahead"><b>아이별 릴스</b><span>문구만 정하면 아이마다 한 편씩</span></div>
-      <div class="sub" style="margin:4px 0 8px">아이들 영상을 고르고 누르면, 많이 움직인 장면을 골라 박자에 맞춰 자르고 이름이 든 자막과 노래를 넣어요.</div>
-      <button class="btn primary" style="margin:0" onclick="reOpen()">릴스 만들기</button></div>
-    <div class="box" id="aebox"><div class="ahead"><b>자동 편집</b><span>고르고 누르면 버전 1·2·3</span></div>
-      <div class="sub" style="margin:4px 0 8px">발차기와 웃는 얼굴 같은 좋은 장면을 스스로 찾아 노래 박자에 맞춰 만들어요.</div>
-      <div style="display:flex;gap:6px"><button class="btn primary" style="margin:0" onclick="aePick(false)">갤러리에서 아무 영상이나</button><button class="btn" style="margin:0;flex:none;width:auto;padding:11px 16px" onclick="aePick(true)">지금 찍기</button></div>
-      <button class="btn" style="margin:6px 0 0" onclick="AE.src='kid';aeOpen()">위에서 고른 아이 영상으로</button></div>
-    <div class="box" id="autobox"></div>
-    <div class="box" id="audbox"><div class="ahead"><b>음원 뽑기</b><span>영상 소리만 mp3로 저장</span></div>
-      <div class="sub" style="margin:4px 0 8px">영상을 고르면 자르기 화면이 열려요. 나누기와 지우기로 필요한 부분만 남기고 저장을 누르면, 그 부분 소리만 음악 › 정도 음원 폴더에 저장돼요. 조각이 여러 개면 따로 저장할지 이어서 하나로 저장할지 고를 수 있고, 저장한 뒤 카톡으로 바로 보낼 수 있어요.</div>
-      <button class="btn" style="margin:0" onclick="if(window.Kakao&&Kakao.audioExtract)Kakao.audioExtract();else toast('무비 앱을 새 버전으로 업데이트해 주세요')">영상 골라서 음원 뽑기</button></div>
+    <details class="opt"><summary>한꺼번에 고르기, 보내기 설정</summary><div class="box">
+      <div class="arow"><button class="btn" onclick="vtPickAll()">보이는 영상 모두 선택</button><button class="btn" onclick="vtClear()">선택 해제</button></div>
+      <label class="mute"><input type="checkbox" id="vmute" onchange="setMute(this.checked)"> <span>소리 빼고 보내기 (줄넘기는 소리 그대로)</span></label>
+      <label class="mute"><input type="checkbox" id="vsep" checked> <span>아이별로 따로 보내기 (형제는 같이)</span></label>
+      <div class="sub" style="margin:12px 2px 0">고른 영상의 종류 정하기</div>
+      <div class="arow"><button class="btn" onclick="vtSetTag('태권도')">태권도</button><button class="btn" onclick="vtSetTag('줄넘기')">줄넘기</button><button class="btn" onclick="vtSetTag('')">종류 지우기</button></div>
+    </div></details>
     <div class="list" id="vlist"></div>
+  </section>
+
+  <!-- 만들기 -->
+  <section id="v-make">
+    <div class="hd"><h1>만들기</h1></div>
+    <button class="hero" onclick="aePick(false)"><b>아무 영상이나<br>골라서 만들기</b><i>태권도, 줄넘기, 놀이를<br>알아서 나눠요</i><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
+    <div class="two"><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up4.jpg)" onclick="aePick(true)">지금 찍어서</button><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up5.jpg)" onclick="mkKid()">아이별로 한 편씩</button></div>
+    <h2>찍어 둔 영상 정리</h2>
+    <div class="box" id="autobox"></div>
+    <button class="ln big" onclick="if(window.Kakao&&Kakao.audioExtract)Kakao.audioExtract();else toast('무비 앱을 새 버전으로 업데이트해 주세요')"><span>영상에서 소리만 뽑기<small>고른 부분만 mp3로 저장해요</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+
+  <!-- 관리 -->
+  <section id="v-set">
+    <div class="hd"><h1>관리</h1></div>
+    <h2>심사</h2><div class="grp" id="exmonbox"></div>
+    <h2>아이들</h2><div class="grp">    <details>
+      <summary>명단 <span id="rcnt"></span></summary>
+      <div class="box">
+        <input type="text" id="add-input" placeholder="이름 입력">
+        <select id="add-grade" style="margin-top:8px"></select>
+        <button class="btn primary" onclick="addOne()">+ 추가</button>
+        <button class="btn" onclick="resetRoster()">명단 처음 상태로 되돌리기</button>
+        <div class="sub" style="margin-top:8px">지울 때는 촬영 화면에서 이름을 길게 누르세요.</div>
+      </div>
+    </details>
+    <details id="sibbox">
+      <summary>형제 묶음 <span id="sibcnt"></span></summary>
+      <div class="box">
+        <div class="sub" style="margin-bottom:8px">형제는 카톡 보낼 때 한 번에 같이 보내져요. 형제 중 오늘 안 찍은 아이는 빼고 찍은 아이만 보내요.</div>
+        <label class="btn primary" style="display:block;text-align:center">엑셀로 형제명단 올리기 (바뀐 것 적용)<input type="file" id="sibfile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="sibImport(this)"></label>
+        <div class="sub" style="margin:6px 0">엑셀은 한 칸(세로줄)에 형제 이름을 위아래로 쓰면 돼요. 지금 쓰는 '형제명단' 엑셀 그대로 올리면 돼요.</div>
+        <div style="display:flex;gap:6px"><input type="text" id="sibadd" placeholder="직접 추가: 장윤우, 장연우" style="flex:1"><button class="btn" style="width:auto;margin:0" onclick="sibAddOne()">추가</button></div>
+        <div id="siblist" style="margin-top:8px"></div>
+      </div>
+    </details>
+</div>
+    <h2>설정</h2><div class="grp">    <details id="attbox">
+      <summary>출결 앱 연결 <span id="attst"></span></summary>
+      <div class="box">
+        <div class="sub" style="margin-bottom:8px">출결 앱의 <b>연결 코드</b>(JD1-…)와 원장님 출결 계정을 한 번만 넣어 두면, 심사 영상을 [완료 · 저장]할 때 태권도는 띠, 줄넘기는 급이 한 단계 올라가요 (빨검띠 · 1품 · 2품 · 3품 · 줄넘기 1급은 그대로). 명단도 출결 앱 명단을 따라가서 퇴관한 아이는 다음 달부터 안 보여요.</div>
+        <input type="text" id="at-code" placeholder="연결 코드 JD1-…">
+        <input type="email" id="at-email" placeholder="출결 계정 이메일 (PC 출결 로그인하는 계정 · schp2118@gmail.com)" style="margin-top:6px">
+        <input type="password" id="at-pw" placeholder="비밀번호" style="margin-top:6px">
+        <button class="btn primary" onclick="atSave()">연결하기 (로그인)</button>
+        <button class="btn" id="at-out" onclick="atLogout()" style="display:none">로그아웃</button>
+        <div class="sub" id="at-msg" style="margin-top:6px"></div>
+        <div id="promo-left"></div>
+      </div>
+    </details>
+<div id="edbox"></div><button class="st" onclick="themeFlip()">화면 밝기<small id="th-st"></small></button><button class="st" onclick="sndFlip()">누를 때 소리<small id="snd-st"></small></button></div>
   </section>
 
   <!-- 이번 달 안 찍은 명단 -->
   <section id="v-unshot">
-    <h1>📅 월별 안 찍은 아이들</h1>
+    <div class="hd"><button class="bk" onclick="goUp()" aria-label="뒤로"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>안 찍은 아이</h1></div>
     <div class="sub">전체 명단 중 선택한 달에 아직 촬영 기록이 없는 아이들이에요. 앱에서 촬영(✓)한 기록 기준이고, 매달 1일에 새로 시작돼요.</div>
-    <div class="nav"><button class="btn" onclick="umonMove(-1)">◀ 이전 달</button><button class="btn" id="umon-label" style="font-weight:800" disabled></button><button class="btn" onclick="umonMove(1)">다음 달 ▶</button></div>
+    <div class="nav"><button class="btn" onclick="umonMove(-1)">이전 달</button><button class="btn" id="umon-label" style="font-weight:800" disabled></button><button class="btn" onclick="umonMove(1)">다음 달</button></div>
     <div id="unshot-body"></div>
   </section>
 
   <!-- 못 찍은 명단 -->
   <section id="v-missed">
-    <h1>📋 못 찍은 아이들</h1>
+    <div class="hd"><button class="bk" onclick="goUp()" aria-label="뒤로"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>못 찍은 아이</h1></div>
     <div class="sub">다음 타임 준비를 누를 때 못 찍은 아이들이 여기 쌓여요. 나중에 촬영하면 자동으로 빠져요.</div>
     <div id="missed-body"></div>
   </section>
@@ -319,30 +355,32 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
 
 <!-- 하단 바 -->
 <div class="bar" id="bar-check"><div class="in">
-  <span class="info" id="chk-info" data-sq-count>0명</span>
-  <button class="btn" onclick="clearChecks()" style="flex:none;width:auto;padding:11px 14px">해제</button>
+  <button class="btn" id="chk-clear" onclick="clearChecks()" style="flex:none;width:auto;padding:11px 16px">해제</button><span id="chk-info" hidden></span>
   <button class="btn primary" id="start-btn" onclick="startShoot()">심사 시작 ▶</button>
 </div></div>
 <div class="bar" id="bar-shoot"><div id="grpgo" style="display:none;max-width:720px;margin:0 auto 8px"></div><div class="in">
-  <button class="btn" onclick="backToCheck()" style="flex:none;width:auto;padding:11px 14px">← 체크 수정</button>
-  <button class="btn primary" onclick="nextSlot()">다음 타임 준비 ▶</button>
+  <button class="btn" onclick="backToCheck()" style="flex:none;width:auto;padding:11px 14px">체크 수정</button>
+  <button class="btn primary" onclick="nextSlot()">다음 타임 준비</button>
 </div></div>
 
 <div class="bar" id="bar-unshot"><div class="in">
-  <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
-  <button class="btn primary" onclick="unshotToCheck()">안 찍은 아이들만 체크 ▶</button>
+  <button class="btn primary" onclick="unshotToCheck()">안 찍은 아이들만 체크</button>
 </div></div>
 <div class="bar" id="bar-kakao"><div class="in">
-  <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
-  <button class="btn" onclick="loadKids()">↻ 새로고침</button>
+  <button class="btn" onclick="loadKids()">새로고침</button>
 </div></div>
-<div class="bar" id="bar-vault"><div class="in">
-  <button class="btn" onclick="go('check')" style="flex:none;width:auto;padding:11px 14px">←</button>
-  <span class="info" id="vinfo" data-sq-count>0개 선택</span>
-  <button class="btn" id="vtrash" onclick="vtTrash()" style="flex:none;width:auto;padding:11px 12px">지우기</button>
-  <button class="btn" id="vedit" onclick="vtEdit()" style="flex:none;width:auto;padding:11px 12px">✂️ 구간</button>
-  <button class="btn" id="vshorts" onclick="reOpen()" style="flex:none;width:auto;padding:11px 12px">릴스</button>
-  <button class="btn primary" id="vsend" onclick="vtSend()" style="background:#fee500;border-color:#fee500;color:#191919;flex:none;width:auto;padding:11px 14px">💬 보내기</button>
+<div class="bar" id="bar-vault"><div class="act"><span id="vinfo" data-sq-count></span>
+  <button class="k" id="vsend" onclick="vtSend()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12L20 4l-5 16-3.5-6.5z"/></svg>카톡 보내기</button><button id="vedit" onclick="vtEdit()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg>자르기</button><button id="vshorts" onclick="mkPick()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg>만들기</button><button id="vtrash" onclick="vtTrash()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>지우기</button>
+</div></div>
+<div class="bar" id="bar-make"></div><div class="bar" id="bar-set"></div>
+<nav id="nav"><button data-v="check" onclick="tabGo('check')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span>촬영</span></button><button data-v="vault" onclick="tabGo('vault')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg><span>영상</span></button><button data-v="make" onclick="tabGo('make')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span>만들기</span></button><button data-v="set" onclick="tabGo('set')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>관리</span></button></nav>
+<div class="modal" id="upm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet"><b id="upn" style="font-size:22px;margin:4px 4px 10px"></b><div class="upt" id="upt"></div>
+  <button class="opt2" onclick="upAuto()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span><b>알아서 만들기</b><i>태권도, 줄넘기, 놀이를 나눠서 버전 1, 2, 3을 만들어요</i></span></button>
+  <button class="opt2" onclick="upCut()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/></svg><span><b>직접 자르기</b><i>필요 없는 부분을 지우고 갤러리에 저장해요</i></span></button>
+</div></div>
+<div class="modal" id="mkm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet"><b style="font-size:20px;margin:4px 4px 10px">고른 영상으로 만들기</b>
+  <button class="opt2" onclick="$('mkm').classList.remove('on');AE.src='kid';aeOpen()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M13 7l4 4M18 3v4M20 5h-4M6 4v3M7.5 5.5h-3M19 14v3M20.5 15.5h-3"/></svg><span><b>알아서 만들기</b><i>좋은 장면을 찾아 버전 1, 2, 3을 만들어요</i></span></button>
+  <button class="opt2" onclick="$('mkm').classList.remove('on');reOpen()"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.5-4 3.5-6 7-6s6.5 2 7 6"/></svg><span><b>아이별 릴스</b><i>문구 하나로 아이마다 이름을 넣어 만들어요</i></span></button>
 </div></div>
 <div class="modal" id="kmodal" onclick="if(event.target===this)closeMedia()"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b id="ktitle" style="flex:1;font-size:17px"></b><button class="btn" style="width:auto;margin:0;padding:7px 12px" onclick="closeMedia()">닫기</button></div>
@@ -351,14 +389,14 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:8px" onclick="kSelect('today')">오늘 찍은 것</button><button class="btn" style="margin:0;padding:8px" onclick="kSelect('all')">전체 선택</button><button class="btn" style="margin:0;padding:8px" onclick="kSelect('none')">선택 해제</button></div>
   <div id="kmiss"></div><div class="names"><div class="kgrid" id="kmedia"></div></div>
   <div class="msgbox">
-    <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">✉️ 같이 보낼 문구</b><label style="font-size:12.5px;font-weight:700"><input type="checkbox" id="kusemsg" onchange="setUseMsg(this.checked)"> 보내기</label></div>
+    <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">같이 보낼 문구</b><label style="font-size:12.5px;font-weight:700"><input type="checkbox" id="kusemsg" onchange="setUseMsg(this.checked)"> 보내기</label></div>
     <div class="tchips" id="tchips"></div>
     <textarea id="kmsg" oninput="KK.msgEdited=true"></textarea>
     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="saveTpl()">이 문구로 저장 (<span id="tplname"></span>)</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="newTpl()">+ 새 문구</button></div>
     <div class="sub" style="margin:6px 0 0;font-size:11.5px">문구 안의 <b>{이름이}</b>는 아이 이름으로 바뀌어요 (오름 → 오름이, 시우 → 시우가). {이름} {성명}도 돼요.</div>
   </div>
-  <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 🔇 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
-  <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">💬 카톡으로 보내기</button>
+  <label class="mute"><input type="checkbox" id="kmute" onchange="setMute(this.checked)"> 소리 없이(음소거) 보내기 · 줄넘기는 소리 그대로</label>
+  <button class="btn primary" id="ksend" onclick="kSend()" style="background:#fee500;border-color:#fee500;color:#191919;font-size:15px;padding:13px">카톡으로 보내기</button>
 </div></div>
 <div class="modal" id="autom" style="z-index:230" onclick="if(event.target===this)autoClose()"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">자동 편집 결과 확인</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="autoClose()">닫기</button></div>
@@ -394,9 +432,7 @@ summary{color:var(--sub);font-size:13px;cursor:pointer}
   <button class="btn primary" id="re-go" style="margin-top:10px;font-size:15px;padding:13px" onclick="reGo()">만들기</button>
 </div></div>
 
-<div class="bar" id="bar-missed"><div class="in">
-  <button class="btn" onclick="go('check')">← 돌아가기</button>
-</div></div>
+<div class="bar" id="bar-missed"></div>
 
 <input type="file" id="cam" accept="video/*" capture="environment" style="display:none">
 <div id="toast"></div>
@@ -418,7 +454,7 @@ try{ counts = JSON.parse(localStorage.getItem(CNT_KEY)) || {}; }catch(e){}
 try{ Object.assign(S, JSON.parse(localStorage.getItem(ST_KEY)) || {}); }catch(e){}
 if(!S.exMon) S.exMon='2026-11';
 umon=S.exMon;
-if(S.view==='missed'||S.view==='unshot'||S.view==='kakao'||S.view==='vault') S.view='check';
+if(S.view!=='shoot') S.view='check';
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(data)); localStorage.setItem(CNT_KEY,JSON.stringify(counts)); localStorage.setItem(ST_KEY,JSON.stringify(S)); localStorage.setItem(MON_KEY,JSON.stringify(MON)); }catch(e){} };
 
 let tab='전체', cur='', dirHandle=null, pressT=null, longFired=false;
@@ -430,11 +466,30 @@ const allNames=()=>GRADES.flatMap(g=>data[g]||[]);
 const byRoster=(a,b)=>{ const ga=GRADES.indexOf(gradeOf(a)), gb=GRADES.indexOf(gradeOf(b)); return ga-gb || a.localeCompare(b,'ko'); };
 const isMissed=n=>S.missed.some(m=>m.n===n);
 
+const UP={kakao:'vault',unshot:'check',missed:'check',vault:'check',make:'check',set:'check'};
+function goUp(){ go(UP[S.view]||'check'); }
+/* 아래 메뉴: 같은 단추를 또 누르면 맨 위로 */
+function tabGo(v){ if(S.view===v) return window.scrollTo({top:0,behavior:'smooth'}); if(v==='vault'&&window.Kakao) return openVault(); go(v); }
+/* 폰의 뒤로 가기: 열린 창 닫기 → 앞 화면 → 촬영. 촬영 화면에서만 앱이 닫혀요 */
+window.addEventListener('popstate',()=>{ const m=[...document.querySelectorAll('.modal.on')].pop();
+  if(m){ if(m.id==='kmodal') closeMedia(); else if(m.id==='autom') autoClose(); else m.classList.remove('on'); }
+  else if(UP[S.view]){ S.view=UP[S.view]; save(); render(); window.scrollTo(0,0); }
+  setTimeout(histFix,0); });
+function histFix(){ const need=S.view!=='check'&&S.view!=='shoot'||!!document.querySelector('.modal.on'); if(need&&!history.state) history.pushState({a:1},''); else if(!need&&history.state) history.back(); }
+new MutationObserver(histFix).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+function mkKid(){ if(VT.sel.size) return mkPick(); tabGo('vault'); toast('아이 영상을 고르고 [만들기]를 눌러 주세요'); }
+function mkPick(){ if(!VT.sel.size) return toast('영상을 먼저 골라 주세요'); $('mkm').classList.add('on'); }
+function themeSet(){ let t='light'; try{ t=localStorage.getItem('jd2_theme')||'light'; }catch(e){} document.documentElement.dataset.theme=t; const b=$('th-st'); if(b) b.textContent=t==='dark'?'어둡게':'밝게'; try{ Android.bars(t!=='dark'); }catch(e){} }
+function themeFlip(){ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; try{ localStorage.setItem('jd2_theme',t); }catch(e){} themeSet(); }
+function sndSt(){ let o=false; try{ o=localStorage.getItem('jd2-sound')==='off'; }catch(e){} $('snd-st').textContent=o?'꺼짐':'켜짐'; return o; }
+function sndFlip(){ const o=sndSt(); try{ o?localStorage.removeItem('jd2-sound'):localStorage.setItem('jd2-sound','off'); }catch(e){} sndSt(); }
+function renderSet(){ renderExMon(); try{ renderAtt(); }catch(e){} $('rcnt').textContent=allNames().length+'명'; sndSt(); themeSet(); }
 function go(v){ S.view=v; save(); render(); window.scrollTo(0,0); }
 let ROSTER_SENT='';function pushRoster(){ try{ const j=JSON.stringify(allNames()); if(j!==ROSTER_SENT&&window.Android&&Android.roster){ Android.roster(j); ROSTER_SENT=j; } }catch(e){} }
 function render(){ pushRoster();
-  ['check','shoot','missed','unshot','kakao','vault'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
-  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else renderMissed();
+  const V=S.view, nav=['check','vault','make','set'].includes(V); $('nav').style.display=nav?'flex':'none'; document.body.classList.toggle('nv',nav); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); setTimeout(histFix,0);
+  ['check','shoot','missed','unshot','kakao','vault','make','set'].forEach(v=>{ $('v-'+v).style.display=S.view===v?'block':'none'; $('bar-'+v).style.display=S.view===v?'block':'none'; });
+  if(S.view==='check') renderCheck(); else if(S.view==='shoot') renderShoot(); else if(S.view==='unshot') renderUnshot(); else if(S.view==='kakao') renderKakao(); else if(S.view==='vault') vtRender(); else if(S.view==='make'){ autoLoad(); autoPanel(); } else if(S.view==='set') renderSet(); else renderMissed();
 }
 
 /* ---------- ① 체크 ---------- */
@@ -451,18 +506,17 @@ function renderCheck(){ exSeenAdd();
     const arr=(data[g]||[]).filter(n=>!kw||n.includes(kw)).sort((a,b)=>a.localeCompare(b,'ko'));
     if(!arr.length) return;
     if(tab==='전체') html+=`<div class="grade">${g}</div>`;
-    html+=arr.map(n=>{ const on=S.checked.includes(n);
-      return `<div class="row ${on?'on':''}" data-n="${enc(n)}" data-g="${g}"><span class="chk">${on?'✓':''}</span><span class="nm">${esc(n)}${beltTag(n)}</span>${isMissed(n)?'<span class="tag">못 찍음</span>':''}</div>`; }).join('');
+    html+='<div class="kgr">'+arr.map(n=>{ const on=S.checked.includes(n);
+      return `<div class="row ${on?'on':''}" data-n="${enc(n)}" data-g="${g}"><span class="nm">${esc(n)}${beltTag(n)}</span>${isMissed(n)?'<span class="tag">못 찍음</span>':''}<span class="chk">${on?'✓':''}</span></div>`; }).join('')+'</div>';
   });
   $('check-list').innerHTML=html||'<div class="empty">조건에 맞는 원생이 없어요.</div>';
   $('chk-info').textContent=S.checked.length+'명';
   $('start-btn').disabled=S.checked.length===0||!S.mode;
-  $('start-btn').textContent=S.mode?`${MODE_N[S.mode]} 심사 시작 ▶`:'심사 종류를 먼저 골라요';
-  $('kakao-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">💬 찍은 영상 카톡 보내기</b><span style="color:var(--sub)">이름 누르고 영상 골라서 학부모님께 바로 전송</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openKakao()">열기</button></div>`:'';
-  $('vault-entry').innerHTML=window.Kakao?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">🗄️ 영상 보관함</b><span style="color:var(--sub)">아이들 영상 모아 보기 · 같은 구간 자르기 · 일괄 보내기</span></div><button class="btn kk" style="width:auto;margin:0" onclick="openVault()">열기</button></div>`:'';
-  const um=unshotList().length;
-  $('unshot-entry').innerHTML=`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">📅 이번 심사 안 찍은 아이들 ${um}명</b><span style="color:var(--sub)">전체 명단 중 이번 달 아직 안 찍은 아이들</span></div><button class="btn" style="width:auto;margin:0" onclick="umon=monKey();go('unshot')">보기</button></div>`;
-  $('missed-banner').innerHTML=S.missed.length?`<div class="box" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="margin:0">못 찍은 아이 ${S.missed.length}명</b><span style="color:var(--sub)">이전 타임에서 남은 아이들이에요</span></div><button class="btn" style="width:auto;margin:0" onclick="go('missed')">보기</button></div>`:'';
+  $('start-btn').textContent=S.mode?`${S.checked.length}명 ${MODE_N[S.mode]} 촬영 시작`:'위에서 태권도나 줄넘기를 골라 주세요';
+  const um=unshotList(exMon()).length;
+  $('unshot-entry').innerHTML=`<button class="ln" onclick="umon=exMon();go('unshot')"><span>${exLabel(exMon())} 안 찍은 아이 <b>${um}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  $('missed-banner').innerHTML=S.missed.length?`<button class="ln" onclick="go('missed')"><span>앞 타임에서 못 찍은 아이 <b>${S.missed.length}명</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:'';
+  $('expill').textContent=exLabel(exMon()); $('chk-clear').style.display=S.checked.length?'':'none'; $('bar-check').classList.toggle('none',!S.checked.length);
 }
 function setTab(g){ tab=g; renderCheck(); }
 function clearChecks(){ if(!S.checked.length) return; if(confirm('체크를 모두 해제할까요?')){ S.checked=[]; save(); renderCheck(); } }
@@ -491,15 +545,18 @@ function resetRoster(){ if(!confirm('명단을 엑셀 기준 처음 상태로 �
 
 /* ---------- 심사 종류 ---------- */
 const MODE_N={tkd:'태권도',jump:'줄넘기'};
-function renderMode(){ setTimeout(renderExMon,0); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사<small>${m==='tkd'?'촬영 시작하면 합격 · 띠 올라감':'합격은 명단으로 처리'}</small></button>`).join(''); }
+function renderMode(){ exPush(); $('modebox').innerHTML=['tkd','jump'].map(m=>`<button class="${S.mode===m?'on':''}" onclick="setMode('${m}')">${MODE_N[m]} 심사</button>`).join('')+`<p>${S.mode==='tkd'?'촬영을 시작하면 합격 처리되고 띠가 올라가요':S.mode==='jump'?'합격은 관리에서 명단으로 처리해요':'어떤 심사인지 먼저 골라 주세요'}</p>`; }
 function setMode(m){ S.mode=m; save(); if(window.Android&&Android.setMode) Android.setMode(m); renderCheck(); }
 /* 12/7 심사 회차(월): 찍은 날짜가 아니라 원장님이 시작한 심사 달로 영상이 저장·영상함에 올라가요 */
 function exMon(){ if(!S.exMon){ S.exMon='2026-11'; save(); } return S.exMon; }
 const exLabel=m=>`${+m.slice(5)}월 심사`;
 function exNext(m){ let [y,mo]=m.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} return y+'-'+String(mo).padStart(2,'0'); }
 function exPush(){ try{ if(window.Android&&Android.setExMon) Android.setExMon(exMon()); }catch(e){} }
-function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush();
-  b.innerHTML=`<div class="box" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="sub" style="margin:0">지금 진행 중인 심사</div><b style="font-size:18px">${exLabel(m)}</b><div class="sub" style="margin:2px 0 0">지금 찍는 영상은 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요</div></div><button class="btn" style="width:auto;margin:0;padding:10px 14px" onclick="exStart()">${exLabel(n)} 시작</button>${window.Android&&Android.vaultScan?`<button class="btn primary" style="width:auto;margin:0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시</button>`:''}<details style="width:100%"><summary style="font-size:12.5px">심사 달 직접 고치기</summary><input type="month" value="${m}" onchange="exSet(this.value)" style="margin-top:6px"></details><button class="btn primary" style="width:100%;margin:0" onclick="pmOpen()">명단으로 합격 처리 (띠 · 급수증 준비용)</button><a class="btn" style="width:100%;margin:0;text-align:center;text-decoration:none;display:block" href="https://yujongho0714.github.io/movie/exams/">심사 기록 보기 (달별 합격 · 그대로 · 안 본 아이)</a>${window.Android&&Android.editDispatch?`<div style="width:100%;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#333);padding-top:8px"><div class="sub" style="margin:0;flex:1">자동 편집기 ${edTok()?'연결됨 · 게시하는 심사 영상에 이름 자막과 음악을 넣어요':'연결 안 됨'}</div><button class="btn" style="width:auto;margin:0;padding:8px 12px" onclick="edConnect()">${edTok()?'바꾸기':'연결하기'}</button></div>`:''}</div>`; }
+function renderExMon(){ const b=$('exmonbox'); if(!b) return; const m=exMon(), n=exNext(m); exPush(); const ch='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const p=$('expill'); if(p) p.textContent=exLabel(m);
+  b.innerHTML=`<details><summary>진행 중인 심사 <span>${+m.slice(5)}월</span></summary><div class="box"><div class="sub">찍는 날짜와 상관없이 ${exLabel(m)} 영상으로 저장돼요.</div><button class="btn primary" onclick="exStart()">${exLabel(n)} 시작하기</button><div class="sub" style="margin:14px 2px 4px">달을 잘못 골랐을 때</div><input type="month" value="${m}" onchange="exSet(this.value)"></div></details>
+    <button class="st" onclick="pmOpen()">합격 처리${ch}</button><a class="st" href="https://yujongho0714.github.io/movie/exams/">심사 기록${ch}</a>${window.Android&&Android.vaultScan?`<button class="st" onclick="vaultPublish()">학부모 영상함에 모두 올리기${ch}</button>`:''}`;
+  $('edbox').innerHTML=window.Android&&Android.editDispatch?`<button class="st" onclick="edConnect()">자동 편집기 연결<small>${edTok()?'연결됨':'연결 안 됨'}</small></button>`:''; }
 function exStart(){ const n=exNext(exMon()); if(!confirm(`${exLabel(n)}를 시작할까요?\n지금부터 찍는 영상은 ${exLabel(n)} 영상으로 저장되고 영상함에도 그 달로 올라가요.`)) return; S.exMon=n; umon=n; save(); renderExMon(); toast(`${exLabel(n)}를 시작했어요`); }
 function exSet(v){ if(!/^\d{4}-\d{2}$/.test(v)) return; S.exMon=v; umon=v; save(); renderExMon(); toast(`${exLabel(v)}로 바꿨어요`); }
 
@@ -508,10 +565,10 @@ function songsList(){ try{ return window.Android&&Android.songs?JSON.parse(Andro
 function renderSongs(){
   const b=$('songbox'); if(!b) return;
   if(!(window.Android&&Android.songs)){ b.style.display='none'; return; }
-  const L=songsList(), sel=Android.songSel(); const cur=L.find(x=>x.id===sel);
+  const L=songsList(), sel=Android.songSel(); const cur=L.find(x=>x.id===sel), mt=!!(Android.getMute&&Android.getMute()); $('songnow').textContent=cur?cur.name+(mt?'':' + 현장 소리'):mt?'없음 (소리 없이 저장)':'없음 (현장 소리 그대로)';
   b.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="sub" style="margin:0">${MODE_N[S.mode]||''} 심사 · 지금 노래</div><div class="nowsong">${cur?esc(cur.name):'노래 없이 찍기'}</div></div><button class="btn" style="width:auto;margin:0;padding:9px 12px" onclick="Android.addSongs()">+ 노래 추가</button></div>
-  <label class="mute"><input type="checkbox" id="muteChk" ${Android.getMute&&Android.getMute()?'checked':''} onchange="setOrigMute(this.checked)"><span>원래 소리(목소리 · 주변 소리) 끄고 <b>고른 노래만</b> 넣어서 저장</span></label>
-  ${Android.vaultScan?`<button class="btn primary" style="width:auto;margin:6px 0 0;padding:10px 14px" onclick="vaultPublish()">영상 전체 게시 (학부모 영상함)</button>`:''}
+  <label class="mute"><input type="checkbox" id="muteChk" ${Android.getMute&&Android.getMute()?'checked':''} onchange="setOrigMute(this.checked)"><span>${cur?'현장 소리는 빼고 <b>고른 노래만</b> 넣기':'소리 없이 저장하기 (태권도 심사는 켜 두세요)'}</span></label>
+  
   ${cur&&Android.setTrim?`<div class="sync"><span>이 노래 앞 · 뒤 자르기 <small>(전주 빼기 · 이 노래로 찍는 아이 모두 똑같이)</small></span></div>
   <div class="sync"><span>앞에서 <input type="number" min="0" step="0.5" inputmode="decimal" id="trS" value="${trimOf(cur.uri)[0]||''}" placeholder="0" style="width:64px;margin:0 4px;padding:6px"> 초 자르고</span><span>노래 <input type="number" min="0" step="0.5" inputmode="decimal" id="trE" value="${trimOf(cur.uri)[1]||''}" placeholder="끝까지" style="width:72px;margin:0 4px;padding:6px"> 초에서 끝</span><button onclick="saveTrim('${encodeURIComponent(cur.uri)}')">저장</button></div>`:''}
   ${Android.setSync?`<div class="sync"><span>저장 영상의 노래 맞추기 <small>(노래가 빠르면 +, 느리면 −)</small></span><button onclick="syncAdj(-100)">−0.1초</button><b id="syncV">${((Android.getSync()|0)/1000).toFixed(1)}초</b><button onclick="syncAdj(100)">+0.1초</button></div>`:''}
@@ -530,7 +587,7 @@ function setJudge(v){ if(Android.setJudge) Android.setJudge(!!v); toast(v?'찍�
 let JUDGE={}; try{ JUDGE=JSON.parse(localStorage.getItem('jd2_judge_v1')||'{}') }catch(e){}
 window.onJudge=(n,m,j)=>{ JUDGE[n]={day:todayK(),miss:m,jumps:j}; try{ localStorage.setItem('jd2_judge_v1',JSON.stringify(JUDGE)) }catch(e){} toast(`${n} 걸림 ${m}번 · ${j}개`); };
 const judgeTag=n=>{ const o=JUDGE[n]; return o&&o.day===todayK()?`<span class="tag" style="color:var(--accent);border-color:var(--accent)">걸림 ${o.miss} · ${o.jumps}개</span>`:''; };
-function setOrigMute(v){ if(Android.setMute) Android.setMute(!!v); toast(v?'저장할 때 원래 소리는 빼고 노래만 넣어요':'원래 소리 그대로 저장해요'); }
+function setOrigMute(v){ if(Android.setMute) Android.setMute(!!v); renderSongs(); toast(v?'저장할 때 원래 소리는 빼고 노래만 넣어요':'원래 소리 그대로 저장해요'); }
 function pickSong(id){ Android.selectSong(id); renderSongs(); const L=songsList(),c=L.find(x=>x.id===id); toast(c?`이제부터 '${c.name}' 노래로 찍어요`:'노래 없이 찍어요'); }
 function renameSong(id){ const el=document.querySelector(`[data-sid="${id}"]`); const v=(el&&el.value||'').trim(); if(!v) return; Android.renameSong(id,v); renderSongs(); toast('이름을 바꿨어요'); }
 function delSong(id){ if(!confirm('이 노래를 목록에서 뺄까요? (폰에 있는 원래 파일은 그대로예요)')) return; Android.delSong(id); renderSongs(); }
@@ -575,10 +632,10 @@ async function rosterSync(){
     if(nd['기타']&&!nd['기타'].length) delete nd['기타'];
     data=nd; if(nd['기타']&&!GRADES.includes('기타')) GRADES.push('기타');
     S.checked=S.checked.filter(n=>SID[n]); save();
-    const st=$('attst'); if(st) st.textContent=`· ${(AT.user&&AT.user.email)||''} · 명단 ${L.length}명`;
+    const st=$('attst'); if(st) st.textContent=`연결됨 · 명단 ${L.length}명`;
     try{ render(); }catch(e){}
     vaultAuto();
-  },e=>{ const st=$('attst'); if(st) st.textContent='· 명단 불러오기 실패'; });
+  },e=>{ const st=$('attst'); if(st) st.textContent='명단 불러오기 실패'; });
 }
 /* 12/7 다음 심사 대상: 1품 1급·2품 1급·3품 1급·빨검띠 → 다음 국기원(3·6·9·12월) · 줄넘기 1급·주니어 → 다음 달 주니어 심사 */
 const isKukkiB=b=>/[123]\s*품\s*1\s*급/.test(String(b||''))||/빨검|빨간\s*검정/.test(String(b||''));
@@ -604,7 +661,7 @@ async function atLogout(){
   AT.db=null; AT.user=null; atSet('jd2_att',{code:c.code,email:'',pw:''});
   $('at-pw').value=''; $('at-email').value=''; $('at-msg').textContent='로그아웃했어요'; renderAtt();
 }
-function renderAtt(){ const c=atGet('jd2_att',null), on=!!(c&&c.email); if(!rosterUnsub) $('attst').textContent=on?'· '+c.email:'· 로그인 안 됨'; if(c){ $('at-code').value=c.code||''; $('at-email').value=c.email||''; }
+function renderAtt(){ const c=atGet('jd2_att',null), on=!!(c&&c.email); if(!rosterUnsub) $('attst').textContent=on?c.email:'로그인 안 됨'; if(c){ $('at-code').value=c.code||''; $('at-email').value=c.email||''; }
   const ob=$('at-out'); if(ob) ob.style.display=on?'':'none';
   renderPend();
   const left=PROMO.filter(p=>!p.ok&&!p.need); $('promo-left').innerHTML=left.length?`<div class="sub" style="margin-top:8px;color:#b45309">아직 띠를 못 올린 아이 ${left.length}명: ${left.map(p=>esc(p.n)+(p.why?' ('+esc(p.why)+')':'')).join(', ')} <button class="btn" style="width:auto;padding:6px 10px" onclick="runPromo(true)">다시 시도</button></div>`:''; }
@@ -684,16 +741,16 @@ async function autoPassOnShoot(){
   if(S.mode!=='tkd') return;
   const mk=exMon(), L=S.checked.filter(n=>SID[n]&&!pmRec(n,'tkd')&&!PROMO.some(p=>p.n===n&&p.mode==='tkd'&&p.ex===mk&&!p.ok));
   if(!L.length) return;
-  if(!await atReady()){ toast('출결 앱 연결이 안 돼서 합격 처리는 못 했어요 (체크 화면 아래에서 연결)'); return; }
+  if(!await atReady()){ toast('출결 앱 연결이 안 돼서 합격 처리는 못 했어요 (관리 › 출결 앱 연결)'); return; }
   L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:'tkd',ex:mk}; PROMO.push({n,mode:'tkd',ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
   atSet('jd2_pass_v1',PASS); atSet('jd2_promo_v1',PROMO);
   await runPromo(false);
-  toast(`${exLabel(mk)} 태권도 ${L.length}명 합격 처리했어요 · 취소는 [명단으로 합격 처리]에서`);
+  toast(`${exLabel(mk)} 태권도 ${L.length}명 합격 처리했어요 · 취소는 [관리 › 합격 처리]에서`);
 }
 async function pmGo(){
   const md=PM.mode, mk=exMon(), L=[...PM.sel[md]].filter(n=>!pmDone(n,md)); if(!L.length) return;
   if(!confirm(`${exLabel(mk)} ${md==='tkd'?'태권도':'줄넘기'} ${L.length}명을 합격 처리할까요?\n${md==='tkd'?'띠':'줄넘기 급'}이 한 단계씩 올라가고(국기원·주니어 대상은 그대로), 통합관리 띠 체크 · 심사 기록 · 심사발표에 바로 반영돼요.\n나중에 영상을 올려도 이번 회차에는 다시 올라가지 않아요.`)) return;
-  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (체크 화면 아래)');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
   L.forEach(n=>{ PASS[n]={day:todayK(),res:'합격 처리 중',mode:md,ex:mk}; PROMO.push({n,mode:md,ex:mk,sid:SID[n]||'',at:Date.now(),ok:false}); });
   atSet('jd2_pass_v1',PASS); atSet('jd2_promo_v1',PROMO);
   $('pm-go').disabled=true; $('pm-go').textContent='저장 중…';
@@ -733,7 +790,7 @@ async function runPromo(manual){
   if(promoBusy) return; const todo=PROMO.filter(p=>!p.ok&&!p.need); if(!todo.length){ try{renderPend()}catch(e){} return; }
   promoBusy=true;
   try{
-    if(!await atReady()){ todo.forEach(p=>{p.why='출결 앱 연결 필요';PASS[p.n]={day:todayK(),res:'합격 · 출결 연결하면 '+(p.mode==='jump'?'급':'띠')+' 올라감',keep:1,mode:p.mode}}); if(manual) toast('먼저 출결 앱 연결을 해 주세요 (체크 화면 아래)'); return; }
+    if(!await atReady()){ todo.forEach(p=>{p.why='출결 앱 연결 필요';PASS[p.n]={day:todayK(),res:'합격 · 출결 연결하면 '+(p.mode==='jump'?'급':'띠')+' 올라감',keep:1,mode:p.mode}}); if(manual) toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)'); return; }
     const snap=await AT.fs.getDocs(AT.fs.collection(AT.db,'students')); const all=[]; snap.forEach(d=>all.push({id:d.id,...d.data()}));
     for(const p of todo){
       const nm=plainName(p.n); let c=p.sid?all.filter(x=>x.id===p.sid):[];if(!c.length)c=all.filter(x=>String(x.name||'').trim()===nm&&x.status!=='LEFT');
@@ -791,15 +848,15 @@ function renderShoot(){
   const pend=list.filter(n=>!S.done.includes(n)).sort(byRoster);
   const done=list.filter(n=>S.done.includes(n)).sort(byRoster);
   $('shoot-sub').innerHTML=window.Android
-    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (명단 아이들은 촬영 시작 때 합격 처리됐어요 · 안 될 아이는 [명단으로 합격 처리]에서 취소)':S.mode==='jump'?' (줄넘기 합격은 [명단으로 합격 처리]에서)':''}. 중간에 취소하면 저장 안 돼요.`
+    ?`<b>${MODE_N[S.mode]||''} 심사</b> · 이름을 누르면 촬영 화면이 열려요. 다 찍고 <b>[완료 · 저장]</b>을 눌러야 저장돼요${S.mode==='tkd'?' (명단 아이들은 촬영 시작 때 합격 처리됐어요 · 안 될 아이는 [관리 › 합격 처리]에서 취소)':S.mode==='jump'?' (줄넘기 합격은 [관리 › 합격 처리]에서)':''}. 중간에 취소하면 저장 안 돼요.`
     :'이름을 누르면 카메라가 열려요. 촬영 후 확인을 누르면 <b>이름_날짜시각.mp4</b>로 저장돼요.';
   $('prog-text').textContent=`촬영 ${done.length} / ${list.length}명 완료`;
   $('prog-bar').style.width=(list.length?done.length/list.length*100:0)+'%';
   const gi=n=>GSEL.indexOf(n);
-  const row=(n,d)=>`<div class="row ${d?'done':''} ${GRP&&gi(n)>=0?'gon':''}" data-n="${enc(n)}">${GRP?`<span class="gn ${gi(n)>=0?'c'+gi(n):'off'}">${gi(n)>=0?gi(n)+1:''}</span>`:`<span>${d?'✅':'🎥'}</span>`}<span class="nm">${esc(n)}${judgeTag(n)}${PASS[n]&&PASS[n].day===todayK()?'':beltTag(n)}${PASS[n]&&PASS[n].day===todayK()?`<span class="pass ${PASS[n].keep?'keep':''}">${esc(PASS[n].res)}</span>`:''}</span>${counts[n]?`<span class="cnt">✓${counts[n]}</span>`:''}${d&&window.Kakao?(sentToday(n)?`<button class="kk" data-kk="${enc(n)}" style="background:var(--soft);border-color:var(--ok);color:var(--ok)">✅ 보냄</button>`:`<button class="kk" data-kk="${enc(n)}">💬 카톡</button>`):''}<span class="go">${GRP?(gi(n)>=0?'빼기':'고르기'):d?'다시 촬영 ›':'촬영 ›'}</span></div>`;
+  const row=(n,d)=>`<div class="row ${d?'done':''} ${GRP&&gi(n)>=0?'gon':''}" data-n="${enc(n)}">${GRP?`<span class="gn ${gi(n)>=0?'c'+gi(n):'off'}">${gi(n)>=0?gi(n)+1:''}</span>`:''}<span class="nm">${esc(n)}${judgeTag(n)}${PASS[n]&&PASS[n].day===todayK()?'':beltTag(n)}${PASS[n]&&PASS[n].day===todayK()?`<span class="pass ${PASS[n].keep?'keep':''}">${esc(PASS[n].res)}</span>`:''}</span>${counts[n]?`<span class="cnt">✓${counts[n]}</span>`:''}${d&&window.Kakao?(sentToday(n)?`<button class="kk" data-kk="${enc(n)}" style="background:var(--soft);border-color:var(--ok);color:var(--ok)">보냄</button>`:`<button class="kk" data-kk="${enc(n)}">카톡</button>`):''}<span class="go">${GRP?(gi(n)>=0?'빼기':'고르기'):d?'다시 촬영 ›':'촬영 ›'}</span></div>`;
   let html='';
   if(pend.length) html+=`<div class="grade">아직 안 찍음 ${pend.length}명</div>`+pend.map(n=>row(n,false)).join('');
-  else html+='<div class="empty">🎉 모두 촬영했어요!<br>다음 타임 준비를 눌러주세요.</div>';
+  else html+='<div class="empty">모두 촬영했어요!<br>다음 타임 준비를 눌러주세요.</div>';
   if(done.length) html+=`<div class="grade">촬영 완료 ${done.length}명</div>`+done.map(n=>row(n,true)).join('');
   $('shoot-list').innerHTML=html;
   renderGrp();
@@ -874,7 +931,7 @@ function renderUnshot(){
   const [y,m]=umon.split('-'); $('umon-label').textContent=y+'년 '+Number(m)+'월';
   const all=allNames().length, list=unshotList(), shotN=all-list.length;
   let html=`<div class="box"><b>${shotN} / ${all}명 촬영 완료 · 안 찍은 ${list.length}명</b>${all?`<div class="prog"><i style="width:${shotN/all*100}%"></i></div>`:''}</div>`;
-  if(!list.length) html+='<div class="empty">🎉 이번 달 전원 촬영 완료!</div>';
+  if(!list.length) html+='<div class="empty">이번 달 전원 촬영 완료!</div>';
   else GRADES.forEach(g=>{ const arr=list.filter(n=>(data[g]||[]).includes(n)).sort((a,b)=>a.localeCompare(b,'ko')); if(!arr.length) return;
     html+=`<div class="grade">${g} · ${arr.length}명</div><div class="list" style="margin-top:6px">`+arr.map(n=>`<div class="row" style="padding:10px 14px"><span class="nm">${esc(n)}</span><button class="go" style="background:none;border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--ok)" onclick="markShotMonth('${enc(n)}')">찍음으로</button></div>`).join('')+'</div>'; });
   html+=`<button class="btn" onclick="copyUnshot()">명단 복사하기</button>`;
@@ -889,7 +946,7 @@ function copyUnshot(){
 
 /* ---------- 못 찍은 명단 ---------- */
 function renderMissed(){
-  if(!S.missed.length){ $('missed-body').innerHTML='<div class="empty">못 찍은 아이가 없어요 👍</div>'; return; }
+  if(!S.missed.length){ $('missed-body').innerHTML='<div class="empty">못 찍은 아이가 없어요 </div>'; return; }
   const groups={}; S.missed.forEach(m=>{ (groups[m.label]=groups[m.label]||[]).push(m.n); });
   let html=Object.keys(groups).map(l=>`<div class="mg"><h3>${esc(l)} · ${groups[l].length}명</h3><div class="list" style="margin-top:0">`+
     groups[l].sort(byRoster).map(n=>`<div class="row"><span class="nm">${esc(n)}<span style="color:var(--sub);font-weight:600;font-size:12px"> ${gradeOf(n)}</span></span><button class="go" style="background:none;border:none;color:var(--danger);font-size:16px" onclick="rmMissed('${enc(n)}')">✕</button></div>`).join('')+`</div></div>`).join('');
@@ -955,7 +1012,7 @@ window.onVaultDone=(id,ok,msg)=>{ if(VAULT_WAIT[id]){ VAULT_WAIT[id]({ok,msg}); 
 /* 12/7 자동: 출결 명단이 바뀌면 학부모 계정 맞추기 + 와이파이일 때 지난 영상(이름 폴더)도 영상함에 올리기 */
 const VAULT_SYNC_URL='https://yujongho0714.github.io/movie/vault/sync.js';
 let vaultAutoT=null, vaultSyncAt=0, vaultBackRun=false;
-function vaultBar(t){ let e=$('vaultBar'); if(!t){ if(e) e.remove(); return; } if(!e){ e=document.createElement('div'); e.id='vaultBar'; e.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#16181B;color:#fff;font-size:13px;padding:10px 12px;border-left:4px solid #E8452C;box-shadow:0 2px 10px rgba(0,0,0,.3)'; document.body.appendChild(e); } e.textContent=t; }
+function vaultBar(t){ let e=$('vaultBar'); if(!t){ if(e) e.remove(); return; } if(!e){ e=document.createElement('div'); e.id='vaultBar'; e.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));border-radius:16px;z-index:70;background:#16181B;color:#fff;font-size:13px;padding:10px 12px;border-left:4px solid #E8452C;box-shadow:0 2px 10px rgba(0,0,0,.3)'; document.body.appendChild(e); } e.textContent=t; }
 function vaultAuto(){ clearTimeout(vaultAutoT); vaultAutoT=setTimeout(vaultAutoRun,8000); }
 async function vaultAutoRun(){
   try{
@@ -989,7 +1046,7 @@ async function vaultBacklog(manual){
       const r=await new Promise(res=>{ VAULT_WAIT[x.id]=res; Android.vaultUpload(x.id,x.uri,bucket,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,token,`jungdo2_${x.month}_${k}_${x.stamp}.mp4`,o.nm,x.kind,vaultEditOf(x)); });
       r.ok?ok++:fail++;
       if(r.ok) edVault(o,x,`videos/${o.vidKey}/${x.month}/${k}/${x.stamp}.mp4`,bucket);
-      // 12/14 합격은 영상 게시 때가 아니라 [촬영 시작] · [명단으로 합격 처리]에서 해요 (취소한 아이가 다시 올라가지 않게)
+      // 12/14 합격은 영상 게시 때가 아니라 [촬영 시작] · [관리 › 합격 처리]에서 해요 (취소한 아이가 다시 올라가지 않게)
     }catch(e){ fail++; }
     if(!Android.onWifi()&&!manual){ vaultBar(''); toast(`와이파이가 끊겨서 멈췄어요 (${ok}개 올림). 와이파이에서 앱을 열면 이어서 해요`); vaultBackRun=false; return; }
   }
@@ -1128,7 +1185,9 @@ const aeSave=()=>{ try{ localStorage.setItem('jd_auto_v1',JSON.stringify(AE)); }
 const aeM=()=>AE.src==='any'?'any':AE.mode, AE_K=['자동','태권도','줄넘기','놀이'];
 /* 아무 영상이나: 누구 것인지 상관없이 골라서, 태권도·줄넘기·노는 영상은 편집기가 스스로 나눠요 */
 function aePick(cam){ if(!(window.Android&&Android.pickAny)) return toast('앱을 새 버전으로 업데이트해 주세요'); Android.pickAny(cam); }
-window.onAnyPick=l=>{ const old=AE.src==='any'&&$('aem').classList.contains('on')?ANY:[]; ANY=[...old,...(l||[]).filter(x=>!old.some(o=>o.uri===x.uri))].slice(0,12).map(x=>({k:'자동',...x})); AE.src='any'; aeOpen(); };
+window.onAnyPick=l=>{ const old=AE.src==='any'&&$('aem').classList.contains('on')?ANY:[]; ANY=[...old,...(l||[]).filter(x=>!old.some(o=>o.uri===x.uri))].slice(0,12).map(x=>({k:'자동',...x})); AE.src='any'; if(old.length||!(l||[]).length||!Android.cutAny) return aeOpen(); $('upn').textContent=`올린 영상 ${ANY.length}개`; $('upt').innerHTML=ANY.map(x=>`<i style="background-image:url(${x.th||''})">${mmss(x.dur||0)}</i>`).join(''); $('upm').classList.add('on'); };
+function upAuto(){ $('upm').classList.remove('on'); aeOpen(); }
+function upCut(){ $('upm').classList.remove('on'); Android.cutAny(JSON.stringify(ANY.map(x=>x.uri))); }
 function anyK(i){ ANY[i].k=AE_K[(AE_K.indexOf(ANY[i].k)+1)%4]; aeRender(); }
 function anyDel(i){ ANY.splice(i,1); aeRender(); }
 function aeOpen(){ $('aem').classList.add('on'); aeRender(); }
@@ -1217,7 +1276,7 @@ if(RQ.length) setTimeout(reWatch,3000);
 async function vaultPublish(){
   if(!(window.Android&&Android.vaultScan)) return;
   if(vaultBackRun) return toast('지금 게시하는 중이에요');
-  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (체크 화면 아래)');
+  if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
   let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
   const ok=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
   if(!ok.length) return vaultBacklog(true);
@@ -1242,13 +1301,13 @@ async function vaultClean(){
 }
 
 if(window.showDirectoryPicker && !window.Android){
-  $('dirbox').innerHTML=`<div class="box"><b>📁 이름별 폴더 자동 저장 (PC)</b>저장할 폴더를 한 번 고르면 그 안에 이름별 폴더가 자동으로 만들어져요.<button class="btn primary" onclick="pickDir()">저장 폴더 선택</button><div id="dirname" class="sub" style="margin:8px 0 0"></div></div>`;
+  $('dirbox').innerHTML=`<div class="box"><b>이름별 폴더 자동 저장 (PC)</b>저장할 폴더를 한 번 고르면 그 안에 이름별 폴더가 자동으로 만들어져요.<button class="btn primary" onclick="pickDir()">저장 폴더 선택</button><div id="dirname" class="sub" style="margin:8px 0 0"></div></div>`;
 }
 async function pickDir(){ try{ dirHandle=await showDirectoryPicker({mode:'readwrite'}); $('dirname').textContent='선택됨: '+dirHandle.name; }catch(e){} }
 /* ---------- ③ 영상 분류 ---------- */
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
-/* ---------- 👨‍👩‍👧 형제 묶음 (엑셀로 수시로 바꿈) ---------- */
+/* ---------- 형제 묶음 (엑셀로 수시로 바꿈) ---------- */
 const SIB_KEY='jd2_sib_v1';
 const SIB_DEFAULT=[["장윤우","장연우"],["정연아","정연우"],["김동현","김동준"],["이상효","이상훈"],["김온유","김한보리"],["오하람","오하율"],["박건","박윤"],["육지훈","육지호"],["표재영","표재원"],["곽시연","곽리온","곽아인"],["이상민","이상호"],["양하온","양하준"],["류승우","류시우"],["이동율","이동윤"]];
 let SIB=null; try{ SIB=JSON.parse(localStorage.getItem(SIB_KEY)); }catch(e){}
@@ -1260,7 +1319,7 @@ function sibsOf(n){ const g=SIB.find(gr=>gr.some(x=>rosterName(x)===n)); return 
 function renderSib(){
   if(!$('siblist')) return;
   const all=new Set(allNames());
-  $('sibcnt').textContent=`(${SIB.length}묶음)`;
+  $('sibcnt').textContent=`${SIB.length}집`;
   $('siblist').innerHTML=SIB.map((g,i)=>`<div class="row" style="padding:8px 10px"><span class="nm">${g.map(x=>all.has(rosterName(x))?esc(x):`<span style="color:var(--bad,#dc2626)" title="명단에 없는 이름">${esc(x)}?</span>`).join(' · ')}</span><button class="kk" style="background:var(--soft);border-color:var(--line);color:var(--ink)" onclick="sibDel(${i})">빼기</button></div>`).join('')||'<div class="sub">형제 묶음이 없어요</div>';
 }
 function sibDel(i){ if(!confirm(SIB[i].join(', ')+' 형제 묶음을 뺄까요?')) return; SIB.splice(i,1); saveSib(); }
@@ -1291,14 +1350,14 @@ function sibImport(inp){
     const added=groups.filter(g=>!oldK.has(key(g))), removed=SIB.filter(g=>!newK.has(key(g)));
     const all=new Set(allNames()), unknown=[...new Set(groups.flat().filter(x=>!all.has(rosterName(x))))];
     if(!added.length&&!removed.length){ toast('바뀐 게 없어요 ('+groups.length+'묶음)'); return; }
-    if(!confirm(`형제명단 ${groups.length}묶음으로 바꿀까요?\n\n새로 생김 ${added.length}: ${added.map(g=>g.join('·')).join(', ')||'-'}\n없어짐 ${removed.length}: ${removed.map(g=>g.join('·')).join(', ')||'-'}${unknown.length?`\n\n⚠ 촬영 명단에 없는 이름: ${unknown.join(', ')}`:''}`)) return;
+    if(!confirm(`형제명단 ${groups.length}묶음으로 바꿀까요?\n\n새로 생김 ${added.length}: ${added.map(g=>g.join('·')).join(', ')||'-'}\n없어짐 ${removed.length}: ${removed.map(g=>g.join('·')).join(', ')||'-'}${unknown.length?`\n\n촬영 명단에 없는 이름: ${unknown.join(', ')}`:''}`)) return;
     SIB=groups; saveSib(); toast('형제명단을 바꿨어요');
   }catch(e){ toast('엑셀을 읽지 못했어요: '+e.message); } };
   rd.readAsArrayBuffer(f);
 }
 renderSib();
 
-/* ---------- 💬 카톡 보내기 ---------- */
+/* ---------- 카톡 보내기 ---------- */
 const SENT_KEY='jd2_sent_v1';
 let SENT={}; try{ SENT=JSON.parse(localStorage.getItem(SENT_KEY))||{}; }catch(e){}
 // 전송 완료 기록: [{n:이름, ms:보낸 시각, cnt:영상 개수}] (최근 90일)
@@ -1327,7 +1386,7 @@ function renderKakao(){
   const now=Date.now(), F={'오늘':k=>sameDay(k.last,now),'안 보냄':k=>sameDay(k.last,now)&&!sentToday(k.n),'이번 주':k=>now-k.last<7*864e5,'전체':()=>true};
   const kids=KK.kids, todayLog=SLOG.filter(x=>sameDay(x.ms,now));
   $('ktabs').innerHTML=Object.keys(F).map(f=>`<button class="tab ${KK.f===f?'active':''}" onclick="KK.f='${f}';renderKakao()">${f}<small>${kids.filter(F[f]).length}</small></button>`).join('')
-    +`<button class="tab ${KK.f==='log'?'active':''}" onclick="KK.f='log';renderKakao()">✅ 완료 목록<small>${new Set(todayLog.map(x=>x.n)).size}</small></button>`;
+    +`<button class="tab ${KK.f==='log'?'active':''}" onclick="KK.f='log';renderKakao()">완료 목록<small>${new Set(todayLog.map(x=>x.n)).size}</small></button>`;
   $('ksearch').style.display=KK.f==='log'?'none':'';
   if(KK.f==='log'){ renderSentLog(); return; }
   if(!KK.loaded){ $('klist').innerHTML='<div class="empty">폴더에서 영상을 찾는 중…</div>'; return; }
@@ -1336,10 +1395,10 @@ function renderKakao(){
   // 아직 안 보낸 아이가 위로
   arr.sort((a,b)=>(sentToday(a.n)-sentToday(b.n))||(KK.f==='전체'?byRoster(a.n,b.n):b.last-a.last));
   $('klist').innerHTML=arr.length?arr.map(k=>{ const done=sentToday(k.n);
-    return `<div class="row" data-kn="${enc(k.n)}" style="${done?'opacity:.75':''}"><span class="nm">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))}</span><br><span style="color:var(--sub);font-weight:600;font-size:12px">영상 ${k.cnt}개 · 마지막 ${k.last?hm(k.last):'-'}</span>${done?`<br><span class="sent">✅ 보내기 완료 ${hm(SENT[k.n]).split(' ')[1]}</span>`:''}</span>${done?'<span class="kk" style="background:var(--soft);border-color:var(--line);color:var(--ink)">다시 보내기</span>':'<span class="kk">💬 보내기</span>'}</div>`; }).join('')
-    :`<div class="empty">${KK.f==='안 보냄'?'🎉 오늘 찍은 아이 모두 보냈어요!':KK.f==='오늘'?'오늘 찍은 아이가 없어요. 위에서 [이번 주]나 [전체]를 눌러 보세요.':'영상이 있는 아이가 없어요.'}</div>`;
+    return `<div class="row" data-kn="${enc(k.n)}" style="${done?'opacity:.75':''}"><span class="nm">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))}</span><br><span style="color:var(--sub);font-weight:600;font-size:12px">영상 ${k.cnt}개 · ${k.last?hm(k.last):'-'}</span>${done?`<br><span class="sent">보내기 완료 ${hm(SENT[k.n]).split(' ')[1]}</span>`:''}</span>${done?'<span class="kk" style="background:var(--soft);border-color:var(--line);color:var(--ink)">다시 보내기</span>':'<span class="kk">보내기</span>'}</div>`; }).join('')
+    :`<div class="empty">${KK.f==='안 보냄'?'오늘 찍은 아이 모두 보냈어요!':KK.f==='오늘'?'오늘 찍은 아이가 없어요. 위에서 [이번 주]나 [전체]를 눌러 보세요.':'영상이 있는 아이가 없어요.'}</div>`;
 }
-/* ✅ 전송 완료 목록: 날짜별로 누구에게 언제 몇 개 보냈는지 */
+/* 전송 완료 목록: 날짜별로 누구에게 언제 몇 개 보냈는지 */
 function renderSentLog(){
   if(!SLOG.length){ $('klist').innerHTML='<div class="empty">아직 보낸 기록이 없어요.</div>'; return; }
   const byDay={}; [...SLOG].sort((a,b)=>b.ms-a.ms).forEach(x=>{ const d=new Date(x.ms), k=`${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; (byDay[k]=byDay[k]||[]).push(x); });
@@ -1369,7 +1428,7 @@ function openMedia(n){
   KK.cur=n; KK.media=null; KK.sel=new Set(); KK.done=null; KK.busy=false;
   KK.names=[n,...sibsOf(n)]; KK.mediaBy={}; KK.wait=new Set(KK.names); KK.missing=[]; KK.msgNames=[n];
   $('kmute').checked=getMute(); renderTpl();
-  $('ktitle').textContent='💬 '+KK.names.join(' · '); $('ksub').textContent=KK.names.length>1?'형제 영상까지 찾는 중…':'영상을 불러오는 중…'; $('kmedia').innerHTML=''; updKSend();
+  $('ktitle').textContent=''+KK.names.join(' · '); $('ksub').textContent=KK.names.length>1?'형제 영상까지 찾는 중…':'영상을 불러오는 중…'; $('kmedia').innerHTML=''; updKSend();
   $('kmodal').classList.add('on'); if($('kmiss')) $('kmiss').innerHTML=permBox(); pushRoster(); KK.names.forEach(x=>Kakao.listMedia(x));
 }
 function closeMedia(){ $('kmodal').classList.remove('on'); KK.cur=null; KK.done=null; if(S.view==='kakao') renderKakao(); else if(S.view==='shoot') renderShoot(); }
@@ -1386,7 +1445,7 @@ window.onKakaoMedia=(n,arr)=>{
   const seen=new Set(); KK.media=use.flatMap(x=>KK.mediaBy[x]||[]).filter(m=>!seen.has(m.id)&&seen.add(m.id)).sort((a,b)=>b.ms-a.ms);
   KK.sel=new Set();
   use.forEach(x=>{ const list=(KK.mediaBy[x]||[]).slice().sort((a,b)=>b.ms-a.ms); if(!list.length) return; const lastDay=list[0].ms; list.filter(m=>sameDay(m.ms,lastDay)).forEach(m=>KK.sel.add(m.id)); });
-  $('ktitle').textContent='💬 '+use.join(' · ');
+  $('ktitle').textContent=''+use.join(' · ');
   syncMsgNames(); renderMedia();
 };
 /** 고른 영상의 아이들 이름으로 문구를 맞춤 (직접 고친 문구는 그대로) */
@@ -1397,20 +1456,20 @@ function syncMsgNames(){
 }
 function renderMedia(){
   const m=KK.media||[];
-  const miss=(KK.missing||[]).length&&KK.names.length>1?`<div class="box" style="margin:0 0 8px;border-color:var(--warn,#d97706)">📌 <b style="display:inline">${KK.missing.map(esc).join(', ')}</b>${KK.missing.length>1?'는':(hasBatchim(given(KK.missing[0]))?'은':'는')} 아직 촬영하지 않았어요 — ${esc(KK.names.filter(x=>!KK.missing.includes(x)).join(', '))} 영상만 보내요</div>`:'';
+  const miss=(KK.missing||[]).length&&KK.names.length>1?`<div class="box" style="margin:0 0 8px;border-color:var(--warn,#d97706)"><b style="display:inline">${KK.missing.map(esc).join(', ')}</b>${KK.missing.length>1?'는':(hasBatchim(given(KK.missing[0]))?'은':'는')} 아직 촬영하지 않았어요 — ${esc(KK.names.filter(x=>!KK.missing.includes(x)).join(', '))} 영상만 보내요</div>`:'';
   const old=KK.names&&KK.names.length>1?KK.names.filter(x=>!(KK.missing||[]).includes(x)&&(KK.mediaBy[x]||[]).length&&!(KK.mediaBy[x]||[]).some(mm=>sameDay(mm.ms,Date.now()))):[];
-  const oldBox=old.length?`<div class="box" style="margin:0 0 8px">🗓️ ${old.map(x=>`${esc(given(x))}${hasBatchim(given(x))?"은":"는"} 오늘 영상이 없어서 마지막으로 찍은 날(${(()=>{const d=new Date(Math.max(...KK.mediaBy[x].map(mm=>mm.ms)));return (d.getMonth()+1)+'/'+d.getDate();})()}) 영상을 골라뒀어요`).join('<br>')}</div>`:'';
+  const oldBox=old.length?`<div class="box" style="margin:0 0 8px">${old.map(x=>`${esc(given(x))}${hasBatchim(given(x))?"은":"는"} 오늘 영상이 없어서 마지막으로 찍은 날(${(()=>{const d=new Date(Math.max(...KK.mediaBy[x].map(mm=>mm.ms)));return (d.getMonth()+1)+'/'+d.getDate();})()}) 영상을 골라뒀어요`).join('<br>')}</div>`:'';
   $('kmiss')&&($('kmiss').innerHTML=permBox()+miss+oldBox);
   $('ksub').textContent=m.length?`찾은 영상 ${m.length}개 · 최신순 · ${m.some(x=>sameDay(x.ms,Date.now()))?'오늘 찍은 것이 미리 골라져 있어요':'오늘 찍은 게 없어서 가장 최근 1개를 골라뒀어요'}`:'이 아이 이름이 붙은 폴더·영상을 못 찾았어요';
   $('kmedia').innerHTML=m.map(x=>{ const on=KK.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'';
     const cl=KK.clips[x.id];
-    return `<div class="kc ${on?'on':''}" data-id="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">${x.video?'🎬':'🖼️'}</div>`}<span class="ck">${on?'✓':''}</span>${KK.names&&KK.names.length>1&&x.owner?`<span style="position:absolute;left:6px;bottom:34px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px">${esc(given(x.owner))}</span>`:''}<button class="pl" data-play="${x.id}">▶</button>${x.video&&Kakao.frameAt?`<button class="cut" data-cut="${x.id}">✂️</button>`:''}${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}${x.folder?`<br>📁 ${esc(x.folder.split('/').slice(-2).join('/'))}`:''}</div></div>`; }).join('');
+    return `<div class="kc ${on?'on':''}" data-id="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">${x.video?'영상':'사진'}</div>`}<span class="ck">${on?'✓':''}</span>${KK.names&&KK.names.length>1&&x.owner?`<span style="position:absolute;left:6px;bottom:34px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px">${esc(given(x.owner))}</span>`:''}<button class="pl" data-play="${x.id}">▶</button>${x.video&&Kakao.frameAt?`<button class="cut" data-cut="${x.id}">자르기</button>`:''}${cl?`<div class="cb"><span>${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}${x.folder?`<br>${esc(x.folder.split('/').slice(-2).join('/'))}`:''}</div></div>`; }).join('');
   updKSend();
 }
 function updKSend(){
   const n=KK.sel.size, done=KK.done||(KK.cur&&sentToday(KK.cur)?{ms:SENT[KK.cur]}:null);
-  $('ksend').textContent=n?(done?`💬 다시 보내기 (${n}개)`:`💬 카톡으로 보내기 (${n}개)`):'보낼 영상을 골라 주세요'; $('ksend').disabled=!n;
-  $('kdone').innerHTML=done?`<div class="box" style="margin:8px 0 0;border-color:var(--ok);display:flex;align-items:center;gap:8px"><span style="font-size:22px">✅</span><div style="flex:1"><b style="margin:0;color:var(--ok)">보내기 완료 ${hm(done.ms).split(' ')[1]}${done.cnt?` · ${done.cnt}개`:''}</b><span style="color:var(--sub)">카톡에서 못 보냈으면 아래 [다시 보내기]</span>${curMsg()&&Kakao.sendText?`<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.sendText(curMsg())">✉️ 문구만 따로 보내기</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.copy(curMsg())">📋 문구 복사</button></div>`:''}</div></div>`:'';
+  $('ksend').textContent=n?(done?`다시 보내기 (${n}개)`:`카톡으로 보내기 (${n}개)`):'보낼 영상을 골라 주세요'; $('ksend').disabled=!n;
+  $('kdone').innerHTML=done?`<div class="box" style="margin:8px 0 0;border-color:var(--ok);display:flex;align-items:center;gap:8px"><span style="font-size:22px"></span><div style="flex:1"><b style="margin:0;color:var(--ok)">보내기 완료 ${hm(done.ms).split(' ')[1]}${done.cnt?` · ${done.cnt}개`:''}</b><span style="color:var(--sub)">카톡에서 못 보냈으면 아래 [다시 보내기]</span>${curMsg()&&Kakao.sendText?`<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.sendText(curMsg())">문구만 따로 보내기</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" onclick="Kakao.copy(curMsg())">문구 복사</button></div>`:''}</div></div>`:'';
 }
 $('kmedia').addEventListener('click',e=>{
   const pb=e.target.closest('[data-play]'); if(pb){ const id=pb.dataset.play, x=(KK.media||[]).find(m=>m.id===id); if(AUTO[id]&&Kakao.autoPlay) Kakao.autoPlay(id); else if(x&&x.video&&!isRope(x)&&Kakao.playMuted) Kakao.playMuted(id); else Kakao.playMedia(id); return; }
@@ -1428,7 +1487,7 @@ function kSend(){
   const mb=items.reduce((a,x)=>a+(x.mb||0),0);
   if(!edited&&mb>300&&!confirm(`고른 영상이 ${Math.round(mb)}MB예요. 카톡에서 너무 크면 안 보내질 수 있어요. 그래도 보낼까요?`)) return;
   if(edited&&Kakao.shareKakaoEdited){
-    // ✂️ 구간 · 🔇 음소거 → 새 영상을 만든 뒤 보냄 (원본은 그대로)
+    // 구간 · 음소거 → 새 영상을 만든 뒤 보냄 (원본은 그대로)
     const list=items.map(x=>{ const c=KK.clips[x.id]; return {id:x.id,s:c?c.s:0,e:c?c.e:0,cuts:c&&c.cuts?c.cuts:[],crop:c&&c.crop||'',mute:mute&&!isRope(x),name:x.owner||KK.cur}; });
     const ok=Kakao.shareKakaoEditedText?Kakao.shareKakaoEditedText(JSON.stringify(list),mute,curMsg()):Kakao.shareKakaoEdited(JSON.stringify(list),mute);
     if(ok){ KK.busy=true; KK.sendCnt=list.length; $('ksend').disabled=true; $('ksend').textContent='영상 만드는 중…'; }
@@ -1447,12 +1506,12 @@ function markSent(cnt){
 }
 window.onKakaoExportProgress=(i,t)=>{ if(VT.busy){ $('vinfo').textContent=`영상 만드는 중… ${i} / ${t}`; return; } $('ksend').textContent=`영상 만드는 중… ${i} / ${t}`+($('kmute').checked?' (음소거)':''); };
 window.onKakaoExportDone=ok=>{ if(VT.busy){ if(ok){ vtMark(VT.cur); vtAfter(); } else { VT.busy=false; VT.q=[]; toast('영상을 만들지 못했어요'); vtRender(); } return; } KK.busy=false; if(ok&&KK.cur) markSent(KK.sendCnt||KK.sel.size); else { toast('영상을 만들지 못했어요'); updKSend(); } };
-/* ---------- ✉️ 문구 (이름에 맞춰 자동으로 바뀜) ---------- */
+/* ---------- 문구 (이름에 맞춰 자동으로 바뀜) ---------- */
 const TPL_KEY='jd2_tpl_v1';
 const TPL_DEFAULT={
-  '심사':'어머님 안녕하세요!\n편히 쉬시는 주말에 죄송합니다🙏\n{이름이} 열심히 땀 흘리며 심사에 임한 영상 보내드립니다!\n기특하게 잘 해낸 모습 보시면서 칭찬 많이 부탁드립니다!\n즐거운 주말 보내세요!🫡',
-  '수업':'어머님 안녕하세요!\n오늘 {이름이} 수업 시간에 열심히 수련한 영상 보내드립니다!\n멋지게 해낸 모습 보시고 칭찬 많이 부탁드립니다!😊',
-  '대회':'어머님 안녕하세요!\n{이름이} 대회에서 최선을 다한 영상 보내드립니다!\n끝까지 포기하지 않은 모습 많이 칭찬해 주세요!🏆',
+  '심사':'어머님 안녕하세요!\n편히 쉬시는 주말에 죄송합니다\n{이름이} 열심히 땀 흘리며 심사에 임한 영상 보내드립니다!\n기특하게 잘 해낸 모습 보시면서 칭찬 많이 부탁드립니다!\n즐거운 주말 보내세요!',
+  '수업':'어머님 안녕하세요!\n오늘 {이름이} 수업 시간에 열심히 수련한 영상 보내드립니다!\n멋지게 해낸 모습 보시고 칭찬 많이 부탁드립니다!',
+  '대회':'어머님 안녕하세요!\n{이름이} 대회에서 최선을 다한 영상 보내드립니다!\n끝까지 포기하지 않은 모습 많이 칭찬해 주세요!',
 };
 let TPL={list:{...TPL_DEFAULT},cur:'심사',useMsg:true};
 try{ const t=JSON.parse(localStorage.getItem(TPL_KEY)); if(t&&t.list) TPL={...TPL,...t,list:{...TPL_DEFAULT,...t.list}}; }catch(e){}
@@ -1488,7 +1547,7 @@ function getMute(){ try{ const v=localStorage.getItem(MUTE_KEY); return v===null
 function setMute(v){ try{ localStorage.setItem(MUTE_KEY,v?'1':'0'); }catch(e){} }
 const mmss=ms=>{ const t=Math.max(0,Math.round(ms/100)/10), m=Math.floor(t/60), sec=t-m*60; return m+':'+(sec<10?'0':'')+(Number.isInteger(sec)?sec:sec.toFixed(1)); };
 
-/* ---------- ✂️ 구간 정하기 ---------- */
+/* ---------- 구간 정하기 ---------- */
 let CL={id:null,dur:0,t:null,cuts:[]};
 /* 12/8 '다음 영상' 순서: 여러 개 골랐으면 고른 것들, 아니면 같은 아이 묶음 (화면 순서, 영상만) */
 function clipQueue(id){
@@ -1532,7 +1591,7 @@ window.onClipEdited=(id,s,e,cuts,mode,crop)=>{
 };
 
 
-/* ---------- 🗄️ 영상 보관함 ---------- */
+/* ---------- 영상 보관함 ---------- */
 let VT={f:'전체',mon:'전체',tp:'전체',tag:(()=>{try{return JSON.parse(localStorage.getItem('jd2_vtag_v1'))||{}}catch(e){return {}}})(),open:null,cache:{},wait:new Set(),auto:new Set(),sel:new Set(),busy:false,q:[],cur:null};
 const vtAll=()=>Object.values(VT.cache).flat();
 const vtById=id=>vtAll().find(m=>m.id===id);
@@ -1557,7 +1616,7 @@ function vtKids(){
 }
 function vtCard(x){
   const on=VT.sel.has(x.id), sec=x.dur?Math.round(x.dur/1000)+'초':'', cl=KK.clips[x.id];
-  return `<div class="kc ${on?'on':''}" data-vid="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph">🎬</div>`}<span class="ck">${on?'✓':''}</span>${autoChip(x.id)}<button class="pl" data-vplay="${x.id}">▶</button><button class="cut" data-vcut="${x.id}">✂️</button>${cl?`<div class="cb"><span>✂️ ${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${VT.tag[x.id]?esc(VT.tag[x.id])+' · ':''}${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}</div></div>`;
+  return `<div class="kc ${on?'on':''}" data-vid="${x.id}">${x.thumb?`<img src="${x.thumb}">`:`<div class="ph"></div>`}<span class="ck">${on?'✓':''}</span>${autoChip(x.id)}<button class="pl" data-vplay="${x.id}">▶</button><button class="cut" data-vcut="${x.id}">자르기</button>${cl?`<div class="cb"><span>${mmss(cl.s)}~${mmss(cl.e)}${cl.cuts&&cl.cuts.length?' · 삭제 '+cl.cuts.length+'곳':''}</span></div>`:''}<div class="mt">${VT.tag[x.id]?esc(VT.tag[x.id])+' · ':''}${esc(x.date)}${sec?' · '+sec:''}${x.mb?' · '+x.mb+'MB':''}</div></div>`;
 }
 /* 12/11 아이별 '수정 완료' 표시: 다 보고 고친 아이는 흐리게 + 아래로, 그 뒤 새로 찍은 영상이 생기면 '새 영상 N' */
 function vtDone(k){
@@ -1703,22 +1762,23 @@ window.onAutoFrame=(id,o)=>{
 };
 function vtRender(){
   if(S.view!=='vault') return;
-  $('vperm').innerHTML=(window.Kakao&&!Kakao.hasMediaPerm())?`<div class="box"><b>📁 갤러리 접근 허용이 필요해요</b><button class="btn primary" onclick="Kakao.askMediaPerm()">사진·동영상 접근 허용</button></div>`:'';
+  $('vperm').innerHTML=(window.Kakao&&!Kakao.hasMediaPerm())?`<div class="box"><b>갤러리 접근 허용이 필요해요</b><button class="btn primary" onclick="Kakao.askMediaPerm()">사진·동영상 접근 허용</button></div>`:'';
   $('vmute').checked=getMute();
   if(!VT.autoLoaded){ VT.autoLoaded=1; autoLoad(); } autoPanel();
   const {F,arr}=vtKids();
   $('vtabs').innerHTML=Object.keys(F).map(f=>`<button class="tab ${VT.f===f?'active':''}" onclick="VT.f='${f}';vtRender()">${f}<small>${KK.kids.filter(F[f]).length}</small></button>`).join('');
   const ms=[...new Set(vtAll().slice().sort((a,b)=>b.ms-a.ms).map(m=>vtMon(m.ms)))];
-  $('vfil').innerHTML=['전체',...ms].map(m=>`<button class="tab ${VT.mon===m?'active':''}" onclick="VT.mon='${m}';vtRender()">${m==='전체'?'📅 전체 월':m}</button>`).join('')+['전체','태권도','줄넘기','미지정'].map(t=>`<button class="tab ${VT.tp===t?'active':''}" onclick="VT.tp='${t}';vtRender()">${t==='전체'?'🏷 전체 종류':t}</button>`).join('');
+  $('vfil').innerHTML=['전체',...ms].map(m=>`<button class="tab ${VT.mon===m?'active':''}" onclick="VT.mon='${m}';vtRender()">${m==='전체'?'전체 월':m}</button>`).join('')+['전체','태권도','줄넘기','미지정'].map(t=>`<button class="tab ${VT.tp===t?'active':''}" onclick="VT.tp='${t}';vtRender()">${t==='전체'?'전체 종류':t}</button>`).join('');
   if(!KK.loaded){ $('vlist').innerHTML='<div class="empty">폴더에서 영상을 찾는 중…</div>'; }
   else $('vlist').innerHTML=arr.length?arr.map(k=>{
     const open=VT.open===k.n, list=VT.cache[k.n], fl=vtFil(list), ns=fl.filter(m=>VT.sel.has(m.id)).length;
     const dn=vtDone(k), dz=dn&&!dn.fresh;
-    let h=`<div class="row" data-vk="${enc(k.n)}" style="${dz?'opacity:.55':''}"><span class="nm vrow">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))} · 영상 ${list?fl.length:k.cnt}개 · 마지막 ${k.last?hm(k.last):'-'}</span></span>${dn?`<span class="vdone${dn.fresh?' fresh':''}">${dn.fresh?'새 영상 '+dn.fresh:'수정완료'}</span>`:''}${ns?`<span class="vbadge">✓ ${ns}</span>`:''}<span class="chev">${open?'▲':'▼'}</span></div>`;
-    if(open) h+=`<div class="names" style="padding:6px 0 10px">`+(list?`<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vlast="${enc(k.n)}">최근 날 것 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vall="${enc(k.n)}">이 아이 전체 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px;${dn?'':'background:#2f6f3e;border-color:#2f6f3e;color:#fff'}" data-vdone="${enc(k.n)}">${dn?'수정완료 취소':'수정 완료'}</button></div><div class="kgrid">${fl.map(vtCard).join('')}</div>`:'<div class="empty">영상 불러오는 중…</div>')+`</div>`;
+    let h=`<div class="row" data-vk="${enc(k.n)}" style="${dz?'opacity:.55':''}"><span class="nm vrow">${esc(k.n)} <span style="color:var(--sub);font-weight:600;font-size:12px">${esc(gradeOf(k.n))} · 영상 ${list?fl.length:k.cnt}개 · ${k.last?hm(k.last):'-'}</span></span>${dn?`<span class="vdone${dn.fresh?' fresh':''}">${dn.fresh?'새 영상 '+dn.fresh:'수정완료'}</span>`:''}${ns?`<span class="vbadge">✓ ${ns}</span>`:''}<span class="chev ${open?'up':''}"></span></div>`;
+    if(open) h+=`<div class="names" style="padding:6px 0 10px">`+(list?`<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vlast="${enc(k.n)}">최근 날 것 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px" data-vall="${enc(k.n)}">전부 선택</button><button class="btn" style="margin:0;padding:7px;font-size:12.5px;${dn?'':'background:#2f6f3e;border-color:#2f6f3e;color:#fff'}" data-vdone="${enc(k.n)}">${dn?'수정완료 취소':'수정 완료'}</button></div><div class="kgrid">${fl.map(vtCard).join('')}</div>`:'<div class="empty">영상 불러오는 중…</div>')+`</div>`;
     return h; }).join(''):'<div class="empty">영상이 있는 아이가 없어요. 위에서 [이번 주]나 [전체]를 눌러 보세요.</div>';
   const n=VT.sel.size, owners=new Set(vtAll().filter(m=>VT.sel.has(m.id)).map(m=>m.owner));
-  $('vinfo').textContent=VT.busy?'영상 만드는 중…':((VT.auto.size||VT.wait.size)?`불러오는 중… (${VT.auto.size||VT.wait.size}명 남음)`:`${n}개 · ${owners.size}명`);
+  $('bar-vault').classList.toggle('none',!n&&!VT.busy&&!VT.auto.size&&!VT.wait.size); ['vtrash','vshorts'].forEach(b=>$(b).disabled=!n||VT.busy);
+  $('vinfo').textContent=VT.busy?'영상 만드는 중…':((VT.auto.size||VT.wait.size)?`불러오는 중… (${VT.auto.size||VT.wait.size}명 남음)`:`${[...owners][0]||''}${owners.size>1?` 외 ${owners.size-1}명`:''} · 영상 ${n}개`);
   $('vsend').disabled=!n||VT.busy; $('vedit').disabled=!n||VT.busy;
 }
 $('vlist').addEventListener('click',e=>{
@@ -1737,7 +1797,7 @@ function vtPickAll(){
   vtRender();
 }
 function vtClear(){ VT.sel=new Set(); vtRender(); }
-/* ✂️ 구간: 한 영상에서 정하고 → 선택한 영상 모두에 같은 구간 적용 */
+/* 구간: 한 영상에서 정하고 → 선택한 영상 모두에 같은 구간 적용 */
 function vtOpenClip(id){ KK.media=vtAll(); openClip(id); }
 function vtEdit(){ const id=[...VT.sel].find(i=>{ const m=vtById(i); return m&&m.dur>=500; }); if(!id){ toast('자를 영상을 먼저 골라 주세요'); return; } vtOpenClip(id); }
 function clipApplyAll(s,e){
@@ -1750,7 +1810,7 @@ function clipApplyAll(s,e){
     if(s<=0&&ee>=m.dur&&!cuts.length) delete KK.clips[id]; else KK.clips[id]={s,e:ee,cuts:cuts.filter(c=>c[0]<ee).map(c=>[c[0],Math.min(c[1],ee)])}; ok++; });
   closeClip(); vtRender(); toast(`${ok}개에 같은 구간을 적용했어요`+(skip?` (${skip}개는 너무 짧아 건너뜀)`:''));
 }
-/* 💬 일괄 보내기 (한 방에 한꺼번에 · 또는 아이별로 차례로) */
+/* 일괄 보내기 (한 방에 한꺼번에 · 또는 아이별로 차례로) */
 /* 12/7 고른 영상 지우기: 폰 휴지통으로 (30일 안에 갤러리 휴지통에서 되살릴 수 있어요) */
 let vtTrashIds=[];
 function vtTrash(){
@@ -1790,7 +1850,7 @@ function vtMark(g){ const ms=Date.now(); [...new Set(g.map(x=>x.owner))].forEach
 function vtAfter(){
   VT.busy=false;
   if(VT.q.length){ const nx=[...new Set(VT.q[0].map(x=>x.owner))].join(', '), done=[...new Set(VT.cur.map(x=>x.owner))].join(', ');
-    $('vnext').innerHTML=`<div class="box" style="border-color:var(--ok)"><b style="color:var(--ok)">✅ ${esc(done)} 보냄</b><span style="color:var(--sub)">카톡에서 돌아오면 다음 아이를 보내세요 (남은 ${VT.q.length}명)</span><button class="btn primary" onclick="vtNext()">다음: ${esc(nx)} ▶</button><button class="btn" onclick="VT.q=[];$('vnext').innerHTML=''">그만 보내기</button></div>`; }
+    $('vnext').innerHTML=`<div class="box" style="border-color:var(--ok)"><b style="color:var(--ok)">${esc(done)} 보냄</b><span style="color:var(--sub)">카톡에서 돌아오면 다음 아이를 보내세요 (남은 ${VT.q.length}명)</span><button class="btn primary" onclick="vtNext()">다음: ${esc(nx)} ▶</button><button class="btn" onclick="VT.q=[];$('vnext').innerHTML=''">그만 보내기</button></div>`; }
   else if(VT.cur) toast('보내기를 마쳤어요 · 완료 목록에 기록했어요');
   vtRender();
 }
@@ -1800,11 +1860,11 @@ window.onUpdateProgress=p=>{
   let b=document.getElementById('updbar');
   if(!b){ b=document.createElement('div'); b.id='updbar'; b.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:999;background:#1f2937;color:#fff;border-radius:12px;padding:12px 14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35)'; document.body.appendChild(b); }
   if(p<0){ b.remove(); return; }
-  b.innerHTML=p>=100?'✅ 다 받았어요 — 설치 화면에서 [업데이트]를 누르세요':`⬇️ 새 버전 받는 중… ${p}%<div style="height:6px;background:#374151;border-radius:3px;margin-top:8px"><div style="height:6px;width:${p}%;background:#f5c518;border-radius:3px"></div></div>`;
+  b.innerHTML=p>=100?'다 받았어요 — 설치 화면에서 [업데이트]를 누르세요':`새 버전 받는 중… ${p}%<div style="height:6px;background:#374151;border-radius:3px;margin-top:8px"><div style="height:6px;width:${p}%;background:#f5c518;border-radius:3px"></div></div>`;
   if(p>=100) setTimeout(()=>b.remove(),8000);
 };
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.opacity=1; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.opacity=0,2600); }
-render();
+themeSet(); render();
 setTimeout(()=>{ try{ if(atGet('jd2_att',null)){ rosterSync(); runPromo(); } }catch(e){} },800);
 </script>
 </body>
