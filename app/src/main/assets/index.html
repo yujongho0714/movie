@@ -1142,7 +1142,7 @@ window.onVaultSaved=async(name,kind,uri,month,stamp)=>{
     Android.vaultUpload(id,uri,bucket,path,token,`jungdo2_${month}_${k}_${stamp}.mp4`,o.nm,kind,'');
   }catch(e){ toast('영상함 올리기 실패: '+(e.message||e)); }
 };
-const VAULT_WAIT={};
+const VAULT_WAIT={}; const upWait=id=>{ const f=VAULT_WAIT[id]; setTimeout(()=>{ if(VAULT_WAIT[id]===f){ delete VAULT_WAIT[id]; f({ok:false,msg:'12분이 지나도 안 올라가서 멈췄어요. 와이파이를 확인해 주세요'}); } },720000); };
 window.onVaultDone=(id,ok,msg)=>{ if(VAULT_WAIT[id]){ VAULT_WAIT[id]({ok,msg}); delete VAULT_WAIT[id]; return; } vaultBusy=Math.max(0,vaultBusy-1); vaultSt(); if(!ok) toast('영상함에 못 올렸어요: '+msg); else if(!vaultBusy) toast('학부모 영상함에도 올렸어요'); };
 /* 12/7 자동: 출결 명단이 바뀌면 학부모 계정 맞추기 + 와이파이일 때 지난 영상(이름 폴더)도 영상함에 올리기 */
 const VAULT_SYNC_URL='https://yujongho0714.github.io/movie/vault/sync.js';
@@ -1226,7 +1226,7 @@ async function vtShorts(){
   for(let i=0;i<items.length;i++){
     const x=items[i]; vaultBar(`쇼츠 재료 올리는 중 ${i+1}/${items.length} · ${Math.round(i/items.length*60)}%`);
     const p=`videos/_edits/${stamp}/src${i}.mp4`;
-    const r=await new Promise(res=>{ VAULT_WAIT['edit_'+x.id]=res; Android.vaultUpload('edit_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`src${i}.mp4`,'','',''); });
+    const r=await new Promise(res=>{ VAULT_WAIT['edit_'+x.id]=res; upWait('edit_'+x.id); Android.vaultUpload('edit_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`src${i}.mp4`,'','',''); });
     if(!r.ok){ vaultBar(''); return toast('재료를 못 올렸어요: '+r.msg); }
     const c=KK.clips[x.id]; paths.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[],...(c.crop?{crop:c.crop}:{})}:{})});
   }
@@ -1243,10 +1243,10 @@ async function edWait(out,fileName){
     const sec=Math.round((Date.now()-t0)/1000), pct=Math.min(95,60+Math.round(sec/240*35));
     vaultBar(`자동 편집기가 쇼츠를 만드는 중 · ${pct}% (보통 2~4분, 앱을 써도 돼요)`);
     try{
-      const u=await S.getDownloadURL(S.ref(st,out+'.json')); const j=await (await fetch(u)).json();
+      const j=await edResult(S,st,out+'.json'); if(!j) throw 0;
       if(!j.ok){ vaultBar(''); return toast('쇼츠 만들기 실패: '+(j.msg||'')); }
       vaultBar('쇼츠를 폰에 저장하는 중 · 98%');
-      Android.editSave(await S.getDownloadURL(S.ref(st,out)),fileName); return;
+      edGot(out); Android.editSave(await S.getDownloadURL(S.ref(st,out)),fileName); return;
     }catch(e){ if(!/not-found|object-not-found/.test(String(e.code||e))) console.log('edit wait',e); }
     if(Date.now()-t0>25*60e3){ vaultBar(''); return toast('쇼츠가 25분 넘게 안 끝났어요. 나중에 다시 해 주세요'); }
     setTimeout(tick,15000);
@@ -1301,7 +1301,7 @@ async function reGo(){
       for(let j=0;j<L.length;j++){
         const x=L[j], p=`videos/_edits/${stamp}/r${i}_${j}.mp4`; vaultBar(`릴스 재료 올리는 중 ${i+1}/${names.length}명 · ${Math.round((i+j/L.length)/names.length*100)}%`);
         const token=await AT.user.getIdToken();
-        const r=await new Promise(res=>{ VAULT_WAIT['reel_'+x.id]=res; Android.vaultUpload('reel_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`r${i}_${j}.mp4`,'','',''); });
+        const r=await new Promise(res=>{ VAULT_WAIT['reel_'+x.id]=res; upWait('reel_'+x.id); Android.vaultUpload('reel_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`r${i}_${j}.mp4`,'','',''); });
         if(!r.ok) continue; const c=KK.clips[x.id]; clips.push({path:p,...(c?{s:c.s,e:c.e,cuts:c.cuts||[],...(c.crop?{crop:c.crop}:{})}:{})});
       }
       if(!clips.length){ bad.push(n); continue; }
@@ -1383,7 +1383,7 @@ async function alGo(){ const L=alList().todo.slice(0,AL_MAX), v=AL.k==='셋'?3:1
     const er=await edSend({kind:'auto',mode:'each',out:base,vers:vs,seed:(stamp+k)%100000,lines:AE.ment.each.map(x=>x.trim()),school:'용인대 정도 태권도 2관',people:P.map(q=>({name:q.nm,what:q.what,path:q.path}))},`전부 만들기 ${P.length}개`);
     if(er){ bad.push(er); return; } P.forEach((q,i)=>{ ALM[q.id]=stamp; vs.forEach(x=>{ RQ.push({mid:q.id,who:q.who,kind:q.what,tail:`버전${x}_${day}_${stamp%100000}_${String(q.id).slice(-4)}`,out:`${base}_${i}_v${x}.mp4`,file:`자동편집_${clean(q.nm||'여러 명')}_버전${x}_${day}_${stamp%100000}_${q.id}.mp4`,n:`${q.nm||'여러 명'} 버전${x}`,at:Date.now()}); sent++; }); }); alSave(); rqSave(); reWatch(); };
   try{ for(let i=0;i<L.length&&!alStop;i++){ const x=L[i], o=x.who.length===1?INFO[x.who[0]]||{}:{}, nm=x.who.length===1?o.nm||x.who[0]:'', p=`videos/_edits/${stamp}/w${i}.mp4`; vaultBar(`찍어 둔 영상 올리는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`);
-      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['all_'+x.id]=res; Android.vaultUpload('all_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`w${i}.mp4`,'','소리',''); });
+      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['all_'+x.id]=res; upWait('all_'+x.id); Android.vaultUpload('all_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`w${i}.mp4`,'','소리',''); });
       if(!r.ok){ bad.push(`${nm||'여러 명'} 영상을 못 올렸어요`); continue; } part.push({id:x.id,nm,who:x.who.length===1?x.who[0]:'',what:kindOf(x),path:p}); if(part.length>=AL_PACK) await send(); }
     await send(); }catch(e){ bad.push(e.message||String(e)); }
   reBusy=false; if(Android.awake) Android.awake(false); if(!RQ.length) vaultBar(''); if(bad.length) alert(`못 맡긴 것 ${bad.length}개 (다시 누르면 이것만 해요)\n`+[...new Set(bad)].slice(0,5).join('\n')); if(sent) toast(`${sent}편을 맡겼어요. 다 된 것부터 갤러리에 저장돼요`);
@@ -1428,7 +1428,7 @@ async function anyGo(){
   const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`영상 ${ANY.length}개로 만들까요?\n다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요. 만드는 동안 앱을 써도 돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
   reBusy=true; aeClose(); const stamp=Date.now(), bucket=vaultBucket(), L=ANY.slice(), people=[], bad=[];
   try{ for(let i=0;i<L.length;i++){ const x=L[i], p=`videos/_edits/${stamp}/s${i}.mp4`; vaultBar(`자동 편집 재료 올리는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`); const token=await AT.user.getIdToken();
-      const r=await new Promise(res=>{ VAULT_WAIT['any_'+i]=res; Android.vaultUpload('any_'+i,x.uri,bucket,p,token,`s${i}.mp4`,'','소리',''); }); if(!r.ok){ bad.push(`${i+1}번째 영상을 못 올렸어요 ${r.msg||''}`); continue; } people.push({name:x.who?(INFO[x.who]&&INFO[x.who].nm)||x.who:'',what:x.k==='자동'?(x.who?'자동':''):x.k,path:p,who:x.who||''}); }
+      const r=await new Promise(res=>{ VAULT_WAIT['any_'+i]=res; upWait('any_'+i); Android.vaultUpload('any_'+i,x.uri,bucket,p,token,`s${i}.mp4`,'','소리',''); }); if(!r.ok){ bad.push(`${i+1}번째 영상을 못 올렸어요 ${r.msg||''}`); continue; } people.push({name:x.who?(INFO[x.who]&&INFO[x.who].nm)||x.who:'',what:x.k==='자동'?(x.who?'자동':''):x.k,path:p,who:x.who||''}); }
     const one=people.length&&people.every(p=>p.who); if(people.length){ const out=`videos/_edits/${stamp}/any`, er=await edSend({kind:'auto',mode:one?'each':'auto',out,vers:AE.vers,seed:stamp%100000,total:AE.total,title:AE.title.trim()||undefined,lines:AE.ment.any.map(x=>x.trim()),school:'용인대 정도 태권도 2관',people},`아무 영상 ${people.length}개`);
       if(er) bad.push(er); else { if(one) people.forEach((p,i)=>AE.vers.forEach(v=>RQ.push({out:`${out}_${i}_v${v}.mp4`,who:p.who,kind:p.what,tail:`버전${v}_${new Date(stamp).toISOString().slice(0,10)}_${stamp%100000}_${i+1}`,n:`${p.who} 버전${v}`,at:Date.now()}))); else RQ.push({man:1,out,n:'자동 편집',day:new Date(stamp).toISOString().slice(0,10),stamp:stamp%100000,at:Date.now()}); rqSave(); reWatch(); ANY=[]; toast('맡겼어요. 다 되면 갤러리에 저장돼요'); } } }catch(e){ bad.push(e.message||String(e)); }
   reBusy=false; if(!RQ.length) vaultBar(''); if(bad.length) alert('자동 편집을 못 맡긴 것\n'+bad.join('\n'));
@@ -1449,13 +1449,35 @@ async function aeGo(){
     for(const [i,n,who,kind] of kinds) for(const v of AE.vers){ RQ.push({out:`${base}_${i}_v${v}.mp4`,who,kind,tail:`버전${v}_${day}_${stamp%100000}`,file:`자동편집_${clean(n)}_버전${v}_${day}_${stamp%100000}.mp4`,n:`${n} 버전${v}`,at:Date.now()}); sent++; } rqSave(); reWatch(); };
   try{ let part=[], k=0; const size=AE.mode==='each'?4:99;
     for(let i=0;i<list.length;i++){ const x=list[i], p=`videos/_edits/${stamp}/s${i}.mp4`, o=INFO[x.owner]||{}; vaultBar(`자동 편집 재료 올리는 중 ${i+1}/${list.length} · ${Math.round(i/list.length*100)}%`);
-      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['auto_'+x.id]=res; Android.vaultUpload('auto_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`s${i}.mp4`,'','소리',''); });
+      const token=await AT.user.getIdToken(), r=await new Promise(res=>{ VAULT_WAIT['auto_'+x.id]=res; upWait('auto_'+x.id); Android.vaultUpload('auto_'+x.id,'content://media/external/video/media/'+String(x.id).replace(/\D/g,''),bucket,p,token,`s${i}.mp4`,'','소리',''); });
       if(!r.ok){ bad.push((o.nm||x.owner)+' 영상을 못 올렸어요'); continue; } part.push({nm:o.nm||x.owner,who:x.owner,kind:kindOf(x),path:p}); if(part.length>=size){ await send(part,k++); part=[]; } }
     if(part.length) await send(part,k++); }catch(e){ bad.push(e.message||String(e)); }
   reBusy=false; if(!RQ.length) vaultBar(''); if(bad.length) alert('자동 편집을 못 맡긴 것\n'+bad.join('\n')); if(sent) toast(`${sent}편을 맡겼어요. 다 되면 갤러리에 저장돼요`);
 }
 /* 다 된 것부터 하나씩 폰에 저장. 앱을 껐다 켜도 이어서 받아요 */
-let reT=null, reGot=0, reSaving=null;
+/* 12/30 다 됐는지 확인: 폰이 직접 읽어요. 화면에서 fetch로 읽으면 저장소가 막아서(CORS) 다 만들어도 계속 기다리던 것.
+   아직이면 null, 다 됐으면 결과, 확인을 못 하면 오류 */
+const HTTX={}, edGot=p=>{ const L=atGet('jd_got',[]); if(p){ L.push(p); atSet('jd_got',L.slice(-60)); } return L; }; window.onHttpText=(id,code,t)=>{ const f=HTTX[id]; delete HTTX[id]; if(f) f([code,t]); };
+async function edResult(S,st,path){
+  let u; try{ u=await S.getDownloadURL(S.ref(st,path)); }catch(e){ if(e.code==='storage/object-not-found') return null; throw e; }
+  if(!(window.Android&&Android.httpText)) return await (await fetch(u)).json();
+  const id='h'+Date.now()+Math.random().toString(36).slice(2), [code,t]=await new Promise(res=>{ HTTX[id]=res; setTimeout(()=>{ if(HTTX[id]){ delete HTTX[id]; res([0,'시간 초과']); } },45000); Android.httpText(id,u); });
+  if(code===404) return null; if(code!==200) throw new Error(code?`HTTP ${code}`:t); return JSON.parse(t);
+}
+/* 다 만들어졌는데 폰이 못 받은 쇼츠 찾아서 받기 (최근 2주) */
+async function edLeft(){
+  if(!atGet('jd2_att',null)||!(window.Android&&Android.httpText)||!await atReady()) return; 
+  try{ const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket()), R=await S.listAll(S.ref(st,'videos/_edits')); let k=0;
+    for(const d of R.prefixes){ const at=+d.name; if(!(at>Date.now()-14*864e5)||at>Date.now()-6e5) continue;
+      const L=(await S.listAll(d)).items, N=new Set(L.map(x=>x.name));
+      for(const f of L){ if(!/\.mp4$/.test(f.name)||!N.has(f.name+'.json')||RQ.some(q=>q.out===f.fullPath)||edGot().includes(f.fullPath)) continue;
+        const j=await edResult(S,st,f.fullPath+'.json').catch(()=>null); if(!j||!j.ok) continue; const m=((await S.getMetadata(f).catch(()=>({}))).customMetadata)||{}, who=j.who||m.who||'';
+        RQ.push({out:f.fullPath,who:INFO[who]?who:'여러 명',kind:folK(j.k||m.kind)||'태권도',tail:`쇼츠_${new Date(at+324e5).toISOString().slice(0,10)}_${at%100000}_${f.name.replace(/\D/g,'')}`,n:who||'지난',at:Date.now()}); k++; } }
+    if(k){ rqSave(); toast(`전에 못 받은 쇼츠 ${k}편을 찾았어요. 지금 받을게요`); clearTimeout(reT); reT=null; reTick(); }
+  }catch(e){ console.log('edLeft',e); }
+}
+setTimeout(edLeft,9000);
+let reT=null, reGot=0, reSaving=null, reErr='';
 function reWatch(){ if(!reT) reT=setTimeout(reTick,20000); }
 async function reTick(){
   reT=null; if(!RQ.length){ if(!reBusy) vaultBar(''); return; }
@@ -1463,7 +1485,7 @@ async function reTick(){
     if(await atReady()){
       const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket());
       for(const q of RQ.slice()){
-        let j=null; try{ j=await (await fetch(await S.getDownloadURL(S.ref(st,q.out+'.json')))).json(); }catch(e){ if(Date.now()-q.at>3*3600e3) j={ok:false,msg:'시간이 너무 오래 걸렸어요'}; }
+        let j=null; reErr=''; try{ j=await edResult(S,st,q.out+'.json'); if(!j&&Date.now()-q.at>3*36e5) j={ok:false,msg:'3시간이 지나도 안 끝났어요. 다시 만들어 주세요'}; }catch(e){ reErr=e.code||e.message||String(e); if(Date.now()-q.at>864e5) j={ok:false,msg:'다 됐는지 확인하지 못했어요 '+reErr}; }
         if(!j) continue;
         /* 아무 영상: 편집기가 나눈 목록을 받아서 한 편씩 기다림 */
         if(q.man&&j.ok){ RQ=RQ.filter(x=>x.out!==q.out); const c=t=>t==='놀이'?'노는영상':t; for(const o of j.list||[]) RQ.push({out:o.out,kind:o.k,who:'여러 명',tail:`버전${o.v}_${q.day}_${q.stamp}`,file:`자동편집_${c(o.k)}_버전${o.v}_${q.day}_${q.stamp}.mp4`,n:`${c(o.k)} 버전${o.v}`,at:Date.now()}); rqSave(); S.deleteObject(S.ref(st,q.out+'.json')).catch(()=>{}); toast(`${[...new Set((j.list||[]).map(o=>`${c(o.k)} ${o.n}개`))].join(', ')}로 나눠서 만들고 있어요`); continue; }
@@ -1474,8 +1496,8 @@ async function reTick(){
         RQ=RQ.filter(x=>x.out!==q.out); rqSave();
       }
     }
-  }catch(e){ console.log('reel',e); }
-  if(RQ.length){ if(!reBusy) vaultBar(`릴스 만드는 중 · ${reGot}편 저장 · ${RQ.length}편 남음 (앱을 써도 돼요)`); reWatch(); }
+  }catch(e){ console.log('reel',e); reErr=e.code||e.message||String(e); }
+  if(RQ.length){ const mn=Math.max(0,Math.floor((Date.now()-Math.min(...RQ.map(q=>q.at)))/6e4)); if(!reBusy) vaultBar(reErr?`다 됐는지 확인하는 중이에요 · ${RQ.length}편 (${reErr})`:`쇼츠 만드는 중 · ${mn<1?'방금 맡김':mn+'분 지남'} · ${RQ.length}편 남음${reGot?` · ${reGot}편 저장`:''} (보통 5분쯤)`); reWatch(); }
   else { if(!reBusy) vaultBar(''); if(reGot){ toast(`쇼츠 ${reGot}편이 완성됐어요. 만들기에서 검수해 주세요`); rvLoad(); } reGot=0; }
 }
 if(RQ.length) setTimeout(reWatch,3000);

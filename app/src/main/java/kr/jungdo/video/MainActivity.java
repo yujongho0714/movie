@@ -1542,6 +1542,23 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return String.valueOf(e); }
         }
 
+        /** 12/30 편집이 다 됐는지 적힌 작은 글 파일 읽기. 화면(웹)에서 읽으면 브라우저 규칙(CORS)에 막혀서 영영 "만드는 중"이던 것 → window.onHttpText(id, code, text) */
+        @JavascriptInterface
+        public void httpText(final String id, final String url) {
+            new Thread(() -> {
+                int code = 0; String t = "";
+                try {
+                    if (!url.startsWith("https://firebasestorage.googleapis.com/")) throw new Exception("주소가 달라요");
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setUseCaches(false);
+                    code = c.getResponseCode();
+                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                    if (in != null) { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int k; while ((k = in.read(b)) > 0 && bo.size() < 200000) bo.write(b, 0, k); in.close(); t = bo.toString("UTF-8"); }
+                } catch (Exception e) { code = 0; t = String.valueOf(e.getMessage()); }
+                js("window.onHttpText&&window.onHttpText(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(t) + ")");
+            }).start();
+        }
+
         /** 12/9 편집 결과(주소)를 폰 갤러리 'Movies/정도 쇼츠'에 저장 → window.onEditSaved(ok, msg) */
         @JavascriptInterface
         public void editSave(final String url, final String fileName) { editSaveTo(url, fileName, ""); }
@@ -2647,7 +2664,11 @@ public class MainActivity extends Activity {
     private final ArrayDeque<String[]> vaultQ = new ArrayDeque<>();
     private boolean vaultRun = false;
     private static final int VAULT_BPS = 2_500_000;
-    private void vaultEnqueue(String[] a) { synchronized (vaultQ) { vaultQ.add(a); } main.post(this::vaultNext); }
+    private void vaultEnqueue(String[] a) { synchronized (vaultQ) {
+            boolean ed = a[3] != null && a[3].startsWith("videos/_edits/");   // 12/30 편집 재료는 영상함에 올리는 줄보다 먼저 (올릴 심사 영상이 많으면 한참 기다리던 것)
+            if (!ed) vaultQ.add(a);
+            else { ArrayDeque<String[]> q = new ArrayDeque<>(); boolean put = false; for (String[] x : vaultQ) { if (!put && !(x[3] != null && x[3].startsWith("videos/_edits/"))) { q.add(a); put = true; } q.add(x); } if (!put) q.add(a); vaultQ.clear(); vaultQ.addAll(q); }
+        } main.post(this::vaultNext); }
     private void vaultNext() {
         final String[] a;
         synchronized (vaultQ) { if (vaultRun) return; a = vaultQ.poll(); if (a == null) return; vaultRun = true; }
@@ -2729,15 +2750,18 @@ public class MainActivity extends Activity {
                 if (!pa.isEmpty() || !vfx.isEmpty()) pb.setEffects(new Effects(pa, new ArrayList<>(vfx)));
                 pieces.add(pb.build());
             }
-            Transformer t = new Transformer.Builder(this)
+            final boolean[] fin = {false};
+            final Transformer t = new Transformer.Builder(this)
                     .setVideoMimeType(MimeTypes.VIDEO_H264)
                     .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(VAULT_BPS).build()).build())
                     .addListener(new Transformer.Listener() {
-                        @Override public void onCompleted(Composition composition, ExportResult exportResult) { io.execute(() -> vaultSend(a, Uri.fromFile(out), out)); }
-                        @Override public void onError(Composition composition, ExportResult exportResult, ExportException e) { out.delete(); io.execute(() -> vaultSend(a, src, null)); }   // 못 줄이면 원본 그대로
+                        @Override public void onCompleted(Composition composition, ExportResult exportResult) { if (fin[0]) return; fin[0] = true; io.execute(() -> vaultSend(a, Uri.fromFile(out), out)); }
+                        @Override public void onError(Composition composition, ExportResult exportResult, ExportException e) { if (fin[0]) return; fin[0] = true; out.delete(); io.execute(() -> vaultSend(a, src, null)); }   // 못 줄이면 원본 그대로
                     }).build();
             if (pieces.size() == 1) t.start(pieces.get(0), out.getAbsolutePath());
             else t.start(new Composition.Builder(new EditedMediaItemSequence(ImmutableList.copyOf(pieces), false)).build(), out.getAbsolutePath());
+            // 12/30 줄이는 일이 5분 넘게 안 끝나면(멈춤) 그만두고 원본 그대로 올려요
+            main.postDelayed(() -> { if (fin[0]) return; fin[0] = true; try { t.cancel(); } catch (Exception ignored) {} out.delete(); io.execute(() -> vaultSend(a, src, null)); }, 300000);
         } catch (Exception e) { io.execute(() -> vaultSend(a, src, null)); }
     }
     private void vaultSend(String[] a, Uri src, File tmp) {
