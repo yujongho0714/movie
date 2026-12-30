@@ -244,6 +244,8 @@ function parseItem(it) {
 }
 
 
+/* 12/30 관장님: 12월만 나오게. 이보다 앞 달은 화면에서 빼요 */
+const MIN_MONTH = '2026-12', shown = (i) => (i.fullPath.split('/')[2] || '') >= MIN_MONTH;
 async function openMain() {
   $('login').style.display = 'none'; $('main').style.display = 'flex'; document.body.classList.add('in'); $('nowt').textContent = ''; $('big').style.display = 'none'; Film.hall(); scrollTo(0, 0);
   if (V.kid && !D.on) import('./parent-consent.js').then((m) => m.ensureParent(app, auth, V.kid)).catch(() => {});   // 12/21 보호자 성함·동의 (실패해도 영상은 그대로)
@@ -255,7 +257,7 @@ async function openMain() {
   }).catch(() => {});
   $('list').innerHTML = '<div class="empty">영상을 불러오는 중이에요</div>';
   try {
-    V.items = (await listDeep(`videos/${V.kid}`)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name)).map(parseItem).sort((a, b) => b.sort.localeCompare(a.sort));
+    V.items = (await listDeep(`videos/${V.kid}`)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name) && shown(i)).map(parseItem).sort((a, b) => b.sort.localeCompare(a.sort));
   } catch (e) { V.items = []; $('list').innerHTML = '<div class="empty">영상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
   const months = [...new Set(V.items.map((i) => i.month))].sort().reverse();
   V.month = months[0] || '';
@@ -463,7 +465,7 @@ async function openDir() {
   // 영상 개수 (영상함에 올라온 것)
   try {
     const top = await S.listAll(S.ref(st, 'videos'));
-    await Promise.all(top.prefixes.map(async (p) => { try { D.count[p.name] = (await listDeep(p.fullPath)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name)).length; } catch (e) {} }));
+    await Promise.all(top.prefixes.map(async (p) => { try { D.count[p.name] = (await listDeep(p.fullPath)).filter((i) => /\.(mp4|mov|webm|m4v)$/i.test(i.name) && shown(i)).length; } catch (e) {} }));
   } catch (e) {}
   D.loaded = true; drawDir();
 }

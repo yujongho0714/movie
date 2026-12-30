@@ -1542,6 +1542,30 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return String.valueOf(e); }
         }
 
+        /** 12/30 다른 폰에서 보낸 심사 영상을 같은 자리(Movies/정도태권도2관/2026년 12월/태권도/이름)에 저장 → window.onMoveIn(id, ok, msg) */
+        @JavascriptInterface
+        public void moveIn(final String id, final String url, final String folder, final String fileName) {
+            new Thread(() -> {
+                String err = ""; Uri out = null; ContentResolver cr = getContentResolver();
+                try {
+                    if (!url.startsWith("https://firebasestorage.googleapis.com/") || !folder.startsWith("Movies/" + ROOT + "/") || folder.contains("..") || fileName.contains("/")) throw new Exception("저장 위치가 달라요");
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                    long want = c.getContentLengthLong(), got = 0;
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Video.Media.DISPLAY_NAME, fileName); v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH, folder); v.put(MediaStore.Video.Media.IS_PENDING, 1);
+                    out = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                    if (out == null) throw new Exception("저장 위치를 못 만들었어요");
+                    try (InputStream in = c.getInputStream(); OutputStream os = cr.openOutputStream(out)) { byte[] buf = new byte[1024 * 256]; int n; while ((n = in.read(buf)) > 0) { os.write(buf, 0, n); got += n; } }
+                    if (got <= 0 || (want > 0 && want != got)) throw new Exception("받다가 끊겼어요");
+                    v.clear(); v.put(MediaStore.Video.Media.IS_PENDING, 0); cr.update(out, v, null, null);
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); if (out != null) try { cr.delete(out, null, null); } catch (Exception ignored) {} }
+                js("window.onMoveIn&&window.onMoveIn(" + JSONObject.quote(id) + "," + err.isEmpty() + "," + JSONObject.quote(err) + ")");
+            }).start();
+        }
+
         /** 12/30 편집이 다 됐는지 적힌 작은 글 파일 읽기. 화면(웹)에서 읽으면 브라우저 규칙(CORS)에 막혀서 영영 "만드는 중"이던 것 → window.onHttpText(id, code, text) */
         @JavascriptInterface
         public void httpText(final String id, final String url) {
@@ -1847,7 +1871,10 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    private static final java.util.regex.Pattern MOVED = java.util.regex.Pattern.compile("_mv(\\d{13})");
     private long takenMs(Cursor c) {
+        // 12/30 다른 폰에서 받은 영상은 파일 이름에 적어 둔 처음 찍은 시각을 써요
+        try { int ix = c.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME); String dn = ix < 0 ? null : c.getString(ix); if (dn != null) { java.util.regex.Matcher mm = MOVED.matcher(dn); if (mm.find()) return Long.parseLong(mm.group(1)); } } catch (Exception ignored) {}
         long t = c.isNull(3) ? 0 : c.getLong(3);
         if (t <= 0 && !c.isNull(4)) t = c.getLong(4) * 1000L;
         return t;

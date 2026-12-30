@@ -362,7 +362,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
         <div id="promo-left"></div>
       </div>
     </details>
-<div id="edbox"></div><button class="st" onclick="themeFlip()">화면 밝기<small id="th-st"></small></button><button class="st" onclick="sndFlip()">누를 때 소리<small id="snd-st"></small></button></div>
+<button class="st" onclick="mvOpen()">다른 폰으로 옮기기<small>심사 영상</small></button><div id="edbox"></div><button class="st" onclick="themeFlip()">화면 밝기<small id="th-st"></small></button><button class="st" onclick="sndFlip()">누를 때 소리<small id="snd-st"></small></button></div>
   </section>
 
   <!-- 이번 달 안 찍은 명단 -->
@@ -419,6 +419,9 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
   <div class="names" id="rv-body" style="gap:10px"></div>
   <button class="btn primary" id="rv-all" style="margin-top:12px;font-size:17px;min-height:56px" onclick="rvAll()"></button>
 </div></div>
+<div class="modal" id="mvm" style="z-index:236" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:21px">다른 폰으로 옮기기</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('mvm').classList.remove('on')">닫기</button></div>
+  <div class="sub" id="mv-s" style="margin:10px 2px 14px"></div><div id="mv-b"></div></div></div>
 <div class="modal" id="bdm" style="z-index:236" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b id="bd-t" style="flex:1;font-size:21px"></b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('bdm').classList.remove('on')">닫기</button></div>
   <div class="seg" id="bd-seg" style="margin-top:12px;flex:none"></div><div class="names" id="bd-body" style="gap:0"></div>
@@ -1148,6 +1151,9 @@ window.onVaultSaved=async(name,kind,uri,month,stamp)=>{
     Android.vaultUpload(id,uri,bucket,path,token,`jungdo2_${month}_${k}_${stamp}.mp4`,o.nm,kind,'');
   }catch(e){ toast('영상함 올리기 실패: '+(e.message||e)); }
 };
+/* 12/30 관장님: 12월만 나오게. 이보다 앞 심사(폴더의 달, 없으면 찍은 달)는 목록 · 쇼츠 · 정도필름 올리기에서 모두 빼요. 폰의 영상은 그대로 */
+const MIN_M='2026-12', mOf=m=>{ const f=/(\d{4})년 (\d{1,2})월/.exec(m.folder||''); return f?`${f[1]}-${f[2].padStart(2,'0')}`:monKey(new Date(m.ms)); };
+const vScan=()=>JSON.parse(Android.vaultScan()||'[]').filter(x=>!(x.month<MIN_M));
 const VAULT_WAIT={}; const upWait=id=>{ const f=VAULT_WAIT[id]; setTimeout(()=>{ if(VAULT_WAIT[id]===f){ delete VAULT_WAIT[id]; f({ok:false,msg:'12분이 지나도 안 올라가서 멈췄어요. 와이파이를 확인해 주세요'}); } },720000); };
 window.onVaultDone=(id,ok,msg)=>{ if(VAULT_WAIT[id]){ VAULT_WAIT[id]({ok,msg}); delete VAULT_WAIT[id]; return; } vaultBusy=Math.max(0,vaultBusy-1); vaultSt(); if(!ok) toast('영상함에 못 올렸어요: '+msg); else if(!vaultBusy) toast('학부모 영상함에도 올렸어요'); };
 /* 12/7 자동: 출결 명단이 바뀌면 학부모 계정 맞추기 + 와이파이일 때 지난 영상(이름 폴더)도 영상함에 올리기 */
@@ -1173,7 +1179,7 @@ function vaultEditOf(x){ const mid=String(x.id).split(':')[1]||'', c=KK.clips['k
 async function vaultBacklog(manual){
   if(vaultBackRun) return; if(!Android.onWifi()&&!manual) return;
   if(MVQ.length){ mvRun(manual); if(manual) toast('이름을 바꾼 영상을 먼저 정리하고 있어요. 잠시 뒤 다시 눌러 주세요'); return; }
-  let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  let L=[]; try{ L=vScan(); }catch(e){}
   const all=L.length, noKey=[...new Set(L.filter(x=>!(INFO[x.name]&&INFO[x.name].vidKey)).map(x=>x.name))];
   L=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
   if(!L.length){ if(manual) toast(all?`영상 ${all}개를 찾았는데 영상함 번호가 아직 없어요 (${noKey.slice(0,3).join(', ')}${noKey.length>3?' 외':''}). 잠시 뒤 다시 눌러 주세요`:'갤러리에서 명단 이름 폴더 영상을 못 찾았어요. 갤러리 권한이 "모두 허용"인지 확인해 주세요'); if(all&&manual){ vaultSyncAt=0; vaultAutoRun(); } return; }
@@ -1386,7 +1392,29 @@ function bdRender(){ if(!$('bdm').classList.contains('on')) return; const w=alWa
   $('bd-body').innerHTML=w?`<div class="empty">영상을 찾는 중이에요${w>0?` (${w}명 남음)`:''}</div>`:g('아직 안 만든 아이',o.no,'var(--danger)')+g('만드는 중',o.ing,'var(--accent)','다 되면 저절로 폰에 들어와요')+g('다 만든 아이',o.done,'var(--ok)')+g('영상이 없는 아이',o.none,'var(--sub)',`${exLabel(exMon())} ${BD} 영상이 이 폰에 없어요. 안 찍었거나 다른 폰으로 찍은 아이예요`);
   $('bd-body').scrollTop=y; const b=$('bd-go'), n=o.no.length; b.disabled=!!w||!n||reBusy; b.textContent=w?'찾는 중':reBusy?'올리는 중이에요':n?`안 만든 ${Math.min(n,AL_MAX)}명 만들기`:'남은 아이가 없어요'; }
 function bdGo(){ const o=bdList(BD), id={}; o.no.sort(byRoster).forEach(n=>{ const m=o.by[n][0]; (id[m.id]=id[m.id]||{...m,who:[]}).who.push(n); }); alGo(Object.values(id)); }
-function alRender(){ bdRender(); if(!$('allm').classList.contains('on')) return; const w=alWait(), {all,todo}=alList(), ch=(o,c,k)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===c?'on':''}" onclick="AL.${k}='${a}';alSave();alRender()">${b}</button>`).join('')}</div>`, n=Math.min(todo.length,AL_MAX), v=AL.k==='셋'?3:1;
+/* 12/30 다른 폰(공기계)으로 심사 영상 옮기기: 보내기 → 인터넷 저장소 videos/_move → 받기. 2주 뒤 저장소에서 저절로 지워져요 */
+let MV={up:null,err:'',busy:0}; const MVW={}; window.onMoveIn=(id,ok,msg)=>{ const f=MVW[id]; delete MVW[id]; if(f) f({ok,msg}); };
+const mvKey=m=>`${m.owner}|${kindOf(m)}|${m.ms}`;
+function mvMine(){ const o={}; vtAll().forEach(m=>{ if(m.dur<1000||isMade(m)||/카톡보낸/.test(m.folder||'')||!/\d{4}년 \d{1,2}월\/(태권도|줄넘기)\//.test((m.folder||'')+'/')) return; o[mvKey(m)]=m; }); return o; }
+async function mvOpen(){ if(!window.Kakao||!Android.moveIn) return toast('무비 앱을 새 버전으로 업데이트해 주세요'); if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); $('mvm').classList.add('on'); loadKids(); mvRender(); await mvLoad(); }
+async function mvSt(){ const S=await import(AT_SDK+'firebase-storage.js'); return [S,S.getStorage(AT.db.app,'gs://'+vaultBucket())]; }
+async function mvLoad(){ try{ if(!await atReady()) throw new Error('관리에서 출결 앱을 먼저 연결해 주세요'); const [S,st]=await mvSt(), L=[]; for(const mo of (await S.listAll(S.ref(st,'videos/_move'))).prefixes) for(const k of (await S.listAll(mo)).prefixes) await Promise.all((await S.listAll(k)).prefixes.map(async n=>{ (await S.listAll(n)).items.forEach(f=>{ const q=/^(\d{13})\.mp4$/.exec(f.name); if(q) L.push({path:f.fullPath,mo:mo.name,kind:k.name,owner:n.name,ms:+q[1],key:`${n.name}|${k.name}|${q[1]}`}); }); })); MV.up=L; MV.err=''; }catch(e){ MV.err=e.code||e.message||String(e); } mvRender(); }
+function mvLists(){ const mine=mvMine(), up=MV.up||[], has=new Set(up.map(x=>x.key)); return {send:Object.keys(mine).filter(k=>!has.has(k)).map(k=>mine[k]).sort((a,b)=>byRoster(a.owner,b.owner)),get:up.filter(x=>!mine[x.key]).sort((a,b)=>byRoster(a.owner,b.owner)),all:Object.keys(mine).length}; }
+function mvRender(){ if(!$('mvm').classList.contains('on')) return; const w=alWait(), {send,get,all}=mvLists();
+  $('mv-s').innerHTML='영상이 있는 폰에서 <b>보내기</b>를 먼저 누르고, 작업할 폰에서 <b>받기</b>를 누르세요. 두 폰 모두 와이파이에서 하는 게 좋아요.';
+  $('mv-b').innerHTML=MV.err?`<div class="empty">확인하지 못했어요: ${esc(MV.err)}</div><button class="btn" onclick="mvLoad()">다시 확인</button>`:w||!MV.up?`<div class="empty">영상을 찾는 중이에요${w>0?` (${w}명 남음)`:''}</div>`:
+    `<button class="btn primary" style="min-height:58px;font-size:17px" ${send.length&&!reBusy?'':'disabled'} onclick="mvSend()">${send.length?`이 폰에서 보내기 · ${send.length}개`:all?'모두 보냈어요':'이 폰에는 보낼 영상이 없어요'}</button>
+     <button class="btn" style="min-height:58px;font-size:17px;margin-top:10px" ${get.length&&!reBusy?'':'disabled'} onclick="mvGet()">${get.length?`이 폰으로 받기 · ${get.length}개`:MV.up.length?'받을 영상이 없어요. 다 있어요':'아직 보낸 영상이 없어요'}</button>${reBusy?'<div class="sub" style="margin:10px 2px 0">옮기는 중이에요. 끝날 때까지 앱을 켜 두세요.</div>':''}`; }
+async function mvSend(){ const L=mvLists().send; if(!L.length||reBusy) return; const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`영상 ${L.length}개를 다른 폰에서 받을 수 있게 올릴까요?\n용량을 줄여서 올려요. 이 폰 영상은 그대로예요.\n끝날 때까지 앱을 켜 두세요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
+  reBusy=true; if(Android.awake) Android.awake(true); mvRender(); let ok=0; const bad=[];
+  try{ for(let i=0;i<L.length;i++){ const m=L[i], id='mv_'+m.id+'_'+i; vaultBar(`다른 폰으로 보내는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`); const token=await AT.user.getIdToken(), p=`videos/_move/${mOf(m)}/${kindOf(m)}/${m.owner}/${m.ms}.mp4`;
+      const r=await new Promise(res=>{ VAULT_WAIT[id]=res; upWait(id); Android.vaultUpload(id,'content://media/external/video/media/'+String(m.id).replace(/\D/g,''),vaultBucket(),p,token,`${m.ms}.mp4`,m.owner,'소리',''); }); if(r.ok) ok++; else bad.push(`${m.owner}: ${r.msg||''}`); } }catch(e){ bad.push(e.message||String(e)); }
+  reBusy=false; if(Android.awake) Android.awake(false); if(!RQ.length) vaultBar(''); await mvLoad(); if(bad.length) alert(`${ok}개 보냈고 ${bad.length}개는 못 보냈어요. 다시 누르면 남은 것만 보내요.\n`+bad.slice(0,4).join('\n')); else toast(`${ok}개를 보냈어요. 다른 폰에서 받기를 누르세요`); }
+async function mvGet(){ const L=mvLists().get; if(!L.length||reBusy) return; reBusy=true; if(Android.awake) Android.awake(true); mvRender(); let ok=0; const bad=[];
+  try{ const [S,st]=await mvSt(); for(let i=0;i<L.length;i++){ const x=L[i], id='in'+i+'_'+Date.now(), [y,mo]=x.mo.split('-'); vaultBar(`이 폰으로 받는 중 ${i+1}/${L.length} · ${Math.round(i/L.length*100)}%`); const d=new Date(x.ms+324e5).toISOString().slice(0,10);
+      let r; try{ const u=await S.getDownloadURL(S.ref(st,x.path)); r=await new Promise(res=>{ MVW[id]=res; setTimeout(()=>{ if(MVW[id]){ delete MVW[id]; res({ok:false,msg:'너무 오래 걸려요'}); } },600000); Android.moveIn(id,u,`Movies/정도태권도2관/${y}년 ${mo}월/${x.kind}/${x.owner}`,`${plainName(x.owner)}_${x.kind}_${d}_mv${x.ms}.mp4`); }); }catch(e){ r={ok:false,msg:e.code||e.message}; } if(r.ok) ok++; else bad.push(`${x.owner}: ${r.msg||''}`); } }catch(e){ bad.push(e.message||String(e)); }
+  reBusy=false; if(Android.awake) Android.awake(false); if(!RQ.length) vaultBar(''); VT.cache={}; VT.wait=new Set(); KK.loaded=false; loadKids(); mvRender(); if(bad.length) alert(`${ok}개 받았고 ${bad.length}개는 못 받았어요. 다시 누르면 남은 것만 받아요.\n`+bad.slice(0,4).join('\n')); else toast(`${ok}개를 받았어요. 이제 이 폰에서 작업할 수 있어요`); }
+function alRender(){ mvRender(); bdRender(); if(!$('allm').classList.contains('on')) return; const w=alWait(), {all,todo}=alList(), ch=(o,c,k)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===c?'on':''}" onclick="AL.${k}='${a}';alSave();alRender()">${b}</button>`).join('')}</div>`, n=Math.min(todo.length,AL_MAX), v=AL.k==='셋'?3:1;
   $('al-body').innerHTML=`<div class="rh">언제 찍은 영상</div>${ch([['오늘','오늘'],['주','일주일'],['심사',exLabel(exMon())],['전체','전부']],AL.p,'p')}
     <div class="rh">아이마다</div>${ch([['one','가장 최근 것 하나'],['all','찍은 것 모두']],AL.w,'w')}
     <div class="rh">느낌</div>${ch([['골고루','한 편씩, 느낌은 골고루'],['셋','버전 1, 2, 3 모두']],AL.k,'k')}
@@ -1525,7 +1553,7 @@ async function vaultPublish(){
   if(!(window.Android&&Android.vaultScan)) return;
   if(vaultBackRun) return toast('지금 게시하는 중이에요');
   if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
-  let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  let L=[]; try{ L=vScan(); }catch(e){}
   const ok=L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey);
   if(!ok.length) return vaultBacklog(true);
   const kids=new Set(ok.map(x=>x.name)).size, wifi=Android.onWifi();
@@ -1626,7 +1654,7 @@ const hm=ms=>{ const d=new Date(ms),p=x=>String(x).padStart(2,'0'); return `${d.
 function kMatch(n,q){ q=q.replace(/\s/g,''); if(!q) return true; if(/^[ㄱ-ㅎ]+$/.test(q)){ const c=cho(n); return c.startsWith(q)||c.slice(1).startsWith(q); } return n.includes(q); }
 function openKakao(){ go('kakao'); if(window.Kakao&&!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); loadKids(); }
 function loadKids(){ if(!window.Kakao) return; KK.loaded=false; renderKakao(); Kakao.listKids(JSON.stringify(allNames())); }
-window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault'||$('allm').classList.contains('on')||$('bdm').classList.contains('on')) KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); alRender(); };
+window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault'||$('allm').classList.contains('on')||$('bdm').classList.contains('on')||$('mvm').classList.contains('on')) KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); alRender(); };
 window.onMediaPerm=ok=>{ if(ok){ toast('허용됐어요'); loadKids(); } else { toast('허용 안 하면 이 앱에서 저장한 영상만 보여요'); renderKakao(); } };
 function renderKakao(){
   if(S.view!=='kakao') return;
@@ -1859,7 +1887,7 @@ function vtSetTag(t){ if(!VT.sel.size){ toast('영상을 먼저 골라 주세요
 function openVault(){ go('vault'); if(window.Kakao&&!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); loadKids(); }
 function vtLoad(n){ if(!window.Kakao||VT.cache[n]||VT.wait.has(n)) return; VT.wait.add(n); Kakao.listMedia(n); }
 function vtGot(n,arr){
-  VT.wait.delete(n); VT.cache[n]=(arr||[]).map(m=>({...m,owner:n}));
+  VT.wait.delete(n); VT.cache[n]=(arr||[]).filter(m=>mOf(m)>=MIN_M).map(m=>({...m,owner:n}));
   if(VT.auto.has(n)){ VT.auto.delete(n); vtLastIds(VT.cache[n]).forEach(id=>VT.sel.add(id)); }
   vtRender(); alRender();
 }
@@ -1888,7 +1916,7 @@ function vtToggleDone(n){
   if(VT.open===n) VT.open=null;
   save(); vtRender();
   // 12/14 아직 안 올라간 영상의 아이가 전부 수정 완료면 → 바로 학부모 영상함에 전부 올림
-  let L=[]; try{ L=JSON.parse(Android.vaultScan()||'[]'); }catch(e){}
+  let L=[]; try{ L=vScan(); }catch(e){}
   const names=[...new Set(L.filter(x=>INFO[x.name]&&INFO[x.name].vidKey).map(x=>x.name))], left=names.filter(m=>!S.vdone[m]);
   if(names.length&&!left.length){ toast('모두 수정 완료 · 학부모 영상함에 올리기 시작해요'); atReady().then(ok=>ok?vaultBacklog(true):toast('출결 앱 연결이 안 돼서 못 올렸어요. 체크 화면에서 연결해 주세요')); }
   else toast(`${n} 수정 완료`+(left.length?` · 남은 아이 ${left.length}명 (${left.slice(0,3).join(', ')}${left.length>3?' 외':''}). 다 끝나면 영상함에 자동으로 올라가요`:''));
