@@ -232,6 +232,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
 .mw{width:100%;border:0;border-radius:20px;background:var(--pick);color:var(--ink);text-align:left;padding:15px 18px;margin-top:14px;min-height:64px}.mw b{display:block;font-size:17px}.mw span{font-size:14.5px;color:var(--sub);font-weight:600}
 #gv-line .ln{margin:14px 0 0}#shoot-list .row.done{opacity:1;flex-wrap:nowrap}#shoot-list .row.done .nm{min-width:0;flex:1}#shoot-list .row.done .pass{display:table;margin:3px 0 0;white-space:nowrap}#shoot-list .row.done .cnt{display:none}#shoot-list .kk{white-space:nowrap;flex:none}
 .kgr .row.dn{background:none;border:1px solid var(--line)}.dnb{flex:none;font-size:14px;font-weight:800;color:var(--ok)}.grade.dng{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.bdn{display:flex;flex-wrap:wrap;gap:7px}.bdn span{background:var(--soft);border-radius:99px;padding:8px 14px;font-size:16px;font-weight:700}
 .gvh{display:flex;align-items:center;gap:10px;margin:22px 4px 10px}.gvh i{width:44px;height:16px;border-radius:4px;border:1px solid var(--line)}.gvh b{font-size:18px}.gvh span{color:var(--sub);font-weight:700}.gvn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gvn span{background:var(--panel);border-radius:16px;padding:12px 15px;font-size:17px;font-weight:700}.gvn small{display:block;font-size:13px;color:var(--sub);font-weight:600}
 .slr{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);flex:none}.slr b{flex:1;font-size:17px}.slr span{font-size:15px;color:var(--sub);font-weight:600}.slr em{font-style:normal;font-size:14px;font-weight:700;color:var(--ok);width:34px;text-align:right}#slm .names{gap:0}
 .alsum{background:var(--panel);border-radius:18px;padding:16px;font-size:16px;line-height:1.55;margin-top:8px;flex:none}.alsum b{display:inline;font-size:18px}.alsum button{border:0;background:var(--soft);color:var(--ink);border-radius:12px;font-weight:700;font-size:14px;min-height:36px;padding:0 12px;margin-left:4px}#allm .rch{flex-wrap:wrap}#allm .rch button{min-height:44px;font-size:15px}
@@ -316,6 +317,7 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
     <button class="hero" onclick="aePick(false)"><b>아무 영상이나<br>골라서 만들기</b><i>태권도, 줄넘기, 놀이를<br>알아서 나눠요</i><u style="background-image:url(up1.jpg)"></u><u style="background-image:url(up2.jpg)"></u><u style="background-image:url(up3.jpg)"></u></button>
     <div class="two"><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up4.jpg)" onclick="aePick(true)">지금 찍어서</button><button class="ph" style="background-image:linear-gradient(#0000 25%,#000b),url(up5.jpg)" onclick="mkKid()">아이별로 한 편씩</button></div>
     <button class="allb" onclick="alOpen()"><span><b>찍어 둔 영상 전부 만들기</b><i>앱으로 찍은 영상을 한 번에 알아서</i></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ln big" onclick="bdOpen()"><span>아이별 쇼츠 확인<small>누가 아직 안 됐는지 이름으로 보여요</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="ln big" id="rvbtn" onclick="rvOpen()" style="display:none"></button>
     <h2>찍어 둔 영상 정리</h2>
     <div class="box" id="autobox"></div>
@@ -417,6 +419,10 @@ input[type=email],input[type=password],input[type=month]{width:100%;background:v
   <div class="names" id="rv-body" style="gap:10px"></div>
   <button class="btn primary" id="rv-all" style="margin-top:12px;font-size:17px;min-height:56px" onclick="rvAll()"></button>
 </div></div>
+<div class="modal" id="bdm" style="z-index:236" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:8px"><b id="bd-t" style="flex:1;font-size:21px"></b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('bdm').classList.remove('on')">닫기</button></div>
+  <div class="seg" id="bd-seg" style="margin-top:12px;flex:none"></div><div class="names" id="bd-body" style="gap:0"></div>
+  <button class="btn primary" id="bd-go" style="margin-top:12px;font-size:17px;min-height:56px" onclick="bdGo()"></button></div></div>
 <div class="modal" id="allm" style="z-index:235" onclick="if(event.target===this)this.classList.remove('on')"><div class="sheet">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:21px">전부 만들기</b><button class="btn" style="width:auto;margin:0;padding:8px 14px" onclick="$('allm').classList.remove('on')">닫기</button></div>
   <div class="names" id="al-body" style="gap:8px"></div>
@@ -1331,7 +1337,7 @@ function hpClose(){ $('hp-v').innerHTML=''; $('hpm').classList.remove('on'); }
 let RV={}, RVL=[], rvF='new', rvBusy=''; try{ RV=JSON.parse(localStorage.getItem('jd_review_v1'))||{}; }catch(e){}
 const rvSave=()=>{ try{ localStorage.setItem('jd_review_v1',JSON.stringify(RV)); }catch(e){} }, rvSt=x=>(RV[x.id]||{}).st||'new', rvNew=()=>RVL.filter(x=>rvSt(x)==='new');
 function rvLoad(){ if(window.Android&&Android.madeList) Android.madeList(Object.keys(RV).filter(k=>RV[k].st).join()); }
-window.onMadeList=l=>{ RVL=l||[]; rvBtn(); rvRender(); };
+window.onMadeList=l=>{ RVL=l||[]; rvBtn(); rvRender(); alRender(); };
 function rvBtn(){ const b=$('rvbtn'), n=rvNew().length; b.style.display=RVL.length?'':'none'; b.innerHTML=`<span>쇼츠 검수하고 올리기<small>${n?`아직 안 본 쇼츠 ${n}개`:'다 검수했어요'}</small></span>${n?`<span class="vbadge">${n}</span>`:''}`; }
 function rvOpen(){ rvF='new'; $('rvm').classList.add('on'); rvLoad(); rvRender(); }
 function rvClose(){ $('rvm').classList.remove('on'); }
@@ -1358,26 +1364,39 @@ async function rvDel(paths){ const S=await import(AT_SDK+'firebase-storage.js'),
 async function rvDown(id){ const o=RV[id]; if(!o||!confirm('정도필름에서 내릴까요? 폰에 있는 영상은 그대로예요.')) return; if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요'); try{ await rvDel(o.paths||[]); delete o.st; delete o.paths; rvSave(); rvBtn(); rvRender(); toast('내렸어요'); }catch(e){ toast('못 내렸어요: '+(e.message||e)); } }
 /* 12/29 찍어 둔 영상 전부 만들기: 기간만 고르면 앱으로 찍은 영상을 하나씩 알아서. 이미 만든 영상은 건너뛰어요 */
 let AL={p:'주',w:'one',k:'골고루'}, ALM={}, alStop=false; try{ AL={...AL,...JSON.parse(localStorage.getItem('jd_all_v1')||'{}')}; ALM=JSON.parse(localStorage.getItem('jd_all_made'))||{}; }catch(e){}
-const alSave=()=>{ try{ localStorage.setItem('jd_all_v1',JSON.stringify(AL)); localStorage.setItem('jd_all_made',JSON.stringify(ALM)); }catch(e){} }, AL_MAX=90, AL_PACK=6;
-function alOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); $('allm').classList.add('on'); loadKids(); alRender(); }
+const alSave=()=>{ try{ localStorage.setItem('jd_all_v1',JSON.stringify(AL)); localStorage.setItem('jd_all_made',JSON.stringify(ALM)); }catch(e){} }, AL_MAX=90, AL_PACK=6; let alRe=false;
+function alOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); alRe=false; $('allm').classList.add('on'); rvLoad(); loadKids(); alRender(); }
 const alWait=()=>!KK.loaded?-1:KK.kids.filter(k=>!VT.cache[k.n]).length;
 /* 만든 영상(정도 쇼츠 등)과 같은 영상이 두 번 들어가는 것은 빼요 */
 function alList(){ const d=new Date(); d.setHours(0,0,0,0); const from={'오늘':+d,'주':d-6*864e5,'심사':0,'전체':0}[AL.p], by={}, kid={};
   vtAll().forEach(m=>{ if(m.dur<3000||m.ms<from||isMade(m)||/카톡보낸/.test(m.folder||'')) return; (by[m.id]=by[m.id]||{...m,who:[]}).who.push(m.owner); });
   let l=Object.values(by).sort((a,b)=>b.ms-a.ms); if(AL.p==='심사'){ const [y,mo]=exMon().split('-'); l=l.filter(m=>(m.folder||'').includes(`/${y}년 ${mo}월/`)&&/\/(태권도|줄넘기|심사)(\/|$)/.test(m.folder)); }
   if(AL.w==='one') l=l.filter(m=>{ const k=m.who.join(); return kid[k]?0:(kid[k]=1); });
-  return {all:l,todo:l.filter(m=>!ALM[m.id])}; }
-function alRender(){ if(!$('allm').classList.contains('on')) return; const w=alWait(), {all,todo}=alList(), ch=(o,c,k)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===c?'on':''}" onclick="AL.${k}='${a}';alSave();alRender()">${b}</button>`).join('')}</div>`, n=Math.min(todo.length,AL_MAX), v=AL.k==='셋'?3:1;
+  return {all:l,todo:l.filter(m=>!ALM[m.id]&&!(AL.w==='one'&&!alRe&&m.who.length===1&&madeOf(m.who[0],kindOf(m),m.ms)))}; }
+/* 12/30 아이별 쇼츠 확인: 진행 중인 심사에서 누가 안 만들었고, 만드는 중이고, 다 됐고, 영상이 없는지 이름으로 */
+let BD='';
+const exDir=()=>{ const [y,m]=exMon().split('-'); return `/${y}년 ${m}월/`; };
+function madeOf(n,k,from){ const ok=x=>x.ms>=from&&(!x.kind||x.kind===k||!/태권도|줄넘기/.test(x.kind)); return vtAll().some(m=>m.owner===n&&/정도 쇼츠/.test(m.folder||'')&&ok({ms:m.ms,kind:kindOf(m)}))||RVL.some(x=>x.who===n&&ok(x)); }
+function bdList(k){ const o={no:[],ing:[],done:[],none:[]}, by={}; vtAll().forEach(m=>{ if(m.dur<3000||isMade(m)||/카톡보낸/.test(m.folder||'')||!(m.folder||'').includes(exDir())||kindOf(m)!==k) return; (by[m.owner]=by[m.owner]||[]).push(m); });
+  allNames().forEach(n=>{ const l=by[n]; if(!l) return o.none.push(n); l.sort((a,b)=>b.ms-a.ms); if(madeOf(n,k,l.at(-1).ms)) o.done.push(n); else if(RQ.some(q=>q.who===n&&(!/태권도|줄넘기/.test(q.kind||'')||q.kind===k))) o.ing.push(n); else o.no.push(n); }); o.by=by; return o; }
+function bdOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); BD=S.mode==='jump'?'줄넘기':'태권도'; $('bdm').classList.add('on'); rvLoad(); loadKids(); bdRender(); }
+function bdRender(){ if(!$('bdm').classList.contains('on')) return; const w=alWait(), o=bdList(BD), y=$('bd-body').scrollTop; $('bd-t').textContent=`${exLabel(exMon())} 쇼츠`;
+  $('bd-seg').innerHTML=['태권도','줄넘기'].map(k=>`<button class="${BD===k?'on':''}" onclick="BD='${k}';bdRender()">${k}</button>`).join('');
+  const g=(t,l,c,m)=>l.length?`<div class="gvh"><b style="color:${c}">${t}</b><span>${l.length}명</span></div>${m?`<div class="sub" style="margin:-4px 4px 8px">${m}</div>`:''}<div class="bdn">${l.sort(byRoster).map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'';
+  $('bd-body').innerHTML=w?`<div class="empty">영상을 찾는 중이에요${w>0?` (${w}명 남음)`:''}</div>`:g('아직 안 만든 아이',o.no,'var(--danger)')+g('만드는 중',o.ing,'var(--accent)','다 되면 저절로 폰에 들어와요')+g('다 만든 아이',o.done,'var(--ok)')+g('영상이 없는 아이',o.none,'var(--sub)',`${exLabel(exMon())} ${BD} 영상이 이 폰에 없어요. 안 찍었거나 다른 폰으로 찍은 아이예요`);
+  $('bd-body').scrollTop=y; const b=$('bd-go'), n=o.no.length; b.disabled=!!w||!n||reBusy; b.textContent=w?'찾는 중':reBusy?'올리는 중이에요':n?`안 만든 ${Math.min(n,AL_MAX)}명 만들기`:'남은 아이가 없어요'; }
+function bdGo(){ const o=bdList(BD), id={}; o.no.sort(byRoster).forEach(n=>{ const m=o.by[n][0]; (id[m.id]=id[m.id]||{...m,who:[]}).who.push(n); }); alGo(Object.values(id)); }
+function alRender(){ bdRender(); if(!$('allm').classList.contains('on')) return; const w=alWait(), {all,todo}=alList(), ch=(o,c,k)=>`<div class="rch">${o.map(([a,b])=>`<button class="${a===c?'on':''}" onclick="AL.${k}='${a}';alSave();alRender()">${b}</button>`).join('')}</div>`, n=Math.min(todo.length,AL_MAX), v=AL.k==='셋'?3:1;
   $('al-body').innerHTML=`<div class="rh">언제 찍은 영상</div>${ch([['오늘','오늘'],['주','일주일'],['심사',exLabel(exMon())],['전체','전부']],AL.p,'p')}
     <div class="rh">아이마다</div>${ch([['one','가장 최근 것 하나'],['all','찍은 것 모두']],AL.w,'w')}
     <div class="rh">느낌</div>${ch([['골고루','한 편씩, 느낌은 골고루'],['셋','버전 1, 2, 3 모두']],AL.k,'k')}
     <div class="alsum">${w?`영상을 찾는 중이에요${w>0?` (${w}명 남음)`:''}`:!all.length?'이 기간에 찍은 영상이 없어요':`${n?`<b>${n}개</b> 영상으로 <b>${n*v}편</b>을 만들어요`:'<b>모두 만들었어요</b>'}${all.length>todo.length?`<br>이미 만든 ${all.length-todo.length}개는 건너뛰어요 <button onclick="alAgain()">다시 만들기</button>`:''}${todo.length>AL_MAX?`<br>한 번에 ${AL_MAX}개까지예요. 나머지 ${todo.length-AL_MAX}개는 다음에 이어서 해요`:''}`}</div>`;
   const b=$('al-go'); b.disabled=!!w||!n||reBusy; b.textContent=reBusy?'올리는 중이에요':w?'찾는 중':n?`${n*v}편 만들기`:all.length?'모두 만들었어요':'영상이 없어요'; }
-function alAgain(){ const {all}=alList(); if(!confirm(`이미 만든 영상도 다시 만들까요?`)) return; all.forEach(m=>delete ALM[m.id]); alSave(); alRender(); }
-async function alGo(){ const L=alList().todo.slice(0,AL_MAX), v=AL.k==='셋'?3:1; if(!L.length||reBusy) return;
+function alAgain(){ const {all}=alList(); if(!confirm(`이미 만든 영상도 다시 만들까요?`)) return; all.forEach(m=>delete ALM[m.id]); alRe=true; alSave(); alRender(); }
+async function alGo(list){ const L=(list||alList().todo).slice(0,AL_MAX), v=AL.k==='셋'?3:1; if(!L.length||reBusy) return;
   if(!edTok()) return toast('자동 편집기가 연결 안 됐어요 (관리 › 자동 편집기 연결)'); if(!await atReady()) return toast('먼저 출결 앱 연결을 해 주세요 (관리 › 출결 앱 연결)');
   const wifi=Android.onWifi&&Android.onWifi(); if(!confirm(`영상 ${L.length}개로 ${L.length*v}편을 만들까요?\n올리는 동안만 앱을 켜 두세요. 다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요.${wifi?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return;
-  reBusy=true; alStop=false; $('allm').classList.remove('on'); if(Android.awake) Android.awake(true);
+  reBusy=true; alStop=false; alRe=false; $('allm').classList.remove('on'); $('bdm').classList.remove('on'); if(Android.awake) Android.awake(true);
   const stamp=Date.now(), bucket=vaultBucket(), day=new Date(stamp).toISOString().slice(0,10), clean=t=>String(t).replace(/[\\/:*?"<>|]/g,' ').trim(), bad=[]; let part=[], k=0, sent=0;
   const send=async()=>{ if(!part.length) return; const P=part, base=`videos/_edits/${stamp}/w${k}`, vs=v===3?[1,2,3]:[k%3+1]; part=[]; k++;
     const er=await edSend({kind:'auto',mode:'each',out:base,vers:vs,seed:(stamp+k)%100000,lines:AE.ment.each.map(x=>x.trim()),school:'용인대 정도 태권도 2관',people:P.map(q=>({name:q.nm,what:q.what,path:q.path}))},`전부 만들기 ${P.length}개`);
@@ -1607,7 +1626,7 @@ const hm=ms=>{ const d=new Date(ms),p=x=>String(x).padStart(2,'0'); return `${d.
 function kMatch(n,q){ q=q.replace(/\s/g,''); if(!q) return true; if(/^[ㄱ-ㅎ]+$/.test(q)){ const c=cho(n); return c.startsWith(q)||c.slice(1).startsWith(q); } return n.includes(q); }
 function openKakao(){ go('kakao'); if(window.Kakao&&!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); loadKids(); }
 function loadKids(){ if(!window.Kakao) return; KK.loaded=false; renderKakao(); Kakao.listKids(JSON.stringify(allNames())); }
-window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault'||$('allm').classList.contains('on')) KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); alRender(); };
+window.onKakaoKids=a=>{ KK.kids=a||[]; KK.loaded=true; renderKakao(); if(S.view==='vault'||$('allm').classList.contains('on')||$('bdm').classList.contains('on')) KK.kids.forEach(k=>vtLoad(k.n)); vtRender(); alRender(); };
 window.onMediaPerm=ok=>{ if(ok){ toast('허용됐어요'); loadKids(); } else { toast('허용 안 하면 이 앱에서 저장한 영상만 보여요'); renderKakao(); } };
 function renderKakao(){
   if(S.view!=='kakao') return;
