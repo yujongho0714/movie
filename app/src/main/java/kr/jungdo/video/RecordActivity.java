@@ -166,7 +166,7 @@ public class RecordActivity extends ComponentActivity {
         if (names.length >= 1) preview.setScaleType(PreviewView.ScaleType.FIT_CENTER);   // 화면에 보이는 그대로 = 녹화되는 그대로 (칸 위치가 정확하게)
         root.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         if (names.length >= 1) {
-            grid = new Grid(this, names, savedGrid());
+            grid = new Grid(this, names, savedGrid()); gridOri = orientKey();
             grid.onTouch = () -> hint.setVisibility(View.GONE);
             root.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -180,7 +180,7 @@ public class RecordActivity extends ComponentActivity {
         top.addView(timer);
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        hint = pill(names.length == 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "칸을 아이에게 맞추면 그 부분만 잘라서 저장돼요 · 끌어서 옮기고 점으로 크기 조절 · 화면 가득 두면 자르지 않아요" : names.length > 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
+        hint = pill(names.length == 1 ? (gridRestored ? "저장해 둔 칸 위치를 불러왔어요 · " : "") + "칸을 아이에게 맞추면 그 부분만 잘라서 저장돼요 · 끌어서 옮기고 점으로 크기 조절 · 화면 가득 두면 자르지 않아요" : names.length > 1 ? "왼쪽부터 " + android.text.TextUtils.join(", ", names) + " 순서예요. 서 있는 자리와 같은지 봐 주세요 · " + "폰을 가로로 돌려도 돼요 · 칸은 끌어서 옮기고 점으로 크기 조절 · 위아래는 모든 칸 같이" : "빨간 버튼을 누르면 녹화" + (songUri != null ? "와 노래가 같이 시작돼요" : "가 시작돼요"), 0x99000000, 13);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP); hl.topMargin = dp(70);
         root.addView(hint, hl);
         if (judge != null && grid == null) {
@@ -394,6 +394,8 @@ public class RecordActivity extends ComponentActivity {
         if (videoCapture == null) return;
         deleteOut();
         discard = false;
+        // 12/31 가로에서 반대쪽 가로로 뒤집으면 화면과 녹화 방향이 달라져서 칸이 좌우로 바뀔 수 있어요 → 찍기 직전에 맞춤
+        try { android.view.Display dp0 = preview.getDisplay(); if (dp0 != null) videoCapture.setTargetRotation(dp0.getRotation()); } catch (Exception ignored) {}
         FileOutputOptions o = new FileOutputOptions.Builder(out).build();
         try {
             recording = videoCapture.getOutput().prepareRecording(this, o).withAudioEnabled()
@@ -558,6 +560,7 @@ public class RecordActivity extends ComponentActivity {
                 hint.setText("화면을 벗어나서 녹화를 취소했어요 · 다시 찍어요"); hint.setVisibility(View.VISIBLE); });
         }
     }
+    private String gridOri = ""; private final java.util.HashMap<String, String> gridNow = new java.util.HashMap<>();
     private SharedPreferences gridPrefs() { return getSharedPreferences("grid", MODE_PRIVATE); }
 
     /* ---------------- 여러 명 칸 (끌어서 옮기기 · 모서리로 크기 조절) ---------------- */
@@ -586,7 +589,9 @@ public class RecordActivity extends ComponentActivity {
         if (importUri != null) { if (grid != null) grid.invalidate(); return; }
         if (recording == null && !hasClip) {
             startCamera();
-            if (grid != null) { if (!grid.load(savedGrid())) grid.reset(); }
+            // 12/31 폰을 기울였다 돌아와도 방금 맞춘 칸이 그대로 (예전엔 저장해 둔 칸으로 되돌아가서 자리가 바뀌었어요)
+            if (grid != null) { String now = orientKey(); if (!now.equals(gridOri)) { gridNow.put(gridOri, grid.save()); gridOri = now; String s = gridNow.get(now);
+                if (s == null || !grid.load(s)) { if (grid.load(savedGrid())) grid.inOrder(); else grid.reset(); } } }
         }
     }
 
@@ -614,8 +619,11 @@ public class RecordActivity extends ComponentActivity {
             st.setStyle(Paint.Style.STROKE); st.setStrokeWidth(3 * d);
             tx.setColor(Color.WHITE); tx.setTypeface(Typeface.DEFAULT_BOLD);
             shade.setColor(0x55000000);
-            if (!load(saved)) reset();
+            if (!load(saved)) reset(); else inOrder();
         }
+        /** 12/31 저장해 둔 칸은 늘 왼쪽부터 이름 순서대로. 지난번에 칸을 엇갈려 놓은 것이 남아서 이름과 자리가 뒤바뀌던 것 */
+        void inOrder() { java.util.Arrays.sort(r, (a, b) -> Float.compare(a[0] + a[1], b[0] + b[1])); invalidate(); }
+        boolean ordered() { for (int i = 1; i < r.length; i++) if (r[i][0] + r[i][1] < r[i - 1][0] + r[i - 1][1]) return false; return true; }
         void reset() {
             int n = names.length; float g = 0.012f, w = (1f - g * (n + 1)) / n;
             for (int i = 0; i < n; i++) { r[i][0] = g + i * (w + g); r[i][1] = r[i][0] + w; }

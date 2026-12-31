@@ -22,6 +22,7 @@ public final class PersonTrack {
     public static final class Path {
         public float[] x, y;
         public float z = 1f, found;
+        public float lo = 0f, hi = 1f;   // 12/31 칸 가운데가 갈 수 있는 끝 (옆 아이 자리로는 못 넘어가요)
         public int start = -1;
     }
 
@@ -143,7 +144,13 @@ public final class PersonTrack {
             }
             if (s == null) continue;
             Path p = run(fr, fps, aspect, sf, s.x, s.y);
-            if (p.found >= 0.5f) out[c] = p;
+            // 12/31 이름과 자리는 관장님이 정한 그대로: 옆 칸과의 가운데 선을 넘지 않아요. 자주 넘어가려 하면 다른 아이를 따라간 것이라 멈춘 칸을 써요
+            for (int o = 0; o < crops.length; o++) if (o != c) {
+                float ox = (crops[o][0] + crops[o][2]) / 2, half = (mx + ox) / 2;
+                if (ox > mx) p.hi = Math.min(p.hi, half); else if (ox < mx) p.lo = Math.max(p.lo, half);
+            }
+            int over = 0; for (float x : p.x) if (x < p.lo || x > p.hi) over++;
+            if (p.found >= 0.5f && over <= p.x.length * 0.1f) out[c] = p;
         }
         boolean[] bad = new boolean[crops.length];
         for (int a = 0; a < out.length; a++) for (int b = a + 1; b < out.length; b++) if (out[a] != null && out[b] != null) {
@@ -161,6 +168,7 @@ public final class PersonTrack {
         int i = (int) Math.floor(fi), j = Math.min(n - 1, i + 1); float k = (float) (fi - i), hw = (crop[2] - crop[0]) / 2, hh = (crop[3] - crop[1]) / 2;
         int s = Math.max(0, Math.min(n - 1, p.start)); float up = Math.max(-0.12f, Math.min(0.12f, (crop[1] + crop[3]) / 2 - p.y[s]));   // 위아래 여유는 처음 칸 그대로
         float x = p.x[i] + (p.x[j] - p.x[i]) * k, y = p.y[i] + (p.y[j] - p.y[i]) * k + up;
+        x = Math.max(p.lo, Math.min(p.hi, x));
         return new float[]{Math.max(hw, Math.min(1 - hw, x)), Math.max(hh, Math.min(1 - hh, y))};
     }
 

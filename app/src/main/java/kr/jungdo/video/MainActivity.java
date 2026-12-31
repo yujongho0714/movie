@@ -136,12 +136,13 @@ public class MainActivity extends Activity {
         float[] crop;   // 여러 명 같이 찍기: 이 아이 칸 (0~1, 왼쪽·위·오른쪽·아래)
         String song;    // 원래 소리를 끄면 이 노래만 들어가요
         long songOfs;   // 찍을 때 노래가 영상보다 늦게 시작한 시간(ms) → 저장할 때 영상 앞부분을 그만큼 잘라 맞춰요
+        int tries = 0;  // 12/31 칸 자르기가 실패하면 다시 해 보는 횟수
         int miss = -1, jumps = 0;   // 줄넘기 실시간 판정 (걸린 횟수 · 뛴 횟수)
         long vStart = -1, vEnd = 0; // 가져온 영상: 원장님이 고른 시작점 · 끝점 (ms)
         long[] missT, jumpT;        // 언제 걸렸는지 · 언제 뛰었는지 (영상 시작부터 ms) → 영상에 숫자로 넣어요
     }
     private static class Follow { Uri src; long from; boolean keep, done; float[][] crops; PersonTrack.Path[] res; }
-    private boolean followOn() { return "tkd".equals(cfg().getString("mode", "tkd")) && cfg().getBoolean("follow", false); }
+    private boolean followOn() { return "tkd".equals(cfg().getString("mode", "tkd")) && cfg().getBoolean("follow2", false); }
     private Follow newFollow(Uri src, List<Job> l, long from, boolean keep) {
         if (!followOn()) return null;
         Follow f = new Follow(); f.src = src; f.from = from; f.keep = keep; f.crops = new float[l.size()][];
@@ -1479,9 +1480,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean getFollow() { return cfg().getBoolean("follow", false); }
+        public boolean getFollow() { return cfg().getBoolean("follow2", false); }
         @JavascriptInterface
-        public void setFollow(boolean on) { cfg().edit().putBoolean("follow", on).apply(); }
+        public void setFollow(boolean on) { cfg().edit().putBoolean("follow2", on).apply(); }
         @JavascriptInterface
         public void awake(boolean on) { keepAwake(on); }
 
@@ -1505,6 +1506,20 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception e) { toast("쇼츠 목록을 못 읽었어요: " + e.getMessage()); }
                 js("window.onMadeList&&window.onMadeList(" + out + ")");
+            });
+        }
+
+        /** 12/31 새로 만든 쇼츠로 바뀐 예전 쇼츠 지우기 (이 앱이 만든 '정도 쇼츠' 폴더 것만) */
+        @JavascriptInterface
+        public void delMade(final String ids) {
+            io.execute(() -> {
+                for (String k : String.valueOf(ids).split(",")) try {
+                    String dg = k.replaceAll("[^0-9]", ""); if (dg.isEmpty()) continue;
+                    Uri u = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(dg)); String rel = null;
+                    try (Cursor c = getContentResolver().query(u, new String[]{MediaStore.Video.Media.RELATIVE_PATH}, null, null, null)) { if (c != null && c.moveToFirst()) rel = c.getString(0); }
+                    if (rel != null && rel.startsWith("Movies/정도 쇼츠/")) getContentResolver().delete(u, null, null);
+                } catch (Exception ignored) {}
+                js("window.rvLoad&&rvLoad()");
             });
         }
 
@@ -2608,6 +2623,8 @@ public class MainActivity extends Activity {
                     @Override
                     public void onError(Composition composition, ExportResult exportResult, ExportException e) {
                         out.delete();
+                        // 12/31 바로 원본을 저장하면 여러 명이 다 나온 영상이 한 아이 이름으로 들어가요 → 두 번 더 해 봐요
+                        if (j.crop != null && j.tries++ < 2) { main.postDelayed(() -> saveNow(j), 2000); return; }
                         plainSave(j, j.crop != null ? j.name + " 칸 자르기를 못 했어요" : "날짜 표시를 못 넣었어요");
                     }
                 })
