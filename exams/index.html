@@ -74,8 +74,8 @@ th{font-size:11.5px;color:var(--sub);font-weight:500;background:#0F1012}
 
 <script type="module">
 import { CFG, fb, esc } from '../vault/common.js';
-const [{ initializeApp }, A, F] = await Promise.all([fb('app'), fb('auth'), fb('firestore')]);
-const app = initializeApp(CFG, 'exams'), auth = A.getAuth(app), db = F.getFirestore(app);
+const [AP, A, F] = await Promise.all([fb('app'), fb('auth'), fb('firestore')]);
+const app = AP.initializeApp(CFG, 'exams'), auth = A.getAuth(app), db = F.getFirestore(app);
 const $ = (id) => document.getElementById(id);
 const now = new Date(), ymNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 let ST = [], year = now.getFullYear(), month = now.getMonth() + 1, kind = 'tkd', unsub = null;
@@ -85,7 +85,8 @@ $('go').onclick = async () => {
   try { await A.signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); }
   catch (e) { $('lmsg').textContent = '들어가지 못했어요: ' + (e.code || e.message); }
 };
-$('out').onclick = () => A.signOut(auth);
+$('out').onclick = () => { try { localStorage.setItem('jd_one_out', String(Date.now())); } catch (e) {} A.signOut(auth); };
+try { await (await import('https://yujongho0714.github.io/allinone/jd-one.js')).share(AP, A, auth); } catch (e) {}   // 12/31 다른 도장 앱 로그인 이어받기
 A.onAuthStateChanged(auth, (u) => {
   if (unsub) { unsub(); unsub = null; }
   if (!u || /@jungdo\.parent$/.test(u.email || '')) { $('login').style.display = 'flex'; $('main').style.display = 'none'; if (u) A.signOut(auth); return; }
