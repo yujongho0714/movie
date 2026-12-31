@@ -49,15 +49,15 @@ names='[\\"김도윤\\",\\"박서연\\",\\"이하준\\",\\"가온유\\",\\"최�
 def start(x): print(S(f'am start -n kr.jungdo.video/.KidSplitActivity {x} --es kind 태권도 --es names "{names}"')); time.sleep(5)
 start('--es splitUri '+src); shot('start')
 go(6000,24000); shot('head'); tap('분할 ('); shot('names'); tap('김도윤',True); shot('ask'); tap('찾아볼게요'); 
-go(6000,22500); tap('여기부터'); go(11000,22500); tap('여기까지',wait=1.5); shot('found'); tap('에 추가'); shot('ask2')
+go(6000,22500); tap('여기부터',True); go(11000,22500); tap('여기까지',True,wait=1.5); shot('found'); tap('에 추가'); shot('ask2')
 # 중간에 앱이 꺼진 것처럼
 S('am force-stop kr.jungdo.video'); time.sleep(1); pid=re.search(r'(s\d+)\.json',S('ls /data/data/kr.jungdo.video/files/kidsplit')).group(1); start('--es pid '+pid); shot('resume')
 tap('없어요, 편집하기'); shot('edit'); print('도윤',now()); tap('완료',True,wait=3); shot('head2'); print('남음',now())
-go(6000,16200); tap('분할 ('); tap('박서연',True); tap('없어요, 편집하기'); 
+go(6000,13000); tap('분할 ('); tap('박서연',True); tap('없어요, 편집하기'); 
 # 편집: 앞 1초 지우기
 go(1000,7500); tl=[q for q in dump()]; bs=sorted([q[2] for q in tl if q[1]=='android.view.View' and q[2][1]>1900],key=lambda b:b[0]); print(bs)
-b=bs[2]; S(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); shot('edit_front'); print('서연',now()); tap('완료',True,wait=2)
-print('남음',now()); go(7000,8750); shot('last'); tap('끝까지 한 아이'); 
+bs=[b for b in bs if b[2]-b[0]<400]; b=bs[2]; S(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); shot('edit_front'); print('서연',now()); tap('완료',True,wait=2)
+print('남음',now()); go(now()[1],8750); shot('last'); tap('끝까지 한 아이'); 
 tap('이름 찾기'); S('input text zz'); time.sleep(1.5); shot('search_kb'); S('input keyevent 67 67'); S('input keyevent 4'); time.sleep(1); shot('kb_closed')
 tap('이하준',True); shot('edit3'); tap('완료',True,wait=2); shot('done1')
 for _ in range(40):
@@ -77,7 +77,7 @@ pull()
 # 되돌리기: 저장한 영상이 지워지고 남은 영상으로 돌아오는지
 tap('이하준',True); shot('kid'); tap('되돌리기',True,wait=2); print('되돌린 뒤 남음',now()); print(S('find /sdcard/Movies -name "*.mp4"')); shot('undone')
 # 앞에서 저장한 아이에 이어 붙이기
-go(7000,8750); tap('끝까지 한 아이'); shot('names2'); tap('김도윤',False); print('이어 붙인 도윤',now()); shot('merge'); tap('완료',True,wait=2)
+go(now()[1],8750); tap('끝까지 한 아이'); shot('names2'); tap('김도윤',False); print('이어 붙인 도윤',now()); shot('merge'); tap('완료',True,wait=2)
 for _ in range(40):
     if find('모두 이름대로 저장'): break
     time.sleep(3)

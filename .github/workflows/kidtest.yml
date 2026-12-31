@@ -1,5 +1,6 @@
 name: kidtest
 on: { push: { branches: [test-kidsplit] } }
+permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -25,5 +26,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: python3 kidtest.py
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: out, path: out }
+        run: |
+          cd out && git init -q -b test-kidsplit-out && git add -A && git -c user.name=t -c user.email=t@t commit -qm out
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} test-kidsplit-out
