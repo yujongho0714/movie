@@ -1509,6 +1509,17 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** 12/31 쇼츠 이어서 검수: [{id,uri,who,kind}] → window.onRv(id, up|no|edit), 끝나면 window.onRvEnd() */
+        @JavascriptInterface
+        public void reviewPlay(final String json) {
+            main.post(() -> { try {
+                new ReviewPlayer(MainActivity.this, new JSONArray(json), new ReviewPlayer.Out() {
+                    @Override public void act(String id, String what) { js("window.onRv&&window.onRv(" + JSONObject.quote(id) + "," + JSONObject.quote(what) + ")"); }
+                    @Override public void end() { js("window.onRvEnd&&window.onRvEnd()"); }
+                }).open();
+            } catch (Exception e) { toast("검수 화면을 못 열었어요: " + e.getMessage()); } });
+        }
+
         /** 12/31 새로 만든 쇼츠로 바뀐 예전 쇼츠 지우기 (이 앱이 만든 '정도 쇼츠' 폴더 것만) */
         @JavascriptInterface
         public void delMade(final String ids) {
@@ -1961,6 +1972,7 @@ public class MainActivity extends Activity {
         return a.toString();
     }
 
+    private static final java.util.regex.Pattern STAMP = java.util.regex.Pattern.compile("_(\\d{8}_\\d{6})");
     private String mediaJson(String name) throws Exception {
         Uri base = MediaStore.Files.getContentUri("external");
         SimpleDateFormat df = new SimpleDateFormat("M/d (E) HH:mm", Locale.KOREA);
@@ -1981,6 +1993,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("id", k); o.put("ms", t); o.put("date", t > 0 ? df.format(new Date(t)) : "");
                 o.put("video", true);
+                java.util.regex.Matcher st = STAMP.matcher(String.valueOf(c.getString(8))); if (st.find()) o.put("stamp", st.group(1));   // 12/31 같이 찍은 아이끼리 묶을 때
                 o.put("dur", c.isNull(5) ? 0 : c.getLong(5));
                 o.put("mb", c.isNull(6) ? 0 : Math.round(c.getLong(6) / 1048576.0 * 10) / 10.0);
                 String rel = c.getString(1);
