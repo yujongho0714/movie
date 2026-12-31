@@ -39,7 +39,7 @@ f='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 def seg(c,l,d,i): return f"color=c={c}:s=1280x720:r=30:d={d},drawtext=fontfile={f}:text='{l} %{{pts\\:hms}}':fontsize=140:fontcolor=white:x=(w-tw)/2:y=(h-th)/2[v{i}]"
 fc=';'.join([seg('red','A',6,0),seg('blue','B',6,1),seg('red','A',5,2),seg('green','C',7,3)])+';[v0][v1][v2][v3]concat=n=4:v=1:a=0[v]'
 subprocess.run(['ffmpeg','-y','-v','error','-filter_complex',fc,'-f','lavfi','-i','sine=440:d=24','-map','[v]','-map','0:a','-c:v','libx264','-pix_fmt','yuv420p','-g','30','-b:v','4M','-c:a','aac','t.mp4'],check=True)
-sh('root'); time.sleep(3); sh('wait-for-device')
+sh('root'); time.sleep(3); sh('wait-for-device'); S('settings put global hide_error_dialogs 1'); time.sleep(45)
 print(sh('install','-g','app/build/outputs/apk/debug/app-debug.apk'))
 S('mkdir -p /sdcard/DCIM/Camera'); print(sh('push','t.mp4','/sdcard/DCIM/Camera/t.mp4')); S('chmod 666 /sdcard/DCIM/Camera/t.mp4')
 S('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
