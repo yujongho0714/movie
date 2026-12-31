@@ -1356,16 +1356,22 @@ function hpClose(){ $('hp-v').innerHTML=''; $('hpm').classList.remove('on'); }
 let RV={}, RVL=[], rvF='new', rvBusy=''; try{ RV=JSON.parse(localStorage.getItem('jd_review_v1'))||{}; }catch(e){}
 const rvSave=()=>{ try{ localStorage.setItem('jd_review_v1',JSON.stringify(RV)); }catch(e){} }, rvSt=x=>(RV[x.id]||{}).st||'new', rvNew=()=>RVL.filter(x=>rvSt(x)==='new');
 function rvLoad(){ if(window.Android&&Android.madeList) Android.madeList(Object.keys(RV).filter(k=>RV[k].st).join()); }
-window.onMadeList=l=>{ RVL=l||[]; rvBtn(); rvRender(); alRender(); };
+/* 12/31 예전 방식(짧고 반복되던) 쇼츠는 만든 것으로 안 쳐요: 검수에서 빼고, 전부 새로 만들 수 있게 */
+const OLD_T=+new Date('2026-12-31T16:00:00+09:00'), isOld=x=>/_버전\d_|_쇼츠_|^자동편집_/.test(x.file)&&x.ms<OLD_T; let RVOK=false;
+function oldFix(){ let ch=0; RVL.filter(isOld).forEach(x=>{ const o=RV[x.id]=RV[x.id]||{}; if(!o.st&&!o.old){ o.st='no'; delete o.go; ch=1; } if(!o.old){ o.old=1; ch=1; } }); if(ch) rvSave();
+  if(!localStorage.getItem('jd_redo_1231')){ localStorage.setItem('jd_redo_1231','1'); const F=new Set(RQ.filter(q=>q.full).map(q=>q.mid)); for(const k in ALM) if(!F.has(k)) delete ALM[k]; RQ.filter(q=>!q.full&&/^버전/.test(q.tail||'')).forEach(q=>edGot(q.out)); RQ=RQ.filter(q=>q.full||!/^버전/.test(q.tail||'')); AL.p='심사'; alSave(); rqSave(); } }
+function oldDel(){ const L=RVL.filter(x=>isOld(x)&&rvSt(x)==='no'); if(!L.length||!Android.delMade||!confirm(`예전에 만든 쇼츠 ${L.length}개를 폰에서 지울까요?\n찍은 원본은 그대로예요. 지운 쇼츠는 되살릴 수 없어요.`)) return; Android.delMade(L.map(x=>x.id).join()); toast('지우고 있어요'); }
+window.onMadeList=l=>{ RVL=l||[]; RVOK=true; oldFix(); rvBtn(); rvRender(); alRender(); };
 function rvBtn(){ const b=$('rvbtn'), n=rvNew().length; b.style.display=RVL.length?'':'none'; b.innerHTML=`<span>쇼츠 검수하고 올리기<small>${n?`아직 안 본 쇼츠 ${n}개`:'다 검수했어요'}</small></span>${n?`<span class="vbadge">${n}</span>`:''}`; }
 function rvOpen(){ rvF='new'; $('rvm').classList.add('on'); rvLoad(); rvRender(); }
 function rvClose(){ $('rvm').classList.remove('on'); }
 const rvWho=x=>{ if(x.who) return [x.who]; const e=$('rw'+x.id); return (e?e.value:(RV[x.id]||{}).who||'').split(',').map(t=>t.trim()).filter(Boolean); };
 function rvRender(){ if(!$('rvm').classList.contains('on')) return; const T=[['new','검수할 것'],['up','올린 것'],['no','안 올린 것']], L=RVL.filter(x=>rvSt(x)===rvF), y=$('rv-body').scrollTop;
   $('rv-tabs').innerHTML=T.map(([k,l])=>`<button class="tab ${rvF===k?'active':''}" onclick="rvF='${k}';rvRender()">${l}<small>${RVL.filter(x=>rvSt(x)===k).length}</small></button>`).join('');
-  $('rv-body').innerHTML=L.length?L.slice(0,60).map(x=>{ const o=RV[x.id]||{}, d=new Date(x.ms), v=(x.file.match(/버전\d|릴스/)||[''])[0]; return `<div class="rv"><button class="rvt" style="background-image:url(${x.thumb||''})" onclick="rvPlay('${x.id}')" aria-label="보기"><i>▶</i></button><div class="rvi"><b>${esc(x.who||'여러 명')}</b><span>${[x.kind,v,`${d.getMonth()+1}월 ${d.getDate()}일`].filter(Boolean).map(esc).join(' · ')}</span>
+  const od=rvF==='no'?L.filter(isOld).length:0;
+  $('rv-body').innerHTML=(od?`<button class="btn" style="flex:none;margin:0" onclick="oldDel()">예전 쇼츠 ${od}개 폰에서 지우기</button>`:'')+(L.length?L.slice(0,60).map(x=>{ const o=RV[x.id]||{}, d=new Date(x.ms), v=(x.file.match(/버전\d|릴스/)||[''])[0]; return `<div class="rv"><button class="rvt" style="background-image:url(${x.thumb||''})" onclick="rvPlay('${x.id}')" aria-label="보기"><i>▶</i></button><div class="rvi"><b>${esc(x.who||'여러 명')}</b><span>${[x.kind,v,`${d.getMonth()+1}월 ${d.getDate()}일`].filter(Boolean).map(esc).join(' · ')}</span>
       ${!x.who&&rvF!=='up'?`<input type="text" id="rw${x.id}" list="upnames2" value="${esc(o.who||'')}" placeholder="올릴 아이 이름 (여럿이면 쉼표)" onchange="(RV['${x.id}']=RV['${x.id}']||{}).who=this.value;rvSave()">`:''}
-      <div class="abtn">${rvBusy===x.id?'<span class="sub">올리는 중이에요</span>':rvF==='new'?(o.seen?`<button class="btn primary" onclick="rvUp('${x.id}')">검수 완료, 올리기</button>`:`<button class="btn" onclick="rvPlay('${x.id}')">먼저 보기</button>`)+`<button class="btn" onclick="rvNo('${x.id}')">안 올리기</button>`:rvF==='up'?`<button class="btn" onclick="rvDown('${x.id}')">정도필름에서 내리기</button>`:`<button class="btn" onclick="rvBack('${x.id}')">다시 검수하기</button>`}${x.who&&!rvBusy?`<button class="btn" onclick="feOpen(dec('${enc(x.who)}'),'${x.kind==='줄넘기'?'줄넘기':'태권도'}')">영상 편집하기</button>`:''}</div></div></div>`; }).join('')+`<datalist id="upnames2">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:`<div class="empty">${{new:'검수할 쇼츠가 없어요',up:'아직 올린 쇼츠가 없어요',no:'안 올린 쇼츠가 없어요'}[rvF]}</div>`;
+      <div class="abtn">${rvBusy===x.id?'<span class="sub">올리는 중이에요</span>':rvF==='new'?(o.seen?`<button class="btn primary" onclick="rvUp('${x.id}')">검수 완료, 올리기</button>`:`<button class="btn" onclick="rvPlay('${x.id}')">먼저 보기</button>`)+`<button class="btn" onclick="rvNo('${x.id}')">안 올리기</button>`:rvF==='up'?`<button class="btn" onclick="rvDown('${x.id}')">정도필름에서 내리기</button>`:`<button class="btn" onclick="rvBack('${x.id}')">다시 검수하기</button>`}${x.who&&!rvBusy?`<button class="btn" onclick="feOpen(dec('${enc(x.who)}'),'${x.kind==='줄넘기'?'줄넘기':'태권도'}')">영상 편집하기</button>`:''}</div></div></div>`; }).join('')+`<datalist id="upnames2">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:`<div class="empty">${{new:'검수할 쇼츠가 없어요',up:'아직 올린 쇼츠가 없어요',no:'안 올린 쇼츠가 없어요'}[rvF]}</div>`);
   $('rv-body').scrollTop=y; const S0=rvNew().filter(x=>(RV[x.id]||{}).seen), b=$('rv-all'); b.style.display=rvF==='new'&&S0.length>1?'':'none'; b.disabled=!!rvBusy; b.textContent=rvBusy?'올리는 중이에요':`본 것 ${S0.length}개 모두 올리기`; const G=rvGo().length, Q=rvQ().length, F=$('rv-fast'); if(G&&!rvBusy&&!rvSending){ b.style.display=''; b.textContent=`올리기로 한 ${G}개 올리기`; } F.style.display=rvF==='new'&&Q?'':'none'; F.textContent=`한 편씩 이어서 검수하기 · ${Q}개`; }
 function rvPlay(id){ (RV[id]=RV[id]||{}).seen=1; rvSave(); Kakao.playMedia(id); setTimeout(rvRender,600); }
 function rvNo(id){ (RV[id]=RV[id]||{}).st='no'; rvSave(); rvBtn(); rvRender(); }
@@ -1385,7 +1391,7 @@ async function rvDown(id){ const o=RV[id]; if(!o||!confirm('정도필름에서 �
 let AL={p:'주',w:'one',k:'골고루'}, ALM={}, alStop=false; try{ AL={...AL,...JSON.parse(localStorage.getItem('jd_all_v1')||'{}')}; ALM=JSON.parse(localStorage.getItem('jd_all_made'))||{}; }catch(e){}
 const alSave=()=>{ try{ localStorage.setItem('jd_all_v1',JSON.stringify(AL)); localStorage.setItem('jd_all_made',JSON.stringify(ALM)); }catch(e){} }, AL_MAX=300, AL_PACK=6; let alRe=false;
 function alOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); alRe=false; $('allm').classList.add('on'); rvLoad(); loadKids(); alRender(); }
-const alWait=()=>!KK.loaded?-1:KK.kids.filter(k=>!VT.cache[k.n]).length;
+const alWait=()=>!KK.loaded||!RVOK?-1:KK.kids.filter(k=>!VT.cache[k.n]).length;
 /* 만든 영상(정도 쇼츠 등)과 같은 영상이 두 번 들어가는 것은 빼요 */
 function alList(){ const d=new Date(); d.setHours(0,0,0,0); const from={'오늘':+d,'주':d-6*864e5,'심사':0,'전체':0}[AL.p], by={}, kid={};
   vtAll().forEach(m=>{ if(m.dur<3000||m.ms<from||isMade(m)||/카톡보낸/.test(m.folder||'')) return; (by[m.id]=by[m.id]||{...m,who:[]}).who.push(m.owner); });
@@ -1395,7 +1401,7 @@ function alList(){ const d=new Date(); d.setHours(0,0,0,0); const from={'오늘'
 /* 12/30 아이별 쇼츠 확인: 진행 중인 심사에서 누가 안 만들었고, 만드는 중이고, 다 됐고, 영상이 없는지 이름으로 */
 let BD='';
 const exDir=()=>{ const [y,m]=exMon().split('-'); return `/${y}년 ${m}월/`; };
-function madeOf(n,k,from){ const ok=x=>x.ms>=from&&!(RV[x.id]||{}).bad&&(!x.kind||x.kind===k||!/태권도|줄넘기/.test(x.kind)); return vtAll().some(m=>m.owner===n&&/정도 쇼츠/.test(m.folder||'')&&ok({id:m.id,ms:m.ms,kind:kindOf(m)}))||RVL.some(x=>x.who===n&&ok(x)); }
+function madeOf(n,k,from){ return RVL.some(x=>x.who===n&&x.ms>=from&&x.kind===k&&/_전체_/.test(x.file)&&!(RV[x.id]||{}).bad); }
 function bdList(k){ const o={no:[],ing:[],done:[],none:[]}, by={}; vtAll().forEach(m=>{ if(m.dur<3000||isMade(m)||/카톡보낸/.test(m.folder||'')||!(m.folder||'').includes(exDir())||kindOf(m)!==k) return; (by[m.owner]=by[m.owner]||[]).push(m); });
   allNames().forEach(n=>{ const l=by[n]; if(!l) return o.none.push(n); l.sort((a,b)=>b.ms-a.ms); if(RQ.some(q=>q.who===n&&(!/태권도|줄넘기/.test(q.kind||'')||q.kind===k))) o.ing.push(n); else if(madeOf(n,k,l.at(-1).ms)) o.done.push(n); else o.no.push(n); }); o.by=by; return o; }
 function bdOpen(){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); BD=S.mode==='jump'?'줄넘기':'태권도'; $('bdm').classList.add('on'); rvLoad(); loadKids(); bdRender(); }
@@ -1519,7 +1525,7 @@ async function edLeft(){
   try{ const S=await import(AT_SDK+'firebase-storage.js'), st=S.getStorage(AT.db.app,'gs://'+vaultBucket()), R=await S.listAll(S.ref(st,'videos/_edits')); let k=0;
     for(const d of R.prefixes){ const at=+d.name; if(!(at>Date.now()-14*864e5)||at>Date.now()-3*36e5) continue;
       const L=(await S.listAll(d)).items, N=new Set(L.map(x=>x.name));
-      for(const f of L){ if(!/\.mp4$/.test(f.name)||!N.has(f.name+'.json')||RQ.some(q=>q.out===f.fullPath)||edGot().includes(f.fullPath)) continue;
+      for(const f of L){ if(!/\.mp4$/.test(f.name)||(/_v\d\.mp4$/.test(f.name)&&at<OLD_T)||!N.has(f.name+'.json')||RQ.some(q=>q.out===f.fullPath)||edGot().includes(f.fullPath)) continue;
         const j=await edResult(S,st,f.fullPath+'.json').catch(()=>null); if(!j||!j.ok) continue; const m=((await S.getMetadata(f).catch(()=>({}))).customMetadata)||{}, who=j.who||m.who||'';
         RQ.push({out:f.fullPath,who:INFO[who]?who:'여러 명',kind:folK(j.k||m.kind)||'태권도',tail:`${/^f\d/.test(f.name)?'전체':'쇼츠'}_${new Date(at+324e5).toISOString().slice(0,10)}_${at%100000}_${f.name.replace(/\D/g,'')}`,n:who||'지난',at:Date.now()}); k++; } }
     if(k){ rqSave(); toast(`전에 못 받은 쇼츠 ${k}편을 찾았어요. 지금 받을게요`); clearTimeout(reT); reT=null; reTick(); }
@@ -1556,7 +1562,7 @@ async function flMake(list,ask,go){
 /* 새 쇼츠가 들어오면: 같은 아이의 예전 것은 바뀐 것으로 정리 (정도필름에 올린 것은 새 것을 올릴 때 바뀜) */
 function flDone(q){ const L=RVL.filter(x=>x.who===q.who&&x.kind===q.kind&&rvSt(x)!=='up'&&!x.file.includes(q.tail)), del=L.filter(x=>/_전체_/.test(x.file)); L.filter(x=>/_버전\d_/.test(x.file)).forEach(x=>{ (RV[x.id]=RV[x.id]||{}).st='no'; }); rvSave(); if(del.length&&Android.delMade) Android.delMade(del.map(x=>x.id).join()); }
 /* 영상 편집하기: 그 아이 영상 전부 → 고르고, 자르고, 문구 · 노래 정하기 */
-function feOpen(who,kind){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); if(!KK.loaded||alWait()) loadKids(); FE={first:who?1:0,who:who||'',kind:kind||(S.mode==='jump'?'줄넘기':'태권도')}; $('fem').classList.add('on'); feLoad(); }
+function feOpen(who,kind){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); if(!RVOK) rvLoad(); if(!KK.loaded||alWait()) loadKids(); FE={first:who?1:0,who:who||'',kind:kind||(S.mode==='jump'?'줄넘기':'태권도')}; $('fem').classList.add('on'); feLoad(); }
 function feLoad(){ if(!FE.who){ const o=bdList(FE.kind), n=[...o.done,...o.no,...o.ing].sort(byRoster)[0]; if(n) FE.who=n; } const f=FL[flKey(FE.who,FE.kind)]||{}; FE.lines=JSON.parse(JSON.stringify(f.lines||FT.lines)); FE.song=f.song||FT.song; FE.cutOn=f.cut!==0; FE.clips={...(f.clips||{})}; FE.ids=null; FE.ready=!!FE.who; feRender(); }
 function feClose(){ $('fem').classList.remove('on'); FE={}; }
 function feAny(w){ const k={'줄넘기':'줄넘기','태권도':'태권도','놀이':'노는 영상'}[UPK]||''; FE={any:ANY.map((x,i)=>({id:x.uri,uri:x.uri,dur:x.dur||0,thumb:x.th||'',date:`${i+1}번 영상`})),first:1,ready:true,who:w||'',kind:k,lines:JSON.parse(JSON.stringify(FT.lines)),song:FT.song,cutOn:true,clips:{}}; FE.ids=FE.any.map(m=>m.id); $('fem').classList.add('on'); feRender(); }
