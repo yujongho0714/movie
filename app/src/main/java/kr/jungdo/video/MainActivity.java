@@ -1446,6 +1446,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(MainActivity.this, ClipEditActivity.class);
                 // 12/8 영상 번호는 'k277988' 처럼 앞에 글자가 붙어 있어서 → 실제 영상 주소로 넘김
                 Uri u = shareUris.get(id);
+                if (u == null && id.startsWith("content:")) u = Uri.parse(id);   // 12/31 갤러리에서 고른 영상
                 if (u == null) {
                     String dg = id.replaceAll("[^0-9]", "");
                     if (dg.isEmpty()) return "영상 주소 없음 (" + id + ")";
