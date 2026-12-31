@@ -1499,7 +1499,7 @@ async function aeGo(){
 /* 다 된 것부터 하나씩 폰에 저장. 앱을 껐다 켜도 이어서 받아요 */
 /* 12/30 다 됐는지 확인: 폰이 직접 읽어요. 화면에서 fetch로 읽으면 저장소가 막아서(CORS) 다 만들어도 계속 기다리던 것.
    아직이면 null, 다 됐으면 결과, 확인을 못 하면 오류 */
-const HTTX={}, edGot=p=>{ const L=atGet('jd_got',[]); if(p){ L.push(p); atSet('jd_got',L.slice(-60)); } return L; }; window.onHttpText=(id,code,t)=>{ const f=HTTX[id]; delete HTTX[id]; if(f) f([code,t]); };
+const HTTX={}, edGot=p=>{ const L=atGet('jd_got',[]); if(p){ L.push(p); atSet('jd_got',L.slice(-600)); } return L; }; window.onHttpText=(id,code,t)=>{ const f=HTTX[id]; delete HTTX[id]; if(f) f([code,t]); };
 async function edResult(S,st,path){
   let u; try{ u=await S.getDownloadURL(S.ref(st,path)); }catch(e){ if(e.code==='storage/object-not-found') return null; throw e; }
   if(!(window.Android&&Android.httpText)) return await (await fetch(u)).json();
@@ -1537,7 +1537,7 @@ async function flMake(list,ask,go){
   if(!confirm(`${ask||`쇼츠 ${J.length}편을 만들까요?`}\n${need?`영상 ${need}개를 올리는 동안 앱을 켜 두세요.`:'영상은 이미 올려 둬서 바로 만들어요.'} 다 되면 갤러리 "정도 쇼츠" 앨범에 저장돼요.${wifi||!need?'':'\n\n지금 와이파이가 아니에요. 데이터가 많이 쓰일 수 있어요.'}`)) return false;
   reBusy=true; alStop=false; if(go) go(); if(Android.awake) Android.awake(true); const stamp=Date.now(), day=new Date(stamp+324e5).toISOString().slice(0,10), bucket=vaultBucket(), bad=[]; let pack=[], n=0, up=0, sent=0;
   const send=async()=>{ if(!pack.length) return; const P=pack; pack=[]; const er=await edSend({kind:'full',items:P.map(x=>x.job)},`쇼츠 ${P.length}편`); if(er){ bad.push(er); return; }
-    P.forEach(x=>{ (x.mids||[]).forEach(id=>ALM[id]=stamp); RQ=RQ.filter(q=>!(q.full&&x.who&&q.who===x.who&&q.kind===x.kind)); RQ.push({full:1,mid:(x.mids||[])[0],src:x.src.map(q=>q.k),who:x.who||'여러 명',kind:x.kind,tail:`전체_${day}_${stamp%100000}_${x.no}`,out:x.job.out,n:flName(x.who)||'여러 명',at:Date.now()}); sent++; }); alSave(); rqSave(); reWatch(); };
+    P.forEach(x=>{ (x.mids||[]).forEach(id=>ALM[id]=stamp); RQ=RQ.filter(q=>{ const old=q.full&&x.who&&q.who===x.who&&q.kind===x.kind; if(old) edGot(q.out); return !old; }); RQ.push({full:1,mid:(x.mids||[])[0],src:x.src.map(q=>q.k),who:x.who||'여러 명',kind:x.kind,tail:`전체_${day}_${stamp%100000}_${x.no}`,out:x.job.out,n:flName(x.who)||'여러 명',at:Date.now()}); sent++; }); alSave(); rqSave(); reWatch(); };
   try{ for(const x of J){ if(alStop) break; const files=[];
       for(const q of x.src){ if(!SRC[q.k]||SRC[q.k].at<Date.now()-12*864e5){ up++; vaultBar(`영상 올리는 중 ${up}/${need} · ${Math.round((up-1)/need*100)}%`); const p=`videos/_edits/${stamp}/w${up}.mp4`, id='full_'+q.m.id+'_'+up, token=await AT.user.getIdToken(), c=q.c?JSON.stringify({s:q.c.s||0,e:q.c.e||0,cuts:q.c.cuts||[],crop:q.c.crop||''}):'';
           const r=await new Promise(res=>{ VAULT_WAIT[id]=res; upWait(id); Android.vaultUpload(id,'content://media/external/video/media/'+String(q.m.id).replace(/\D/g,''),bucket,p,token,`w${up}.mp4`,'','소리',c); }); if(!r.ok) continue; SRC[q.k]={p,at:Date.now()}; flSave(); }
@@ -1547,7 +1547,7 @@ async function flMake(list,ask,go){
     await send(); }catch(e){ bad.push(e.message||String(e)); }
   reBusy=false; if(Android.awake) Android.awake(false); if(!RQ.length) vaultBar(''); if(bad.length) alert(`못 맡긴 것 ${bad.length}개 (다시 누르면 이것만 해요)\n`+[...new Set(bad)].slice(0,5).join('\n')); if(sent) toast(`${sent}편을 맡겼어요. 다 된 것부터 갤러리에 저장돼요`); alRender(); return sent>0; }
 /* 새 쇼츠가 들어오면: 같은 아이의 예전 것은 바뀐 것으로 정리 (정도필름에 올린 것은 새 것을 올릴 때 바뀜) */
-function flDone(q){ const L=RVL.filter(x=>x.who===q.who&&x.kind===q.kind&&rvSt(x)!=='up'), del=L.filter(x=>/_전체_/.test(x.file)); L.filter(x=>/_버전\d_/.test(x.file)).forEach(x=>{ (RV[x.id]=RV[x.id]||{}).st='no'; }); rvSave(); if(del.length&&Android.delMade) Android.delMade(del.map(x=>x.id).join()); }
+function flDone(q){ const L=RVL.filter(x=>x.who===q.who&&x.kind===q.kind&&rvSt(x)!=='up'&&!x.file.includes(q.tail)), del=L.filter(x=>/_전체_/.test(x.file)); L.filter(x=>/_버전\d_/.test(x.file)).forEach(x=>{ (RV[x.id]=RV[x.id]||{}).st='no'; }); rvSave(); if(del.length&&Android.delMade) Android.delMade(del.map(x=>x.id).join()); }
 /* 영상 편집하기: 그 아이 영상 전부 → 고르고, 자르고, 문구 · 노래 정하기 */
 function feOpen(who,kind){ if(!window.Kakao) return; if(!Kakao.hasMediaPerm()) Kakao.askMediaPerm(); if(!KK.loaded||alWait()) loadKids(); FE={first:who?1:0,who:who||'',kind:kind||(S.mode==='jump'?'줄넘기':'태권도')}; $('fem').classList.add('on'); feLoad(); }
 function feLoad(){ if(!FE.who){ const o=bdList(FE.kind), n=[...o.done,...o.no,...o.ing].sort(byRoster)[0]; if(n) FE.who=n; } const f=FL[flKey(FE.who,FE.kind)]||{}; FE.lines=JSON.parse(JSON.stringify(f.lines||FT.lines)); FE.song=f.song||FT.song; FE.cutOn=f.cut!==0; FE.clips={...(f.clips||{})}; FE.ids=null; FE.ready=!!FE.who; feRender(); }
@@ -1565,7 +1565,7 @@ function feRender(){ if(!$('fem').classList.contains('on')) return; if(!FE.ready
   b.innerHTML=(FE.who?`<div class="seg" style="flex:none">${['태권도','줄넘기'].map(k=>`<button class="${FE.kind===k?'on':''}" onclick="FE={first:FE.first,who:FE.who,kind:'${k}'};feLoad()">${k}</button>`).join('')}</div>`:'')
     +`<div class="fetop"><div class="fpv" id="fe-p" style="background-image:url(${m0&&m0.thumb||''})"></div><div class="fsd"><b>${ids.length?`모두 ${feClk(all)}`:w?'영상을 찾는 중이에요':'고른 영상이 없어요'}</b><span>${ids.length?`고른 영상 ${ids.length}개가 처음부터 끝까지 나와요.`:w?'잠깐 기다려 주세요.':'아래에서 영상을 골라 주세요.'}</span><label class="mute" style="margin-top:12px"><input type="checkbox" ${FE.cutOn?'checked':''} onchange="FE.cutOn=this.checked"><span>사람 없는 곳 빼기</span></label></div></div>
 ${FE.first?LV+LT:LT+LV}`;
-  b.scrollTop=y; fePv(); const o=$('fe-one'); o.textContent=reBusy?'올리는 중이에요':'이 아이만 만들기'; o.disabled=!ids.length||reBusy; $('fe-all').disabled=reBusy; o.classList.toggle('primary',!!FE.first); $('fe-all').classList.toggle('primary',!FE.first); }
+  b.scrollTop=y; fePv(); const o=$('fe-one'); o.textContent=reBusy?'올리는 중이에요':'이 아이만 만들기'; o.disabled=!ids.length||reBusy; $('fe-all').disabled=reBusy; $('fe-all').textContent=FE.lines.length||!(FT.lines.length||Object.values(FL).some(f=>f.lines&&f.lines.length))?'모든 아이에 적용':'모든 아이 문구 지우기'; o.classList.toggle('primary',!!FE.first); $('fe-all').classList.toggle('primary',!FE.first); }
 function fePv(){ const p=$('fe-p'); if(!p) return; const L=flText(FE.lines,FE.who||allNames()[0]||'김도아'), Z={s:9.9,m:13.5,l:18.9}; p.innerHTML=FP.map(([k])=>{ const g=L.filter(l=>l.pos===k); return g.length?`<span style="${k==='top'?'top:34px':k==='mid'?'top:50%;transform:translateY(-50%)':'bottom:38px'}">${g.map(l=>`<i style="font-style:normal;display:table;margin:0 auto;font-size:${Z[l.size]}px">${esc(l.t)}</i>`).join('')}</span>`:''; }).join('')||'<em>문구 없음</em>';
   p.querySelectorAll('i').forEach(e=>{ const x=e.offsetWidth; if(x>142) e.style.fontSize=parseFloat(e.style.fontSize)*142/x+'px'; }); }
 function feTurn(i,k){ const A={pos:FP,at:FA,size:FZ}[k].map(q=>q[0]), l=FE.lines[i]; l[k]=A[(A.indexOf(l[k])+1)%3]; feRender(); }
@@ -1577,11 +1577,13 @@ function feCut(id,s,e,cuts,crop){ id=String(id); FE.cut=''; const m=feVids().fin
 function feKeep(own){ const same=JSON.stringify(FE.lines)===JSON.stringify(FT.lines), k=flKey(FE.who,FE.kind); FL[k]={ids:feIds(),clips:FE.clips,...(FE.cutOn?{}:{cut:0}),...(own&&!same?{lines:FE.lines}:{}),...(own&&FE.song!==FT.song?{song:FE.song}:{})}; flSave(); }
 async function feOne(){ FE.lines=FE.lines.filter(l=>l.t.trim()); const ids=feIds(); if(!ids.length||reBusy) return; const w=FE.who,k=FE.kind,V=feVids(); feKeep(1); const L=ids.map(id=>V.find(m=>String(m.id)===id)); if(await flMakeGo([{who:w,kind:k,vids:L,mids:ids,pick:1}],`${w} ${k} 쇼츠를 만들까요?`)) return; }
 const flMakeGo=(L,ask)=>flMake(L,ask,feClose).then(r=>{ if(!r) feRender(); return r; });
+/* 문구에 이 아이 이름을 그대로 적었으면 자리표로 바꿔요: 하늘이 해냈다 → {이름이} 해냈다. 안 그러면 모든 아이에게 하늘이로 들어가요 */
+function feTok(t,w){ if(!w) return t; const full=flName(w).replace(/\(.*?\)/g,'').trim(), g=given(flName(w)), b=hasBatchim(g), r=[[full,'{성명}']]; if(g.length>=2) r.push([g+(b?'이는':'는'),'{이름은}'],[g+(b?'이가':'가'),'{이름이}'],...(b?[[g+'이','{이름이}']]:[]),[g,'{이름}']); r.forEach(([a,c])=>{ if(a.length>=2) t=t.split(a).join(c); }); return t; }
 /* 전체 적용: 지금 문구 · 노래를 모든 아이 것으로 */
-async function feAll(){ if(reBusy) return; if(alWait()) return toast('영상을 찾는 중이에요. 잠깐 뒤에 눌러 주세요'); FE.lines=FE.lines.filter(l=>l.t.trim()); if(FE.who&&feIds().length) feKeep(0); FT={lines:JSON.parse(JSON.stringify(FE.lines)),song:FE.song}; for(const k in FL){ delete FL[k].lines; delete FL[k].song; } flSave();
+async function feAll(){ if(reBusy) return; if(alWait()) return toast('영상을 찾는 중이에요. 잠깐 뒤에 눌러 주세요'); FE.lines=FE.lines.filter(l=>l.t.trim()); FE.lines.forEach(l=>l.t=feTok(l.t,FE.who)); if(FE.who&&feIds().length) feKeep(0); FT={lines:JSON.parse(JSON.stringify(FE.lines)),song:FE.song}; for(const k in FL){ delete FL[k].lines; delete FL[k].song; } flSave();
   const L=[]; for(const k of ['태권도','줄넘기']){ const o=bdList(k); [...o.no,...o.ing,...o.done].sort(byRoster).forEach(n=>{ const m=o.by[n][0]; L.push({who:n,kind:k,vids:[m],mids:[m.id]}); }); }
   if(!L.length){ feRender(); return toast('적어 뒀어요. 다음에 만드는 쇼츠부터 들어가요'); } const N=new Set(L.map(x=>x.who)).size;
-  if(!await flMakeGo(L,`${FT.lines.length?`이 문구를`:'문구 없이'} 모든 아이 쇼츠에 적용할까요?\n${N}명, ${L.length}편을 다시 만들어요.`)) toast('문구는 적어 뒀어요. 다음에 만드는 쇼츠부터 들어가요'); }
+  if(!await flMakeGo(L,`${FT.lines.length?`이 문구를`:'문구 없이'} 모든 아이 쇼츠에 적용할까요?${FT.lines.length?`\n예) ${L.filter(x=>x.who!==FE.who).slice(0,2).map(x=>flText(FT.lines,x.who)[0]).filter(Boolean).map(x=>x.t).join(' / ')}`:''}\n${N}명, ${L.length}편을 다시 만들어요. 아이마다 따로 적은 문구는 없어져요.`)) toast('문구는 적어 뒀어요. 다음에 만드는 쇼츠부터 들어가요'); }
 /* 영상 화면에서 고른 것으로: 한 명이면 편집 화면, 여러 명이면 바로 만들기 */
 function feSel(){ const by={}; Object.entries(rePick()).forEach(([n,l])=>l.forEach(m=>{ const k=folK(kindOf(m))||'태권도'; (by[n+'|'+k]=by[n+'|'+k]||{who:n,kind:k,vids:[],pick:1}).vids.unshift(m); })); const L=Object.values(by); if(!L.length) return toast('아이 영상을 먼저 골라 주세요'); if(L.length===1){ feOpen(L[0].who,L[0].kind); FE.ids=L[0].vids.map(m=>String(m.id)); return feRender(); } flMake(L.map(x=>({...x,mids:x.vids.map(m=>m.id)}))); }
 let reT=null, reGot=0, reSaving=null, reErr='';
