@@ -278,7 +278,8 @@ public class KidSplitActivity extends ClipEditActivity {
         show(EDIT);
         titleView.setText(d.name + " 편집");
         hintText.setText("자르고 싶은 게 있으면 자르고, 다 됐으면 위의 완료를 누르세요");
-        put(d.segs.isEmpty() ? d.pieces : d.segs, 0, 24000);
+        put(KidCut.clean(d.segs.isEmpty() ? d.pieces : d.segs), 0, 24000);
+        begun = KidCut.copy(segs);
         cropView.invalidate();
     }
 
@@ -295,9 +296,24 @@ public class KidSplitActivity extends ClipEditActivity {
         if (cropView.editing) setCropMode(false);
         if (editedDur() < 300) { toast("남는 부분이 너무 짧아요"); return; }
         if (player != null) player.pause();
+        // 편집하다 지운 곳: 다른 아이가 나오는 곳일 수도 있어서 물어봐요
+        List<long[]> cut = KidCut.minus(begun, segs); long ms = KidCut.total(cut);
+        if (ms < 500) { finishKid(false); return; }
+        LinearLayout b = sheet(true, () -> { });
+        head(b, "지운 장면 " + len(ms) + "는 어떻게 할까요?", "다른 아이가 나오는 장면이면 돌려놓으세요. 남은 영상에 다시 들어가요.");
+        TextView back = big("돌려놓기", 0xFF3A3A3A, Color.WHITE), no = big("필요 없어요, 버리기", ACCENT, 0xFF191919);
+        back.setOnClickListener(v -> { close(); finishKid(true); }); no.setOnClickListener(v -> { close(); finishKid(false); });
+        b.addView(row(back, 1, no, 1.4f), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) dp(60)));
+        dlg.show();
+    }
+    /** 편집을 시작할 때의 조각들 */
+    private List<long[]> begun = new ArrayList<>();
+
+    private void finishKid(boolean giveBack) {
         String n = p.draft.name;
+        if (giveBack) p.draft.pieces = KidCut.minus(p.draft.pieces, KidCut.minus(begun, segs));
         KidSplit.commit(this, p, segs, isFullCrop() ? "" : String.format(java.util.Locale.US, "%.4f,%.4f,%.4f,%.4f", crop.left, crop.top, crop.width(), crop.height()));
-        toast(n + " 저장하고 있어요");
+        if (!p.remain.isEmpty()) toast(n + " 저장하고 있어요");
         nextHead();
     }
 

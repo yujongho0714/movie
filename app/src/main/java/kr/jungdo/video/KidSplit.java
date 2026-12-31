@@ -231,7 +231,8 @@ final class KidSplit {
 
     private static void export(final Context c, final Project p, final Kid k, final int rev, final int tries) {
         final Uri src = Uri.parse(p.uri);
-        final List<long[]> segs = KidCut.copy(k.segs); final String crop = k.crop, name = k.name, kind = p.kind; final long date = p.date + k.no * 1000L;
+        final List<long[]> segs = KidCut.copy(k.segs); final String crop = k.crop, name = k.name, kind = p.kind; final long date = p.date + k.no * 1000L + (k.rev - 1) * 60000L;   // 이어 붙여 다시 저장한 것도 이름이 안 겹치게
+       
         File d = new File(c.getCacheDir(), "kidsplit"); d.mkdirs();
         if (tries == 0) { File[] old = d.listFiles(); if (old != null) for (File f : old) f.delete(); }
         final File out = new File(d, "k_" + System.nanoTime() + ".mp4");

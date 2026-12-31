@@ -56,7 +56,7 @@ tap('없어요, 편집하기'); shot('edit'); print('도윤',now()); tap('완료
 go(6000,13000); tap('분할 ('); tap('박서연',True); tap('없어요, 편집하기'); 
 # 편집: 앞 1초 지우기
 go(1000,7500); tl=[q for q in dump()]; bs=sorted([q[2] for q in tl if q[1]=='android.view.View' and q[2][1]>1900],key=lambda b:b[0]); print(bs)
-bs=[b for b in bs if b[2]-b[0]<400]; b=bs[2]; S(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); shot('edit_front'); print('서연',now()); tap('완료',True,wait=2)
+bs=[b for b in bs if b[2]-b[0]<400]; b=bs[2]; S(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); shot('edit_front'); print('서연',now()); tap('완료',True); shot('trim_ask'); tap('필요 없어요')
 print('남음',now()); go(now()[1],8750); shot('last'); tap('끝까지 한 아이'); 
 tap('이름 찾기'); S('input text zz'); time.sleep(1.5); shot('search_kb'); S('input keyevent 67 67'); S('input keyevent 4'); time.sleep(1); shot('kb_closed')
 tap('이하준',True); shot('edit3'); tap('완료',True,wait=2); shot('done1')
@@ -82,8 +82,22 @@ for _ in range(40):
     if find('모두 이름대로 저장'): break
     time.sleep(3)
 pull(); tap('끝내기'); 
-S('am start -n kr.jungdo.video/.MainActivity'); time.sleep(12); shot('main'); 
-for t in ['나누기']:
-    q=find(t,True)
-    if q: tap(t,True,wait=3); shot('tab')
+
+# 폰 카메라처럼: HEVC, 세로로 찍어 돌려 놓은 영상. 재생하다가 자르기, 지운 곳 돌려놓기
+subprocess.run(['ffmpeg','-y','-v','error','-i','t.mp4','-t','10','-c:v','libx265','-tag:v','hvc1','-c:a','copy','h0.mp4']); subprocess.run(['ffmpeg','-y','-v','error','-display_rotation','90','-i','h0.mp4','-c','copy','h.mp4'])
+sh('push','h.mp4','/sdcard/DCIM/Camera/h.mp4'); S('chmod 666 /sdcard/DCIM/Camera/h.mp4'); S('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+vid=[m for m in re.findall(r'_id=(\d+), _display_name=h.mp4',S('content query --uri content://media/external/video/media --projection _id:_display_name'))][0]
+start('--es splitUri content://media/external/video/media/'+vid); 
+d=[q for q in dump() if q[1]=='android.view.View']; den=int(re.findall(r'(\d+)',S('wm density'))[-1])/160
+b=[q[2] for q in d if abs(q[2][3]-q[2][1]-44*den)<4][0]; pt=f'{(b[0]+b[2])//2} {(b[1]+b[3])//2}'; S('input tap '+pt); time.sleep(4); S('input tap '+pt); time.sleep(1); print('재생 뒤',now()); shot('hevc_play')
+go(8000,10000); tap('분할 ('); tap('가온유',True); tap('없어요, 편집하기'); go(6000,8000)
+bs=sorted([q[2] for q in dump() if q[1]=='android.view.View' and q[2][1]>1900 and q[2][2]-q[2][0]<400]); b=bs[3]; S(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1); print('뒷부분 지움',now())
+tap('완료',True); tap('돌려놓기',True,wait=3); print('돌려놓은 뒤 남음 (4초여야 함)',now()); shot('back'); go(now()[1],5000); tap('끝까지 한 아이'); tap('아무도 안 나와요',wait=2); shot('dropped')
+for _ in range(40):
+    if find('모두 이름대로 저장'): break
+    time.sleep(3)
+pull(); tap('끝내기')
+S('am start -n kr.jungdo.video/.MainActivity'); time.sleep(12)
+if find('나중에'): tap('나중에')
+tap('나누기',True,wait=3); shot('tab'); tap('열어 보기',wait=4); shot('reopen')
 print('원본',S('ls -l /sdcard/DCIM/Camera')); print(S('logcat -d AndroidRuntime:E KidSplit:V *:S')[-3000:]); print('끝까지 됨')

@@ -53,6 +53,12 @@ final class KidCut {
         return o;
     }
 
+    /** 이어진 자리에서 딸려 온 아주 짧은 토막 빼기 (옆 아이가 번쩍 나오지 않게). 다 짧으면 그대로 */
+    static List<long[]> clean(List<long[]> a) {
+        List<long[]> o = new ArrayList<>(); for (long[] g : a) if (g[1] - g[0] >= TINY) o.add(new long[]{g[0], g[1]});
+        return o.isEmpty() ? copy(a) : o;
+    }
+
     private static final String CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 
     /** 이름 찾기: 글자 그대로 또는 첫소리(ㄱㄷㅇ → 김도윤) */
