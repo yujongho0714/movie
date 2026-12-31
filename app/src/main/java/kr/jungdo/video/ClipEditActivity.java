@@ -56,48 +56,60 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ClipEditActivity extends Activity {
 
+    /* 1/1 여러 명 나누기(KidSplitActivity)가 이 화면을 이어받아 써요 */
+    LinearLayout rootBox, toolsBar; TextView titleView, okBtn;
+    /** 띠에서 조각을 눌러 고르거나 양끝을 끌 수 있는지 */
+    boolean canSelect() { return true; }
+    /** 손잡이로 늘일 수 있는 원본 범위 */
+    long[] srcLimit(long[] seg) { return new long[]{0, dur}; }
+    /** 띠 위에 더 그릴 것 */
+    void drawOver(Canvas c, TimelineView v, float top, float h) {}
+    /** 빨간 선이 움직였을 때 */
+    void onCursor() {}
+
+
     static final String EX_CROP = "crop", EX_NAV = "nav", EX_URI = "uri", EX_ID = "id", EX_DUR = "dur", EX_S = "s", EX_E = "e", EX_CUTS = "cuts", EX_ALL = "all", EX_MODE = "mode";
 
-    private static final int BG = 0xFF141414, PANEL = 0xFF1E1E1E, LINE = 0xFFFF3355, ACCENT = 0xFFFEE500, SUB = 0xFF9A9A9A;
+    static final int BG = 0xFF141414, PANEL = 0xFF1E1E1E, LINE = 0xFFFF3355, ACCENT = 0xFFFEE500, SUB = 0xFF9A9A9A;
 
-    private ExoPlayer player;
-    private SurfaceView surface;
-    private FrameLayout videoBox;
-    private TextView timeText;
-    private PlayButton playBtn;
-    private TimelineView tl;
-    private ToolButton bUndo, bRedo, bSplit, bDel;
+    ExoPlayer player;
+    SurfaceView surface;
+    FrameLayout videoBox;
+    TextView timeText;
+    PlayButton playBtn;
+    TimelineView tl;
+    ToolButton bUndo, bRedo, bSplit, bDel;
 
-    private String id; private long dur;
-    private Uri src;
+    String id; private long dur;
+    Uri src;
     /** 남길 조각들 (원본 영상 기준 ms) */
-    private List<long[]> segs = new ArrayList<>();
-    private final List<List<long[]>> undo = new ArrayList<>(), redo = new ArrayList<>();
-    private int sel = -1;
+    List<long[]> segs = new ArrayList<>();
+    final List<List<long[]>> undo = new ArrayList<>(), redo = new ArrayList<>();
+    int sel = -1;
     /** 12/9 화면 크롭 (영상 화면 기준 0~1: 왼쪽, 위, 너비, 높이) */
-    private final RectF crop = new RectF(0, 0, 1, 1);
-    private final RectF cropStart = new RectF();
-    private CropView cropView;
-    private LinearLayout cropBar;
-    private TextView hintText;
-    private int vw = 0, vh = 0;
-    private float density;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    final RectF crop = new RectF(0, 0, 1, 1);
+    final RectF cropStart = new RectF();
+    CropView cropView;
+    LinearLayout cropBar;
+    TextView hintText;
+    int vw = 0, vh = 0;
+    float density;
+    final Handler main = new Handler(Looper.getMainLooper());
 
     // 장면 사진
-    private final ConcurrentHashMap<Long, Bitmap> thumbs = new ConcurrentHashMap<>();
-    private long thumbStep = 1000;
-    private volatile boolean alive = true;
-    private float thumbAspect = 9f / 16f;
+    final ConcurrentHashMap<Long, Bitmap> thumbs = new ConcurrentHashMap<>();
+    long thumbStep = 1000;
+    volatile boolean alive = true;
+    float thumbAspect = 9f / 16f;
 
     // 밀 때 영상 따라오기 (한 번에 한 장면만 요청 → 밀리지 않고 부드럽게)
-    private boolean seeking = false;
-    private long pendingSeek = -1;
+    boolean seeking = false;
+    long pendingSeek = -1;
     /** 손잡이 끄는 동안엔 원본 전체를 열어 두고 원본 시간으로 바로 이동 */
-    private boolean rawMode = false;
-    private final Runnable seekTimeout = () -> { seeking = false; flushSeek(); };
+    boolean rawMode = false;
+    final Runnable seekTimeout = () -> { seeking = false; flushSeek(); };
 
-    private float dp(float v) { return v * density; }
+    float dp(float v) { return v * density; }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -146,7 +158,7 @@ public class ClipEditActivity extends Activity {
         startThumbs();
     }
 
-    private void readDuration() {
+    void readDuration() {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
             r.setDataSource(this, src);
@@ -162,14 +174,14 @@ public class ClipEditActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- 화면
-    private TextView label(String t, float sp, int color, boolean bold) {
+    TextView label(String t, float sp, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); v.setTextColor(color);
         if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
         return v;
     }
 
-    private TextView pill(String t, int bg, int fg) {
+    TextView pill(String t, int bg, int fg) {
         TextView v = label(t, 15, fg, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding((int) dp(16), (int) dp(8), (int) dp(16), (int) dp(8));
@@ -179,13 +191,14 @@ public class ClipEditActivity extends Activity {
         return v;
     }
 
-    private void buildUi(boolean applyAll, String nav) {
+    void buildUi(boolean applyAll, String nav) {
         // nav: "2/5" = 5개 중 2번째 (마지막이 아니면 '다음' 버튼)
         int navI = 0, navN = 0;
         try { if (nav != null && nav.contains("/")) { navI = Integer.parseInt(nav.split("/")[0]); navN = Integer.parseInt(nav.split("/")[1]); } } catch (Exception ignored) {}
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
+        rootBox = root;
 
         // 위 줄: 닫기 · 제목 · 완료
         LinearLayout top = new LinearLayout(this);
@@ -198,6 +211,7 @@ public class ClipEditActivity extends Activity {
         TextView title = label(navN > 1 ? ("영상 자르기  " + navI + " / " + navN) : "영상 자르기", 16, Color.WHITE, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         title.setGravity(Gravity.CENTER);
+        titleView = title;
         top.addView(title, tp);
         if (applyAll) {
             TextView all = pill("모두 적용", 0xFF3A3A3A, Color.WHITE);
@@ -209,6 +223,7 @@ public class ClipEditActivity extends Activity {
         TextView ok = pill("완료", navN > 1 && navI < navN ? 0xFF3A3A3A : ACCENT, navN > 1 && navI < navN ? Color.WHITE : 0xFF191919);
         ok.setOnClickListener(v -> done("one"));
         top.addView(ok);
+        okBtn = ok;
         if (navN > 1 && navI < navN) {
             // 저장하고 다음 영상 바로 열기
             TextView nx = pill("다음 영상", ACCENT, 0xFF191919);
@@ -299,12 +314,13 @@ public class ClipEditActivity extends Activity {
         for (View t : new View[]{bSplit, bDel, bFront, bBack, bCrop})
             tools.addView(t, new LinearLayout.LayoutParams(0, (int) dp(62), 1));
         root.addView(tools);
+        toolsBar = tools;
 
         setContentView(root);
         refreshButtons();
     }
 
-    private void fitVideo() {
+    void fitVideo() {
         int W = videoBox.getWidth(), H = videoBox.getHeight();
         if (W <= 0 || H <= 0 || vw <= 0 || vh <= 0) return;
         float r = Math.min((float) W / vw, (float) H / vh);
@@ -315,7 +331,7 @@ public class ClipEditActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- 재생기
-    private void startPlayer() {
+    void startPlayer() {
         player = new ExoPlayer.Builder(this).build();
         // 12/17 줄넘기 노래가 아닌 영상은 편집 화면에서도 소리 끄고 (원래 소리는 결과 영상에 안 들어가요)
         if (getIntent().getBooleanExtra("mute", false)) player.setVolume(0f);
@@ -342,7 +358,7 @@ public class ClipEditActivity extends Activity {
     }
 
     /** 조각들을 이어서 재생 목록으로 (각 조각 = 원본의 한 구간) */
-    private void loadSegments(long atEdited) {
+    void loadSegments(long atEdited) {
         List<MediaItem> items = new ArrayList<>();
         for (long[] g : segs) {
             items.add(new MediaItem.Builder().setUri(src)
@@ -355,12 +371,12 @@ public class ClipEditActivity extends Activity {
         player.prepare();
     }
 
-    private long editedDur() { long t = 0; for (long[] g : segs) t += g[1] - g[0]; return t; }
+    long editedDur() { long t = 0; for (long[] g : segs) t += g[1] - g[0]; return t; }
 
-    private long segStart(int i) { long t = 0; for (int k = 0; k < i; k++) t += segs.get(k)[1] - segs.get(k)[0]; return t; }
+    long segStart(int i) { long t = 0; for (int k = 0; k < i; k++) t += segs.get(k)[1] - segs.get(k)[0]; return t; }
 
     /** 편집된 시간 → {조각 번호, 조각 안 위치} */
-    private long[] locate(long t) {
+    long[] locate(long t) {
         long acc = 0;
         for (int i = 0; i < segs.size(); i++) {
             long len = segs.get(i)[1] - segs.get(i)[0];
@@ -370,13 +386,13 @@ public class ClipEditActivity extends Activity {
         return new long[]{0, 0};
     }
 
-    private long playerEdited() {
+    long playerEdited() {
         int i = player.getCurrentMediaItemIndex();
         if (i < 0 || i >= segs.size()) return 0;
         return segStart(i) + Math.max(0, player.getCurrentPosition());
     }
 
-    private final Choreographer.FrameCallback follow = new Choreographer.FrameCallback() {
+    final Choreographer.FrameCallback follow = new Choreographer.FrameCallback() {
         @Override public void doFrame(long t) {
             if (player == null || !player.isPlaying()) return;
             if (!tl.touching) { tl.setCur(playerEdited()); updateTime(); }
@@ -384,7 +400,7 @@ public class ClipEditActivity extends Activity {
         }
     };
 
-    private void togglePlay() {
+    void togglePlay() {
         if (player == null) return;
         if (player.isPlaying()) { player.pause(); return; }
         long t = tl.cur;
@@ -404,7 +420,7 @@ public class ClipEditActivity extends Activity {
         if (!seeking) flushSeek();
     }
 
-    private void flushSeek() {
+    void flushSeek() {
         if (pendingSeek < 0 || player == null) return;
         long t = pendingSeek; pendingSeek = -1;
         seeking = true;
@@ -424,6 +440,7 @@ public class ClipEditActivity extends Activity {
 
     void updateTime() {
         timeText.setText(fmt(tl.cur) + " / " + fmt(editedDur()));
+        onCursor();
     }
 
     static String fmt(long ms) {
@@ -433,11 +450,11 @@ public class ClipEditActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- 편집
-    private List<long[]> copy(List<long[]> a) { List<long[]> o = new ArrayList<>(); for (long[] g : a) o.add(new long[]{g[0], g[1]}); return o; }
+    List<long[]> copy(List<long[]> a) { List<long[]> o = new ArrayList<>(); for (long[] g : a) o.add(new long[]{g[0], g[1]}); return o; }
 
-    private void push() { undo.add(copy(segs)); if (undo.size() > 50) undo.remove(0); redo.clear(); }
+    void push() { undo.add(copy(segs)); if (undo.size() > 50) undo.remove(0); redo.clear(); }
 
-    private void applyChange(long keepEdited) {
+    void applyChange(long keepEdited) {
         if (sel >= segs.size()) sel = -1;
         long t = Math.max(0, Math.min(editedDur(), keepEdited));
         tl.setCur(t);
@@ -445,13 +462,13 @@ public class ClipEditActivity extends Activity {
         updateTime(); refreshButtons(); tl.invalidate();
     }
 
-    private void refreshButtons() {
+    void refreshButtons() {
         bUndo.setEnabled(!undo.isEmpty()); bRedo.setEnabled(!redo.isEmpty());
         bDel.setEnabled(sel >= 0 && segs.size() > 1);
         bUndo.invalidate(); bRedo.invalidate(); bDel.invalidate();
     }
 
-    private void split() {
+    void split() {
         long[] p = locate(tl.cur);
         int i = (int) p[0]; long off = p[1];
         long[] g = segs.get(i);
@@ -463,7 +480,7 @@ public class ClipEditActivity extends Activity {
         applyChange(tl.cur);
     }
 
-    private void deleteSel() {
+    void deleteSel() {
         if (sel < 0) { toast("지울 조각을 먼저 눌러서 골라 주세요"); return; }
         if (segs.size() <= 1) { toast("조각이 하나뿐이라 지울 수 없어요. 먼저 분할로 나눠 주세요"); return; }
         push();
@@ -474,7 +491,7 @@ public class ClipEditActivity extends Activity {
     }
 
     /** 빨간 선 기준으로 앞부분/뒷부분 한 번에 지우기 */
-    private void trimHere(boolean front) {
+    void trimHere(boolean front) {
         long[] p = locate(tl.cur);
         int i = (int) p[0]; long off = p[1];
         long[] g = segs.get(i);
@@ -494,19 +511,19 @@ public class ClipEditActivity extends Activity {
         }
     }
 
-    private void doUndo() {
+    void doUndo() {
         if (undo.isEmpty()) return;
         redo.add(copy(segs)); segs = undo.remove(undo.size() - 1); sel = -1; applyChange(tl.cur);
     }
 
-    private void doRedo() {
+    void doRedo() {
         if (redo.isEmpty()) return;
         undo.add(copy(segs)); segs = redo.remove(redo.size() - 1); sel = -1; applyChange(tl.cur);
     }
 
-    private void toast(String s) { android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show(); }
 
-    private void done(String mode) {
+    void done(String mode) {
         if (editedDur() < 300) { toast("남는 부분이 너무 짧아요"); return; }
         long s = segs.get(0)[0], e = segs.get(segs.size() - 1)[1];
         JSONArray cuts = new JSONArray();
@@ -521,9 +538,9 @@ public class ClipEditActivity extends Activity {
         finish();
     }
 
-    private boolean isFullCrop() { return crop.left <= 0.002f && crop.top <= 0.002f && crop.right >= 0.998f && crop.bottom >= 0.998f; }
+    boolean isFullCrop() { return crop.left <= 0.002f && crop.top <= 0.002f && crop.right >= 0.998f && crop.bottom >= 0.998f; }
 
-    private void setCropMode(boolean on) {
+    void setCropMode(boolean on) {
         cropView.editing = on;
         cropBar.setVisibility(on ? View.VISIBLE : View.GONE);
         hintText.setText(on ? "네 모서리를 끌어 남길 화면을 정하고, 가운데를 끌면 위치가 옮겨져요" : "빨간 선을 원하는 곳에 두고 분할 → 지울 조각을 눌러 고르고 삭제 · 두 손가락으로 벌리면 확대");
@@ -550,7 +567,7 @@ public class ClipEditActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- 장면 사진 (대충 → 촘촘하게 채움)
-    private void startThumbs() {
+    void startThumbs() {
         thumbStep = Math.max(500, (dur / 300 / 100) * 100);
         new Thread(() -> {
             MediaMetadataRetriever r = new MediaMetadataRetriever();
@@ -651,7 +668,7 @@ public class ClipEditActivity extends Activity {
         float xOf(long edited) { return getWidth() / 2f + (edited - cur) * ppm; }
 
         private void tap(float x, float y) {
-            if (y < stripTop - dp(6) || y > stripTop + stripH + dp(6)) return;
+            if (!canSelect() || y < stripTop - dp(6) || y > stripTop + stripH + dp(6)) return;
             long t = cur + Math.round((x - getWidth() / 2f) / ppm);
             int hit = -1;
             if (t >= 0 && t <= editedDur()) hit = (int) locate(t)[0];
@@ -727,7 +744,7 @@ public class ClipEditActivity extends Activity {
             long[] g = segs.get(sel);
             long dms = Math.round(dx / ppm);
             if (drag < 0) {
-                long lo = sel > 0 ? segs.get(sel - 1)[1] : 0, hi = g[1] - 300;
+                long lo = Math.max(srcLimit(g)[0], sel > 0 ? segs.get(sel - 1)[1] : 0), hi = g[1] - 300;
                 long na = Math.max(lo, Math.min(hi, g[0] + dms));
                 long real = na - g[0];
                 if (real == 0) return;
@@ -737,7 +754,7 @@ public class ClipEditActivity extends Activity {
                 moved = true;
                 previewSrc(na);
             } else {
-                long lo = g[0] + 300, hi = sel + 1 < segs.size() ? segs.get(sel + 1)[0] : dur;
+                long lo = g[0] + 300, hi = Math.min(srcLimit(g)[1], sel + 1 < segs.size() ? segs.get(sel + 1)[0] : dur);
                 long nb = Math.max(lo, Math.min(hi, g[1] + dms));
                 if (nb == g[1]) return;
                 g[1] = nb;
@@ -815,6 +832,8 @@ public class ClipEditActivity extends Activity {
             // 조각 개수 · 길이
             String info = segs.size() > 1 ? ("조각 " + segs.size() + "개 · 남는 길이 " + fmt(total)) : ("남는 길이 " + fmt(total) + " / 원본 " + fmt(dur));
             c.drawText(info, dp(12), stripTop + stripH + dp(22), pTxt);
+
+            drawOver(c, this, stripTop, stripH);
 
             // 가운데 빨간 선
             c.drawLine(cx, dp(4), cx, stripTop + stripH + dp(8), pLine);

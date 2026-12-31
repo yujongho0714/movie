@@ -13,7 +13,7 @@ android {
         // 깃허브 빌드 번호(= Releases 의 vN) 를 버전 번호로 → 앱이 새 버전인지 비교할 수 있게
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "7").toInt()
         versionName = "v" + (System.getenv("GITHUB_RUN_NUMBER") ?: "7")   // 앱 정보에서 몇 번 버전인지 바로 보이게
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += listOf("x86_64", "arm64-v8a", "armeabi-v7a") }
     }
 
     // 매번 같은 서명으로 만들어서 새 버전이 기존 앱 위에 바로 업데이트되게 함
