@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -492,7 +493,7 @@ public class MainActivity extends Activity {
 
     /* ====================== 12/19 영상에서 음원 뽑기 ======================
        영상 고르기 → 자르기 화면에서 나누고 지우기 → 남긴 부분의 소리만 m4a 로 저장 (음악 › 정도 음원) → 카톡 등으로 보내기 */
-    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32, REQ_ANY_PICK = 33, REQ_ANY_CAM = 34, REQ_ANY_CLIP = 35;
+    private static final int REQ_AUD_PICK = 31, REQ_AUD_CLIP = 32, REQ_ANY_PICK = 33, REQ_ANY_CAM = 34, REQ_ANY_CLIP = 35, REQ_SPLIT_PICK = 36, REQ_SPLIT = 37;
     private Uri audSrc = null;
     private String audName = "음원";
     private final java.util.HashMap<Integer, String> audNames = new java.util.HashMap<>();
@@ -1487,6 +1488,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void awake(boolean on) { keepAwake(on); }
 
+        /** 1/1 여러 명 나누기: 영상 하나 고르기 → 나누기 화면 */
+        @JavascriptInterface
+        public void splitPick(final String kind, final String namesJson) {
+            main.post(() -> {
+                splitKind = "줄넘기".equals(kind) || "수업".equals(kind) ? kind : "태권도"; splitNames = namesJson;
+                Intent g = new Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI); g.setType("video/*");
+                try { startActivityForResult(g, REQ_SPLIT_PICK); return; } catch (Exception ignored) {}
+                try { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("video/*"); startActivityForResult(i, REQ_SPLIT_PICK); }
+                catch (Exception e) { toast("영상을 고를 수 없어요: " + e.getMessage()); }
+            });
+        }
+        /** 하던 것 이어서 */
+        @JavascriptInterface
+        public void splitOpen(final String pid, final String namesJson) { main.post(() -> { splitNames = namesJson; splitStart(null, pid); }); }
+        /** 하던 것 목록 → window.onSplitList([...]) · 못 끝낸 저장이 있으면 이어서 */
+        @JavascriptInterface
+        public void splitList() { main.post(() -> { KidSplit.onWeb = MainActivity.this::splitTell; KidSplit.next(MainActivity.this); js("window.onSplitList&&window.onSplitList(" + KidSplit.list(MainActivity.this) + ")"); }); }
+        @JavascriptInterface
+        public void splitForget(final String pid) { main.post(() -> KidSplit.forget(MainActivity.this, pid)); }
+
         /** 12/29 완성한 쇼츠 목록 (검수용) → window.onMadeList([...]) */
         @JavascriptInterface
         public void madeList(final String skipThumbs) {
@@ -2115,6 +2136,8 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_AUD_PICK) { onAudPick(resultCode, data); return; }
         if (requestCode == REQ_ANY_PICK || requestCode == REQ_ANY_CAM) { onAnyPick(resultCode, data); return; }
         if (requestCode == REQ_ANY_CLIP) { onAnyClip(resultCode, data); return; }
+        if (requestCode == REQ_SPLIT) { splitTell(); return; }
+        if (requestCode == REQ_SPLIT_PICK) { if (resultCode == RESULT_OK && data != null && data.getData() != null) { Uri u = data.getData(); try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {} splitStart(u, null); } return; }
         if (requestCode == REQ_AUD_CLIP) { onAudClip(resultCode, data); return; }
         if (requestCode == REQ_CLIP) {
             if (resultCode == RESULT_OK && data != null) {
@@ -2138,6 +2161,18 @@ public class MainActivity extends Activity {
             fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
             fileCb = null;
         }
+    }
+
+    /* ---------- 1/1 여러 명 찍은 영상을 아이별로 나누기 (KidSplitActivity) ---------- */
+    private String splitKind = "태권도", splitNames = "[]";
+    private void splitTell() { js("window.onSplit&&window.onSplit()"); }
+    private void splitStart(Uri u, String pid) {
+        Intent i = new Intent(this, KidSplitActivity.class);
+        if (u != null) i.putExtra(KidSplitActivity.EX_SRC, u.toString());
+        if (pid != null) i.putExtra(KidSplitActivity.EX_PID, pid);
+        i.putExtra(KidSplitActivity.EX_KIND, splitKind); i.putExtra(KidSplitActivity.EX_NAMES, splitNames);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { startActivityForResult(i, REQ_SPLIT); } catch (Exception e) { toast("나누기 화면을 열 수 없어요: " + e.getMessage()); }
     }
 
     /* ---------- 12/29 올린 영상 직접 자르기 ---------- */
@@ -3025,9 +3060,10 @@ public class MainActivity extends Activity {
     }
 
     /** 12/7 영상의 달: 심사 영상(태권도·줄넘기)은 원장님이 시작한 심사 달, 그 밖은 찍은 달 — 단, 찍은 달보다 뒤로 가지는 않음 */
-    private String videoMonth(String kind, long dateMs) {
+    private String videoMonth(String kind, long dateMs) { return videoMonthOf(this, kind, dateMs); }
+    static String videoMonthOf(Context cx, String kind, long dateMs) {
         String cal = new SimpleDateFormat("yyyy-MM", Locale.KOREA).format(new Date(dateMs));
-        String ex = cfg().getString("exMon", "");
+        String ex = cx.getSharedPreferences("cfg", MODE_PRIVATE).getString("exMon", "");
         if (ex.isEmpty() || "수업".equals(kind)) return cal;
         return ex.compareTo(cal) < 0 ? ex : cal;
     }
@@ -3039,11 +3075,12 @@ public class MainActivity extends Activity {
      * 12/7 저장 위치: Movies/정도태권도2관/2026년 08월/태권도/김도윤/김도윤_태권도_20260814_153000.mp4
      * (월 → 종류 → 이름 폴더. 파일 이름도 '이름_종류_날짜'라 영상 자동편집 프로그램이 폴더 없이도 알아봐요)
      */
-    private Uri copyToAlbum(InputStream in, String name, String kind, long dateMs) throws Exception {
+    private Uri copyToAlbum(InputStream in, String name, String kind, long dateMs) throws Exception { return albumPut(this, in, name, kind, dateMs); }
+    static Uri albumPut(Context cx, InputStream in, String name, String kind, long dateMs) throws Exception {
         String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
         String k = (kind == null || kind.isEmpty()) ? "수업" : kind;
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date(dateMs));
-        String vm = videoMonth(k, dateMs);
+        String vm = videoMonthOf(cx, k, dateMs);
         String month = vm.substring(0, 4) + "년 " + vm.substring(5) + "월";
 
         ContentValues v = new ContentValues();
@@ -3053,7 +3090,7 @@ public class MainActivity extends Activity {
         v.put(MediaStore.Video.Media.DATE_TAKEN, dateMs);
         v.put(MediaStore.Video.Media.IS_PENDING, 1);
 
-        ContentResolver cr = getContentResolver();
+        ContentResolver cr = cx.getContentResolver();
         Uri out = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
         if (out == null) throw new Exception("저장 위치를 만들지 못했어요");
         try {
