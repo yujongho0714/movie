@@ -69,9 +69,10 @@ dialog{width:100%;max-width:none;max-height:none;height:100dvh;margin:0;padding:
 // 정도 인성교육: 우리 원생 집만. 공개일 전 영상과 글은 저장 공간 규칙(eduShow, edu/)이 안 내줘요. 화면 잠금은 보기용
 import { CFG, fb } from './common.js';
 import { logger } from './guard.js?v=3';
-const [{ initializeApp }, A, F, ST] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
+const [AP, A, F, ST] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]), { initializeApp } = AP;
 const app = initializeApp(CFG), auth = A.getAuth(app);
 await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
+try { await (await import('https://yujongho0714.github.io/allinone/jd-one.js')).share(AP, A, auth); } catch (e) {}   // 도장 계정만 다른 도장 앱 로그인 이어받기
 const db = F.getFirestore(app), st = ST.getStorage(app);
 const u0 = await new Promise((r) => { const un = A.onAuthStateChanged(auth, (u) => { un(); r(u); }); });
 if (!u0) { location.replace('./'); await new Promise(() => {}); }
