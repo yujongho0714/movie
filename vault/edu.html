@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>정도 인성교육</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#243a44">
+<style>
+@font-face{font-family:Pret;src:url(film/pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--d:#14232b;--h:#243a44;--ln:#2e434e;--w:#f4f6f6;--m:#a9bac2;--g:#f0b23c;--ink:#18242a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--d);color:var(--w);color-scheme:dark;font:400 16px/1.6 Pret,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:700;letter-spacing:-.035em;line-height:1.2;text-wrap:balance}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--g);outline-offset:4px}
+.w{max-width:1160px;margin:auto;padding-inline:20px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:linear-gradient(#22363f,#243a44 45%,#243a44);position:relative;overflow:hidden}
+.br{display:flex;justify-content:space-between;gap:16px;padding-top:18px;font-size:14px;font-weight:500;position:relative;z-index:2}.br a{display:flex;align-items:center;gap:4px;color:#fff;text-decoration:none;min-height:44px;margin:-11px 0 -11px -5px}.br span{color:var(--m);font-weight:400}
+.hi{position:relative;z-index:2;padding-top:34px}h1{font-size:clamp(44px,12.4vw,92px);line-height:1.02;letter-spacing:-.055em}
+.hi p{margin-top:12px;color:#d3dde0;font-size:clamp(16px,4.2vw,20px);font-weight:300;letter-spacing:-.02em}
+.pic{height:86vw;max-height:480px;margin-top:-30px;background:url(film/edu/hero.jpg) 50% 52%/182% auto no-repeat;-webkit-mask:linear-gradient(transparent,#000 11%,#000 88%,transparent);mask:linear-gradient(transparent,#000 11%,#000 88%,transparent)}
+header::after{content:"";position:absolute;inset:auto 0 0;height:64px;background:linear-gradient(transparent,var(--d))}
+@media(min-width:760px){header{min-height:600px}.pic{position:absolute;inset:0 0 0 auto;width:72%;height:100%;max-height:none;margin:0;background-size:auto 132%;background-position:60% 50%;-webkit-mask:linear-gradient(90deg,transparent,#000 13%);mask:linear-gradient(90deg,transparent,#000 13%)}.hi{padding-top:190px}}
+</style>
+<header><div class="w br"><a href="./"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>정도필름</a><span>용인대 정도 태권도 2관</span></div><div class="w hi"><h1>정도<br>인성교육</h1><p>웃으면서 보고, 마음에 남습니다.</p></div><div class="pic" role="img" aria-label="관장님, 사범님과 다섯 아이가 함께 서서 손을 흔드는 모습"></div></header>
+<style>
+#nx{padding-block:4px 34px}#nx button{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:center;width:100%;padding:0;text-align:left}
+#nx img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:4px;display:block}
+#nx b{display:block;color:var(--g);font-weight:600;font-size:15px}#nx strong{display:block;font-size:clamp(21px,5.6vw,30px);line-height:1.25;letter-spacing:-.035em;margin:4px 0 8px}#nx span{color:var(--m);font-size:15px}
+@media(min-width:760px){#nx button{grid-template-columns:150px 1fr;gap:28px;max-width:640px}}
+nav{position:sticky;top:0;z-index:5;background:var(--d);border-bottom:1px solid var(--ln)}nav .w{display:flex;gap:28px;position:relative}
+nav button{min-height:58px;padding:0;font-size:18px;font-weight:500;color:var(--m);transition:color .18s}nav button:active{transform:translateY(2px)}nav button[aria-selected=true]{color:#fff;font-weight:700}
+#ul{position:absolute;bottom:-1px;left:0;height:3px;width:10px;background:var(--g);transform-origin:0 0;transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+#me{border-bottom:1px solid var(--ln)}#me[hidden]{display:none}#me .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:10px;font-size:15px;color:var(--m)}
+.b2{flex:none;min-height:44px;padding:0 16px;border-radius:6px;background:#2b414c;color:#fff;font-weight:500;box-shadow:0 2px 0 #0b151a;transition:transform .08s,box-shadow .08s}.b2:active{transform:translateY(2px);box-shadow:none}
+</style>
+<div class="w" id="nx"></div>
+<nav><div class="w" role="tablist"><button role="tab" data-t="life">라이프스킬</button><button role="tab" data-t="school">학교적응교실</button><i id="ul"></i></div></nav>
+<div id="me" hidden><div class="w"><span id="mt"></span><button id="mb" class="b2"></button></div></div>
+<style>
+section{padding-top:44px}.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}.sh h2{font-size:34px}.sh em{font-style:normal;font-size:34px;font-weight:300;letter-spacing:-.035em;color:var(--m)}
+.sd{color:var(--m);margin-bottom:22px;max-width:44ch}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:30px 14px}@media(min-width:760px){.g{grid-template-columns:repeat(4,1fr);gap:40px 22px}section{padding-top:64px}.sh h2,.sh em{font-size:44px}}
+.c{display:block;width:100%;padding:0;text-align:left;vertical-align:top;align-self:start}
+.t{display:block;position:relative;aspect-ratio:9/16;border-radius:5px;overflow:hidden;background:linear-gradient(#2f4955,#1d313a);transition:transform .09s}.c:active .t{transform:scale(.975)}
+.t img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}@media(hover:hover){.c:hover img{transform:scale(1.035)}}
+.lock .t img{filter:grayscale(1) brightness(.74)}
+.k{position:absolute;inset:auto 0 0;padding:16px 12px 10px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#fff;background:linear-gradient(transparent,#0d181ee0 45%,#0d181e)}.k svg{flex:none}
+.p{position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;padding-left:3px}
+.c small{display:block;margin-top:13px;font-size:14px;color:var(--g);font-weight:500}h3{font-size:17px;font-weight:600;line-height:1.35;margin-top:2px}.lock h3{color:#c9d4d8}
+.no .t{animation:no .28s}@keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+footer{margin-top:72px;border-top:1px solid var(--ln);padding:26px 0 44px;color:var(--m);font-size:14px}footer b{display:block;color:#fff;font-weight:600;font-size:16px}
+.ms{display:flex;align-items:center;margin:20px 0 -14px;border-radius:8px;background:#1b2e38}.ms button{flex:1;min-height:50px;font-size:15px;font-weight:500;color:var(--m);padding:0;position:relative;transition:transform .08s}.ms button:active{transform:translateY(2px)}.ms [aria-pressed=true]{color:#fff;font-weight:700}.ms [aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:6px;width:20px;height:3px;margin-left:-10px;background:var(--g)}.ms .ar{flex:0 0 44px;display:grid;place-items:center;color:#fff}.ms.r{animation:r .22s}.ms.l{animation:l .22s}@keyframes r{from{opacity:.2;transform:translateX(18px)}}@keyframes l{from{opacity:.2;transform:translateX(-18px)}}
+@media(min-width:760px){.ms{max-width:640px;margin-top:30px}.ms button{font-size:17px}}
+</style>
+<main class="w" id="m"></main>
+<footer><div class="w"><b>용인대 정도 태권도 2관</b>경기도 안성시 아양3로 45, 4층<br><a href="tel:01083345800" style="color:inherit">010-8334-5800</a></div></footer>
+<style>
+dialog{width:100%;max-width:none;max-height:none;height:100dvh;margin:0;padding:0;border:0;background:#fff;color:var(--ink);color-scheme:light;overflow:auto;overscroll-behavior:contain}dialog[open]{animation:up .24s cubic-bezier(.2,.7,.2,1)}@keyframes up{from{transform:translateY(14px);opacity:0}}
+.top{position:sticky;top:0;z-index:3;background:var(--d);color:#fff;display:flex;align-items:center;gap:6px;height:56px;padding:0 8px;font-weight:500}.top button{width:48px;height:48px;display:grid;place-items:center}.top button:active{transform:translateX(-2px)}
+#vb{background:var(--d);padding:8px 20px 30px}#vb video,#vb .n{display:block;height:min(66dvh,calc((100vw - 40px)*16/9));aspect-ratio:9/16;max-width:100%;margin:auto;border-radius:5px;background:#0d181e}#vb .n{display:grid;place-items:center;color:var(--m)}
+.tx{max-width:620px;margin:auto;padding:32px 20px 120px}.tx small{font-size:15px;font-weight:600;color:#9a6a06}.tx h2{font-size:30px;margin:6px 0 26px}#post{white-space:pre-wrap;font-size:17px;line-height:1.9;letter-spacing:-.01em;color:#2c383e}
+.bar{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #e3e8ea;padding:12px 20px max(14px,env(safe-area-inset-bottom));z-index:4}
+#cp{display:block;width:100%;max-width:580px;margin:auto;min-height:54px;border-radius:7px;background:var(--h);color:#fff;font-weight:600;font-size:17px;box-shadow:0 3px 0 #0d181e;transition:transform .08s,box-shadow .08s,background .2s}#cp:active{transform:translateY(3px);box-shadow:none}#cp.ok{background:#9a6a06;box-shadow:0 3px 0 #5e4000}
+@media(min-width:900px){.d{display:grid;grid-template-columns:44% 56%;min-height:calc(100dvh - 56px)}#vb{padding-block:30px}#vb video,#vb .n{position:sticky;top:86px;height:min(78dvh,800px)}.tx{margin:0 auto;padding:64px 48px 130px}.tx h2{font-size:40px}.bar{left:44%}}
+#vb{position:relative}.fr{position:relative;width:fit-content;max-width:100%;margin:auto;overflow:hidden;border-radius:5px}.wm{position:absolute;left:8%;top:12%;font-weight:800;font-size:18px;color:#fff;opacity:.3;text-shadow:0 0 3px #000;pointer-events:none;white-space:nowrap;animation:wm 28s step-end infinite}.w2{animation-delay:-14s}@keyframes wm{0%{left:8%;top:12%}25%{left:50%;top:70%}50%{left:10%;top:62%}75%{left:48%;top:26%}}.wn{color:var(--m);font-size:14px;text-align:center;padding-top:12px}
+</style>
+<dialog id="dl" aria-labelledby="dt"><div class="top"><button id="x" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4l-8 8 8 8"/></svg></button><span id="ds"></span></div><div class="d"><div id="vb"></div><div class="tx"><small id="tp"></small><h2 id="dt"></h2><p id="post"></p></div></div><div class="bar" id="bar"><button id="cp">부모님 글 복사</button></div></dialog>
+<script type="module">
+// 정도 인성교육: 우리 원생 집만. 공개일 전 영상과 글은 저장 공간 규칙(eduShow, edu/)이 안 내줘요. 화면 잠금은 보기용
+import { CFG, fb } from './common.js';
+import { logger } from './guard.js?v=3';
+const [{ initializeApp }, A, F, ST] = await Promise.all([fb('app'), fb('auth'), fb('firestore'), fb('storage')]);
+const app = initializeApp(CFG), auth = A.getAuth(app);
+await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
+const db = F.getFirestore(app), st = ST.getStorage(app);
+const u0 = await new Promise((r) => { const un = A.onAuthStateChanged(auth, (u) => { un(); r(u); }); });
+if (!u0) { location.replace('./'); await new Promise(() => {}); }
+const staff = !/@jungdo\.parent$/.test(u0.email || ''), wlog = logger(auth, db, F);
+let mark = '';
+if (!staff) {
+  try { mark = (JSON.parse(localStorage.getItem('jdvault_kids') || '[]').find((x) => x.kid === u0.email.split('-')[0]) || {}).name || ''; } catch (e) {}
+  if (!mark) { location.replace('./'); await new Promise(() => {}); }
+  const d = new Date(); mark += ` ${d.getMonth() + 1}.${d.getDate()}`;
+}
+const LIST = [
+  {"tab": "life", "grp": "1월 끈기", "slot": "1주차", "dir": "life_jan_week1", "title": "송판이 관장님이 됐습니다", "topic": "한 번만 더", "day": "2027-01-01", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "1월 끈기", "slot": "2주차", "dir": "life_jan_week2", "title": "관장님 하품이 안 끝납니다", "topic": "끝까지 마치기", "day": "2027-01-11", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "1월 끈기", "slot": "3주차", "dir": "life_jan_week3", "title": "말랑한 아이가 단단해졌습니다", "topic": "재능보다 끈기와 태도", "day": "2027-01-18", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "1월 끈기", "slot": "4주차", "dir": "life_jan_week4a", "title": "포기가 매일 찾아왔습니다", "topic": "그만두고 싶은 날의 힘", "day": "2027-01-25", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "1월 끈기", "slot": "4주차", "dir": "life_jan_week4b", "title": "처음부터 잘 걷는 사람은 없었습니다", "topic": "처음부터 잘 걷는 사람은 없었습니다", "day": "2027-01-25", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "2월 예의", "slot": "1주차", "dir": "life_feb_week1", "title": "인사가 집을 나갔습니다", "topic": "먼저 하는 인사", "day": "2027-02-01", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "2월 예의", "slot": "2주차", "dir": "life_feb_week2", "title": "말이 고슴도치가 됐습니다", "topic": "고운 말로 부탁하기", "day": "2027-02-08", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "2월 예의", "slot": "3주차", "dir": "life_feb_week3", "title": "떡국이 도망갔습니다", "topic": "빈자리를 먼저 보는 마음", "day": "2027-02-15", "thumb": true, "video": true, "post": true},
+  {"tab": "life", "grp": "2월 예의", "slot": "4주차", "dir": "life_feb_week4", "title": "모두가 먼저 인사하러 왔습니다", "topic": "그날 못 한 인사", "day": "2027-02-22", "thumb": true, "video": false, "post": true},
+  {"tab": "school", "grp": "1차 학교는 이런 곳", "slot": "1편", "dir": "school_1_ep1", "title": "담임선생님이 관장님입니다", "topic": "학교생활의 첫 규칙", "day": "2027-01-23", "thumb": true, "video": true, "post": true},
+  {"tab": "school", "grp": "1차 학교는 이런 곳", "slot": "2편", "dir": "school_1_ep2", "title": "화장실이 달에 있습니다", "topic": "참지 말고, 말해요", "day": "2027-01-23", "thumb": true, "video": true, "post": true},
+  {"tab": "school", "grp": "2차 내 마음 신호등", "slot": "3편", "dir": "school_2_ep3", "title": "아이가 풍선이 됐습니다", "topic": "화가 나도 괜찮아요, 내 마음 신호등", "day": "2027-02-13", "thumb": true, "video": true, "post": true},
+  {"tab": "school", "grp": "3차 친구랑 같이", "slot": "4편", "dir": "school_3_ep4", "title": "내 거야 하자 섬이 됐습니다", "topic": "너 먼저 해, 나눌수록 커지는 마음", "day": "2027-02-27", "thumb": true, "video": false, "post": true},
+  {"tab": "school", "grp": "3차 친구랑 같이", "slot": "5편", "dir": "school_3_ep5", "title": "관장님 어깨가 천장을 뚫었습니다", "topic": "", "day": "2027-02-27", "thumb": false, "video": false, "post": false}
+];
+const $=i=>document.getElementById(i);let L=LIST,tab=location.hash=='#school'?'school':'life',boss=staff,peek=false,mo=+new Date(Date.now()+324e5).toISOString().slice(5,7),half=mo>6?1:0,ac;
+const Y={1:['끈기','안 되던 것이 되는 날까지, 한 번만 더.'],2:['예의','먼저 하는 인사와 고운 말, 그리고 기다리는 마음.'],3:['용기','떨리고 낯설어도 먼저 다가가고 말해 보는 힘.'],4:['집중','눈과 귀와 마음을 지금 하는 일 한 가지에.'],5:['감사','당연하게 여기던 것을 고맙게 느끼고 말로 전하기.'],6:['배려','다른 사람의 마음을 먼저 생각하는 작은 친절.'],7:['책임','내가 쓴 것과 내 물건을 스스로 챙기기.'],8:['목표','해 보고 싶은 일을 정하고 한 걸음씩.'],9:['협동','혼자보다 함께할 때 더 잘할 수 있어요.'],10:['자신감','나는 할 수 있다고 믿고 씩씩하게.'],11:['정직','보는 사람이 없어도 바르게.'],12:['자립','시키지 않아도 내 일은 내가.']};
+const mon=(m,n)=>{const f=new Date(Date.UTC(2027,m-1,1)).getUTCDay(),d=1+(8-f)%7+7*(n-1);return `2027-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+const SD={'1차 학교는 이런 곳':'손을 들고 기다리기, 참지 말고 말하기.','2차 내 마음 신호등':'멈추고, 심호흡하고, 말로 하기.','3차 친구랑 같이':'나눠 쓰면 더 커지는 것들.'};
+const at=x=>Date.parse(x.day+'T00:00:00+09:00'),due=x=>Date.now()>=at(x),open=x=>due(x)||(boss&&peek);
+const day=x=>{const[,m,d]=x.day.split('-');return +m+'월 '+ +d+'일'};
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const tick=(f=170)=>{try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*.6,n+.07);g.gain.setValueAtTime(.2,n);g.gain.exponentialRampToValueAtTime(.001,n+.09);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+.1)}catch{}};
+const LOCK='<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 8V5.5a4 4 0 0 1 8 0V8" fill="none" stroke="#f0b23c" stroke-width="2"/><rect x="1" y="8" width="14" height="9.500" rx="2" fill="#f0b23c"/></svg>';
+const PLAY='<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1l14 8-14 8z" fill="#14232b"/></svg>';
+const line=()=>{const b=document.querySelector('nav [aria-selected=true]');if(b)$('ul').style.transform=`translateX(${b.offsetLeft-0}px) scaleX(${b.offsetWidth/10})`};
+function next(){
+  const n=$('nx');n.replaceChildren();const S=[...L].sort((a,b)=>at(a)-at(b)),wk=S.filter(x=>due(x)&&x.video&&Date.now()-at(x)<7*864e5).sort((a,b)=>at(b)-at(a))[0],x=wk||S.find(x=>!due(x))||S[S.length-1];if(!x)return;
+  const b=el('button'),i=el('img'),d=el('div');i.src=`film/edu/${x.dir}.jpg`;i.alt='';const left=Math.ceil((at(x)-Date.now())/864e5);
+  d.append(el('b','',wk?'지금 볼 수 있어요':left==1?'내일 공개':left>0?left+'일 뒤 공개':'다시 보기'),el('strong','',x.title),el('span','',x.grp+' '+x.slot+(due(x)?'':' · '+day(x))));b.append(i,d);b.onclick=()=>{if(open(x)){tick(200);show(x)}else tick(110)};n.append(b)}
+let dir='';
+function strip(){
+  const s=el('div','ms '+dir);dir='';const ar=(d,l,p)=>{const b=el('button','ar');b.setAttribute('aria-label',l);b.innerHTML=`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200"><path d="${p}"/></svg>`;b.onclick=()=>{tick();half=d;dir=d?'r':'l';draw()};return b};
+  if(half)s.append(ar(0,'1월부터 6월 보기','M13 3l-7 7 7 7'));
+  for(let k=1;k<7;k++){const n=k+half*6,b=el('button','',n+'월');b.setAttribute('aria-pressed',n==mo);b.onclick=()=>{tick();mo=n;draw()};s.append(b)}
+  if(!half)s.append(ar(1,'7월부터 12월 보기','M7 3l7 7-7 7'));return s}
+function draw(){
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.t==tab);line();next();
+  $('me').hidden=!boss;$('mt').textContent=peek?'관장님 화면, 모두 열림':'부모님이 보는 화면';$('mb').textContent=peek?'부모님 화면으로':'모두 열어 보기';
+  const m=$('m');m.replaceChildren();
+  let P=L.filter(x=>x.tab==tab);
+  if(tab=='life'){m.append(strip());P=P.filter(x=>x.grp.startsWith(mo+'월 '));SD[mo+'월 '+Y[mo][0]]=Y[mo][1];
+    if(!P.length)P=[1,2,3,4].map(n=>({tab,grp:mo+'월 '+Y[mo][0],slot:n+'주차',title:'',day:mon(mo,n),thumb:true,soon:n}))}
+  for(const g of new Set(P.map(x=>x.grp))){
+    const s=el('section'),h=el('div','sh'),k=g.indexOf(' ');h.append(el('h2','',g.slice(0,k)),el('em','',g.slice(k+1)));s.append(h,el('p','sd',SD[g]||''));const r=el('div','g');
+    for(const x of P.filter(x=>x.grp==g)){
+      const o=!x.soon&&open(x),c=el('button','c'+(o?'':' lock')),t=el('span','t');
+      if(x.thumb){const i=el('img');i.src=x.soon?`film/edu/soon/${x.soon}.jpg`:`film/edu/${x.dir}.jpg`;i.alt='';i.loading='lazy';t.append(i)}
+      if(!o){const q=el('span','k');q.innerHTML=LOCK;q.append(el('span','',day(x)+' 공개'));t.append(q)}
+      else if(x.video){const p=el('span','p');p.innerHTML=PLAY;t.append(p)}else t.append(el('span','k','만드는 중이에요'));
+      c.append(t,el('small','',x.slot),el('h3','',x.title));
+      c.onclick=()=>{if(o){tick(200);show(x)}else{tick(110);c.classList.remove('no');void c.offsetWidth;c.classList.add('no')}};
+      r.append(c)}
+    s.append(r);m.append(s)}
+}
+async function show(x){
+  $('ds').textContent=x.grp+' '+x.slot;$('dt').textContent=x.title;$('tp').textContent=x.topic;$('post').textContent='';$('bar').hidden=!(staff&&x.post);
+  const b=$('vb');b.replaceChildren(el('div','n','불러오는 중이에요'));if(!$('dl').open){$('dl').showModal();history.pushState({d:1},'')}$('dl').scrollTop=0;
+  try{
+    const d=await F.getDoc(F.doc(db,'eduShow',x.dir));if(!$('dl').open)return;if(!d.exists())throw 0;const v0=d.data();$('post').textContent=v0.post||'';
+    if(!v0.video){b.replaceChildren(el('div','n','영상을 만드는 중이에요'));return}
+    const u=await ST.getDownloadURL(ST.ref(st,v0.video));if(!$('dl').open)return;
+    const v=el('video'),f=el('div','fr');v.controls=true;v.playsInline=true;v.preload='metadata';v.disablePictureInPicture=true;v.setAttribute('controlsList','nodownload');v.oncontextmenu=e=>e.preventDefault();v.poster=`film/edu/${x.dir}.jpg`;v.src=u;f.append(v);
+    if(mark)for(const c of['wm','wm w2']){const m=el('i',c,mark);m.setAttribute('aria-hidden','true');f.append(m)}
+    b.replaceChildren(f);if(mark)b.append(el('p','wn','우리 원생 집만 보는 영상이에요.'));v.addEventListener('play',()=>wlog('study','인성교육 '+x.title),{once:true})
+  }catch(e){console.log(e);b.replaceChildren(el('div','n',e&&/permission|unauthorized/.test(e.code||'')?'아직 열리지 않았어요':'불러오지 못했어요. 다시 눌러 주세요'))}
+}
+let ct;$('cp').onclick=async()=>{tick(230);let ok=false;const p=$('post'),c=$('cp');try{await navigator.clipboard.writeText(p.textContent);ok=true}catch{const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy')}c.textContent=ok?'복사했어요':'글을 길게 눌러 복사해 주세요';c.classList.toggle('ok',ok);clearTimeout(ct);ct=setTimeout(()=>{c.textContent='부모님 글 복사';c.classList.remove('ok')},2200)};
+$('x').onclick=()=>{tick();history.back()};addEventListener('popstate',()=>{if($('dl').open)$('dl').close()});$('dl').addEventListener('cancel',e=>{e.preventDefault();history.back()});$('dl').addEventListener('close',()=>$('vb').replaceChildren());
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{tick();tab=b.dataset.t;history.replaceState(null,'','#'+tab);draw()};
+$('mb').onclick=()=>{tick();peek=!peek;draw()};
+draw();document.fonts?.ready.then(line);
+addEventListener('resize',line);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&L.length&&!$('dl').open)draw()});
+</script></body></html>
